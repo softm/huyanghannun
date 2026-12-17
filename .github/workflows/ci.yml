@@ -16,3 +16,5 @@ jobs:
       - run: |
           for file in *.mjs; do node --check "$file" || exit 1; done
           node --test
+          node scripts/build-shell.mjs
+          node --check sw.js
