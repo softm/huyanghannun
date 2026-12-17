@@ -1,0 +1,1 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {filterForests} from '../forest-state.mjs';test('search name and address',()=>{const rows=[{name:'가평',address:'경기'},{name:'서산',address:'충남'}];assert.equal(filterForests(rows,'충남').length,1);assert.equal(filterForests(rows,'').length,2);});
