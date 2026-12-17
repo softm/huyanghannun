@@ -1,0 +1,1 @@
+export function filterForests(rows,q=''){const term=q.trim().toLocaleLowerCase('ko-KR');return rows.filter(r=>[r.name,r.address,r.region].some(v=>String(v??'').toLocaleLowerCase('ko-KR').includes(term)));}
