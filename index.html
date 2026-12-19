@@ -1,1 +1,46 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>휴양림한눈</title><link rel="stylesheet" href="forest-theme.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#173f35"></head><body><header><h1>휴양림한눈</h1><label>휴양림명 또는 지역 <input id="query" type="search"></label><button id="toggle" type="button">목록 보기</button></header><main><p id="status" role="status">데이터 연결 준비 중</p><button id="research" type="button" disabled>이 지도 영역 검색</button><dialog id="detail"><h2 id="detail-name"></h2><p id="detail-address"></p><button id="detail-close">닫기</button></dialog><section id="map" aria-label="휴양림 지도">지도 연결 준비 중</section><section id="list" hidden aria-label="휴양림 목록"></section></main><script type="module" src="forest-shell.mjs"></script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.error);</script></body></html>
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>휴양림한눈</title><meta name="description" content="전국 자연휴양림을 지도에서 검색하고 시설 정보를 확인하세요.">
+<link rel="stylesheet" href="forest-theme.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#173f35">
+</head>
+<body>
+<header class="site-header">
+  <div class="brand"><img src="icon.svg" alt="" width="40" height="40"><div><h1>휴양림한눈</h1><p>전국 자연휴양림 지도</p></div></div>
+  <div id="data-status" class="data-status" role="status">데이터 확인 중</div>
+</header>
+<main>
+  <section class="search-panel" aria-label="휴양림 검색">
+    <div class="search-grid">
+      <label class="search-field">휴양림명·주소·지역<input id="query" type="search" placeholder="예: 가평, 유명산" autocomplete="off"></label>
+      <label>지역<select id="region"><option value="">전체 지역</option></select></label>
+      <label>구분<select id="type"></select></label>
+      <button id="clear" type="button">검색 초기화</button>
+    </div>
+    <p class="filter-note">국립은 공식 명부 기준 · 공립·사립은 공유림·사유림 기준으로 실제 운영 주체와 다를 수 있습니다.</p>
+  </section>
+  <div class="results-bar"><div><strong id="status" role="status">휴양림 데이터 연결 준비 중</strong><span id="area-status"></span></div><button id="toggle" type="button">목록만 보기</button></div>
+  <div class="workspace" id="workspace" data-mode="both">
+    <section class="map-panel" id="map-panel" aria-label="휴양림 지도">
+      <div class="map-toolbar"><span id="map-provider">지도 준비 중</span><button id="research" type="button" disabled>이 지도 영역 검색</button><button id="clear-area" type="button" hidden>영역 해제</button></div>
+      <div id="map" aria-label="휴양림 지도"></div>
+    </section>
+    <section class="list-panel" id="list-panel" aria-label="휴양림 목록">
+      <div class="list-heading"><h2>휴양림 목록</h2><span id="list-count"></span></div>
+      <div id="list"></div>
+    </section>
+  </div>
+  <p id="data-error" class="error" role="alert" hidden></p>
+</main>
+<dialog id="detail" aria-labelledby="detail-name">
+  <div class="dialog-heading"><div><span id="detail-type" class="type-chip"></span><h2 id="detail-name"></h2></div><button id="detail-close" type="button" aria-label="상세 닫기">닫기</button></div>
+  <p id="detail-address" class="detail-address"></p>
+  <dl id="detail-fields"></dl>
+  <div id="detail-links" class="detail-links"></div>
+  <p class="detail-note">예약 가능 여부는 실시간으로 제공되지 않습니다. 공식 홈페이지에서 확인하세요.</p>
+</dialog>
+<dialog id="group-detail" aria-labelledby="group-title"><div class="dialog-heading"><h2 id="group-title">같은 지도 위치의 휴양림</h2><button id="group-close" type="button">닫기</button></div><div id="group-list"></div></dialog>
+<script type="module" src="forest-shell.mjs"></script>
+</body>
+</html>

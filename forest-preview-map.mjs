@@ -1,0 +1,68 @@
+import {worldPoint,geoPoint,viewportBounds,clusterRows} from './forest-map-geometry.mjs';
+import {typeLabel} from './forest-state.mjs';
+
+// Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
+// Coordinates and clusters remain available if network tiles are unavailable.
+export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
+  let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null;
+  const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls,...(txt?{textContent:txt}:{})});
+  host.replaceChildren();host.classList.add('preview-map');
+  const viewport=make('div','map-viewport');viewport.tabIndex=0;viewport.setAttribute('aria-label','휴양림 미리보기 지도. 방향키 이동, + 또는 - 확대 축소');
+  const tileLayer=make('div','tile-layer'),markerLayer=make('div','marker-layer'),controls=make('div','map-controls');
+  const status=make('div','map-tile-status',tileTemplate?'배경 지도 로딩 중':'배경 지도 미설정');
+  const attribution=make('a','map-attribution','© OpenStreetMap contributors');
+  attribution.href='https://www.openstreetmap.org/copyright';attribution.target='_blank';attribution.rel='noopener noreferrer';
+  viewport.append(tileLayer,markerLayer);host.append(viewport,controls,status,attribution);
+  const tiles=new Map();
+  const size=()=>({width:viewport.clientWidth,height:viewport.clientHeight});
+  const clamp=()=>{center.latitude=Math.max(32,Math.min(40,center.latitude));center.longitude=Math.max(123,Math.min(133,center.longitude));zoom=Math.max(6,Math.min(17,zoom));};
+  function updateStatus(){const visible=[...tiles.values()];status.textContent=!tileTemplate?'배경 지도 미설정':visible.some(t=>t.dataset.state==='loaded')?'OpenStreetMap 미리보기':visible.some(t=>t.dataset.state==='failed')?'배경 지도 연결 불가 · 위치는 표시됩니다':'배경 지도 로딩 중';}
+  function updateTiles(left,top,width,height){
+    if(!tileTemplate)return;
+    const limit=2**zoom,wanted=new Set();
+    for(let x=Math.floor(left/256);x<=Math.floor((left+width-1)/256);x++)
+      for(let y=Math.floor(top/256);y<=Math.floor((top+height-1)/256);y++){
+        if(x<0||y<0||x>=limit||y>=limit)continue;
+        const key=zoom+'/'+x+'/'+y;wanted.add(key);
+        let tile=tiles.get(key);
+        if(!tile){
+          tile=make('img','map-tile');tile.alt='';tile.draggable=false;
+          tile.onload=()=>{tile.dataset.state='loaded';updateStatus();};
+          tile.onerror=()=>{tile.dataset.state='failed';tile.classList.add('tile-missing');updateStatus();};
+          tile.src=tileTemplate.replace('{z}',zoom).replace('{x}',x).replace('{y}',y);
+          tileLayer.append(tile);tiles.set(key,tile);
+        }
+        tile.style.left=(x*256-left)+'px';tile.style.top=(y*256-top)+'px';
+      }
+    for(const [key,tile] of tiles)if(!wanted.has(key)){tile.remove();tiles.delete(key);}
+    updateStatus();
+  }
+  function draw({tilesChanged=true,notify=true}={}){
+    const {width,height}=size();if(!width||!height)return;
+    const p=worldPoint(center.latitude,center.longitude,zoom),left=p.x-width/2,top=p.y-height/2;
+    if(tilesChanged)updateTiles(left,top,width,height);
+    markerLayer.replaceChildren();
+    for(const g of clusterRows(rows,zoom)){
+      const x=g.x-left,y=g.y-top;if(x<-45||y<-45||x>width+45||y>height+45)continue;
+      const group=g.rows,one=group.length===1,active=group.some(r=>r.forestId===selected);
+      const b=make('button','forest-marker '+(one?'single-marker':'cluster-marker')+(active?' selected-marker':''),one?'●':String(group.length));
+      b.type='button';b.style.left=x+'px';b.style.top=y+'px';b.dataset.marker=one?group[0].forestId:'cluster';b.dataset.count=String(group.length);
+      b.title=one?group[0].name+' · '+typeLabel(group[0]):group.length+'개 휴양림';b.setAttribute('aria-label',b.title);
+      b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
+      markerLayer.append(b);
+    }
+    if(notify)onBounds(viewportBounds(center,zoom,width,height));
+  }
+  function changeZoom(delta){zoom+=delta;clamp();draw();}
+  function pan(dx,dy){const p=worldPoint(center.latitude,center.longitude,zoom);center=geoPoint(p.x-dx,p.y-dy,zoom);clamp();draw();}
+  for(const [label,delta] of [['+',1],['−',-1]]){const b=make('button','zoom-button',label);b.type='button';b.setAttribute('aria-label',delta>0?'지도 확대':'지도 축소');b.onclick=()=>changeZoom(delta);controls.append(b);}
+  const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=()=>{center={latitude:36.5,longitude:127.8};zoom=7;draw();};controls.append(reset);
+  viewport.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');});
+  viewport.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;});
+  const end=e=>{if(drag?.id===e.pointerId){drag=null;viewport.classList.remove('dragging');}};
+  viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
+  viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
+  const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
+  draw();
+  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},resize(){draw();},reset(){center={latitude:36.5,longitude:127.8};zoom=7;draw();},destroy(){observer.disconnect();}};
+}

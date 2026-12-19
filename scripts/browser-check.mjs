@@ -1,0 +1,86 @@
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
+import {createServer} from 'node:http';
+import {readFile,mkdir} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import assert from 'node:assert/strict';
+import {config} from '../forest-config.mjs';
+const root=process.cwd(),snapshot=process.argv[2]||'.snapshot',screens=process.argv[3]||'.screenshots';
+await mkdir(screens,{recursive:true});
+const manifestBytes=await readFile(resolve(snapshot,'manifest.json')),gzipBytes=await readFile(resolve(snapshot,'forests.json.gz'));
+const manifest=JSON.parse(manifestBytes), gzipUrl=new URL(manifest.files.forests.path,config.dataset.manifestUrl).href;
+const content={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const server=createServer(async(req,res)=>{
+ try{
+  const pathname=new URL(req.url,'http://localhost').pathname;
+  const file=resolve(root,pathname==='/'?'index.html':'.'+pathname);
+  if(!file.startsWith(root+'/')){res.writeHead(403).end();return;}
+  const bytes=await readFile(file);res.writeHead(200,{'Content-Type':content[extname(file)]||'application/octet-stream'});res.end(bytes);
+ }catch{res.writeHead(404).end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const origin='http://127.0.0.1:'+server.address().port;
+const executablePath=process.env.CHROME_PATH||undefined;
+const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox']});
+const context=await browser.newContext({viewport:{width:1360,height:900}});
+const errors=[];
+async function setup(c){
+ // Real Worker bytes of the pinned source; no fabricated data. Avoid automated requests to public tile servers.
+ await c.route(config.dataset.manifestUrl,r=>r.fulfill({body:manifestBytes,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}}));
+ await c.route(gzipUrl,r=>r.fulfill({body:gzipBytes,contentType:'application/octet-stream',headers:{'Access-Control-Allow-Origin':'*'}}));
+ await c.route('https://tile.openstreetmap.org/**',r=>r.abort('internetdisconnected'));
+}
+const waitStatus=(page,needle)=>page.waitForFunction(n=>document.getElementById('status').textContent.includes(n),needle);
+try{
+ await setup(context);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(origin);await waitStatus(page,'217건 / 217건');
+ assert.equal(await page.locator('.forest-row').count(),217);
+ assert.ok(await page.locator('[data-marker="cluster"]').count()>0);
+ await page.screenshot({path:resolve(screens,'desktop-map.png'),fullPage:true});
+ await page.locator('#type').selectOption('national');await waitStatus(page,'49건 / 217건');assert.equal(await page.locator('.forest-row').count(),49);
+ await page.locator('#type').selectOption('public');await waitStatus(page,'139건 / 217건');
+ await page.locator('#type').selectOption('private');await waitStatus(page,'18건 / 217건');
+ await page.locator('#type').selectOption('other-national');await waitStatus(page,'11건 / 217건');
+ await page.locator('#type').selectOption('national');await page.locator('#region').selectOption('경기도');
+ assert.ok(await page.locator('.forest-row').count()>0);
+ await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
+ const item=page.locator('#list [data-id="national:101"]');await item.click();
+ assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+ assert.ok((await page.locator('#detail-fields').textContent()).includes('3000'));
+ assert.equal(await item.getAttribute('aria-pressed'),'true');
+ await page.screenshot({path:resolve(screens,'desktop-detail.png'),fullPage:true});
+ await page.locator('#detail-close').click();
+ const marker=page.locator('[data-marker="national:101"]');await marker.waitFor({state:'visible'});await marker.click();
+ assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+ await page.locator('#detail-close').click();
+ // Clear filters without resetting viewport, apply the visible map region, verify synchronized subset.
+ await page.locator('#query').fill('');await page.locator('#type').selectOption('');await page.locator('#region').selectOption('');
+ await page.locator('#research').click();
+ const areaCount=await page.locator('.forest-row').count();assert.ok(areaCount>=1&&areaCount<217, String(areaCount));
+ await page.locator('#clear-area').click();await waitStatus(page,'217건 / 217건');
+ await page.locator('#clear').click();await page.locator('[data-marker="cluster"]').first().click();assert.ok(await page.locator('[data-marker]').count()>0);
+ await page.locator('#toggle').click();assert.equal(await page.locator('#map-panel').isVisible(),false);
+ await page.locator('#toggle').click();assert.equal(await page.locator('#list-panel').isVisible(),false);
+ await page.locator('#toggle').click();assert.equal(await page.locator('#map-panel').isVisible(),true);
+ // Explicit co-located national records remain selectable at the highest zoom.
+ await page.locator('#query').fill('남해편백');await waitStatus(page,'2건 / 217건');
+ await page.locator('#list .forest-row').first().click();await page.locator('#detail-close').click();
+ for(let i=0;i<4;i++)await page.getByRole('button',{name:'지도 확대'}).click();
+ await page.locator('[data-marker="cluster"][data-count="2"]').click();
+ await page.locator('#group-detail').waitFor({state:'visible'});assert.equal(await page.locator('#group-list .forest-row').count(),2);
+ await page.locator('#group-list .forest-row').last().click();assert.ok(await page.locator('#detail').isVisible());await page.locator('#detail-close').click();
+ // Activate SW, then prove recovery from verified CacheStorage with the network disabled.
+ await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await waitStatus(page,'217건 / 217건');
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await context.unroute(config.dataset.manifestUrl);await context.unroute(gzipUrl);await context.setOffline(true);
+ await page.reload();await waitStatus(page,'217건 / 217건');assert.ok((await page.locator('#data-status').textContent()).includes('오프라인'));
+ await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
+ await page.screenshot({path:resolve(screens,'offline-search.png'),fullPage:true});
+ assert.deepEqual(errors,[]);
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
+ await setup(mobile);const mp=await mobile.newPage();await mp.goto(origin);await waitStatus(mp,'217건 / 217건');
+ assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await mp.screenshot({path:resolve(screens,'mobile-map.png'),fullPage:true});
+ await mobile.close();
+ console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
+}finally{await browser.close();server.close();}

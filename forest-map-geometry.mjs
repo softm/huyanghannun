@@ -1,0 +1,25 @@
+const MAX=85.05112878;
+export function worldPoint(lat,lng,zoom){
+  const scale=256*2**zoom, sin=Math.sin(Math.max(-MAX,Math.min(MAX,lat))*Math.PI/180);
+  return {x:(lng+180)/360*scale,y:(0.5-Math.log((1+sin)/(1-sin))/(4*Math.PI))*scale};
+}
+export function geoPoint(x,y,zoom){
+  const scale=256*2**zoom;
+  return {longitude:x/scale*360-180,latitude:Math.atan(Math.sinh(Math.PI*(1-2*y/scale)))*180/Math.PI};
+}
+export function viewportBounds(center,zoom,width,height){
+  const p=worldPoint(center.latitude,center.longitude,zoom);
+  const sw=geoPoint(p.x-width/2,p.y+height/2,zoom),ne=geoPoint(p.x+width/2,p.y-height/2,zoom);
+  return [sw.longitude,sw.latitude,ne.longitude,ne.latitude];
+}
+// Grid in projected world pixels: deterministic and avoids disappearing identical-coordinate rows.
+export function clusterRows(rows,zoom,size=54){
+  const groups=new Map();
+  for(const r of rows){
+    const p=worldPoint(r.latitude,r.longitude,zoom);
+    const key=Math.floor(p.x/size)+':'+Math.floor(p.y/size);
+    if(!groups.has(key))groups.set(key,{rows:[],x:0,y:0});
+    const g=groups.get(key);g.rows.push(r);g.x+=p.x;g.y+=p.y;
+  }
+  return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows};});
+}
