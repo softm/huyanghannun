@@ -37,6 +37,11 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 let origin='http://127.0.0.1:'+server.address().port;
 let browser;
+// Official Maps tile hosts include naver.net (not only naver.com/pstatic.net).
+const naverHost=url=>/(?:^|\.)(?:naver\.com|naver\.net|pstatic\.net|ncloud\.com|ntruss\.com)$/.test(new URL(url).hostname);
+const tileHost=url=>/^(?:nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(new URL(url).hostname);
+const tileResponse=r=>r.ok()&&tileHost(r.url())&&(r.request().resourceType()==='image'||/^image\//.test(r.headers()['content-type']||''));
+async function waitForEvidence(ready,ms=12000){const end=Date.now()+ms;while(!ready()&&Date.now()<end)await new Promise(r=>setTimeout(r,100));return ready();}
 const mockSdk=`
 (()=>{
  const listeners=new WeakMap();
@@ -54,11 +59,12 @@ const mockSdk=`
 async function probe(candidate){
  const context=await browser.newContext({serviceWorkers:'block'});
  try{
-  const page=await context.newPage(),responses=[];let images=0;
+  const page=await context.newPage(),responses=[],hosts=new Map();let images=0;
   page.on('response',r=>{
    const u=new URL(r.url());
-   if(!/(?:^|\.)(?:naver\.com|pstatic\.net|ncloud\.com)$/.test(u.hostname))return;
-   if(r.ok()&&/^image\//.test(r.headers()['content-type']||''))images++;
+   if(!naverHost(r.url()))return;
+   const type=r.request().resourceType(),id=u.hostname+' '+type+' '+r.status()+' '+(r.headers()['content-type']||'').split(';')[0];hosts.set(id,(hosts.get(id)||0)+1);
+   if(tileResponse(r))images++;
    if(r.request().resourceType()==='script'||!r.ok()){
     const ref=r.request().headers().referer;
     let referrer='absent';try{if(ref)referrer=new URL(ref).origin===candidate?'same-loopback-origin':'other-origin';}catch{}
@@ -68,8 +74,9 @@ async function probe(candidate){
   await page.goto(candidate+'/naver-probe.html',{timeout:25000});
   await page.waitForFunction(()=>window.probeAuthFailed||window.probeTiles,null,{timeout:20000}).catch(()=>{});
   const state=await page.evaluate(()=>({authFailed:!!window.probeAuthFailed,tiles:!!window.probeTiles,mapError:!!window.probeMapError,Map:typeof window.naver?.maps?.Map}));
+  if(state.tiles&&!state.authFailed)await waitForEvidence(()=>images>0);
   const ok=state.tiles&&!state.authFailed&&images>0;
-  console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,...state,images,responses,ok}));
+  console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,...state,images,responses,hosts:Object.fromEntries(hosts),ok}));
   if(!ok){await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-probe-'+new URL(candidate).hostname+'.png'});}
   return ok;
  }catch(e){console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,error:String(e.message).replaceAll(key,'[CLIENT_ID]').replace(/https?:\/\/[^\s"'<>]+/g,'[URL]').slice(0,200)}));return false;}
@@ -84,13 +91,12 @@ async function run({mobile=false,deny=false}={}){
   if(mock)await context.route('https://oapi.map.naver.com/openapi/v3/maps.js?**',r=>r.fulfill({contentType:'text/javascript',body:deny?'globalThis.navermap_authFailure();':mockSdk}));
   const page=await context.newPage(),errors=[],diagnostics=[];let providerImages=0;
   const safe=value=>String(value||'').replaceAll(key,'[CLIENT_ID]').replace(/https?:\/\/[^\s"'<>]+/g,'[URL]').slice(0,240);
-  const naverHost=url=>/(?:^|\.)(?:naver\.com|pstatic\.net|ncloud\.com)$/.test(new URL(url).hostname);
   const record=(kind,detail)=>{if(diagnostics.length<40)diagnostics.push({kind,...detail});};
   page.on('pageerror',e=>{errors.push('pageerror');record('pageerror',{message:safe(e.message)});});
   page.on('console',m=>{if(['error','warning'].includes(m.type())&&!mock)record('console',{message:safe(m.text())});});
   page.on('requestfailed',r=>{if(naverHost(r.url()))record('requestfailed',{host:new URL(r.url()).hostname,type:r.resourceType(),error:safe(r.failure()?.errorText)});});
   page.on('response',r=>{if(naverHost(r.url())&&(r.request().resourceType()==='script'||!r.ok()))record('response',{host:new URL(r.url()).hostname,status:r.status(),type:r.request().resourceType()});});
-  page.on('response',r=>{const host=new URL(r.url()).hostname;if(r.ok()&&/(?:^|\.)(?:naver\.com|pstatic\.net|ncloud\.com)$/.test(host)&&/^image\//.test(r.headers()['content-type']||''))providerImages++;});
+  page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(deny){
@@ -107,7 +113,7 @@ async function run({mobile=false,deny=false}={}){
   assert.ok(await page.locator('[data-naver-marker="cluster"]').count());
   // Real SDK may virtualize offscreen marker DOM; all 217 are checked in the mock adapter.
   if(mock)await page.waitForFunction(()=>[...document.querySelectorAll('[data-naver-marker]')].reduce((sum,m)=>sum+Number(m.dataset.count||0),0)===217);
-  if(!mock){assert.ok(providerImages>0,'No successful Naver image response observed; verify actual tiles');await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'.png',fullPage:true});}
+  if(!mock){await waitForEvidence(()=>providerImages>0);await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'.png',fullPage:true});assert.ok(providerImages>0,'No successful Naver tile-server image response observed; verify actual tiles');}
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
   assert.ok(await page.locator('[data-user-location]').count());
