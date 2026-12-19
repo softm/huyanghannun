@@ -10,13 +10,15 @@ export function loadSdk(key,{onAuthFailure=()=>{}}={}){
   if(!sdkTask){
     sdkTask=new Promise((resolve,reject)=>{
       const src=sdkUrl(key),script=document.createElement('script');
-      let settled=false,failed=false;
-      const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);
+      let settled=false,failed=false,signaled=false;
+      const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);clearInterval(poll);
         if(error){script.remove();reject(error);}else resolve();};
-      const timer=setTimeout(()=>finish(Error('지도 SDK 로딩 시간 초과')),12000);
+      const check=()=>{if(signaled&&!failed&&typeof globalThis.naver?.maps?.Map==='function')finish();};
+      const poll=setInterval(check,50);
+      const timer=setTimeout(()=>finish(Error(signaled?'지도 SDK 오류':'지도 SDK 로딩 시간 초과')),20000);
       globalThis.navermap_authFailure=()=>{if(failed)return;failed=true;finish(Error('지도 인증 실패'));onAuthFailure();};
-      globalThis.huyangNaverSdkReady=()=>{if(!failed)finish(globalThis.naver?.maps?.Map?null:Error('지도 SDK 오류'));};
-      script.src=src;script.async=true;script.onerror=()=>finish(Error('지도 SDK 다운로드 실패'));
+      globalThis.huyangNaverSdkReady=()=>{signaled=true;check();};
+      script.src=src;script.async=true;script.onload=()=>{signaled=true;check();};script.onerror=()=>finish(Error('지도 SDK 다운로드 실패'));
       document.head.append(script);
     }).catch(e=>{sdkTask=null;throw e;});
   }

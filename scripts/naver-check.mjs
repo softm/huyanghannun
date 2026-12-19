@@ -40,8 +40,8 @@ const mockSdk=`
  class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(){}destroy(){this.host.replaceChildren();}}
  class Marker {constructor(opts){this.map=opts.map;this.el=document.createElement('div');this.el.innerHTML=opts.icon.content;this.el.style.cssText='display:inline-block;position:relative;';this.el.onclick=()=>Event.trigger(this,'click');this.map.host.append(this.el);}setMap(m){if(!m)this.el.remove();}}
  class Pair {constructor(x,y){this.x=x;this.y=y;}}
- globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};
  globalThis.huyangNaverSdkReady();
+ setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};},80);
 })()
 `;
 async function run({mobile=false,deny=false}={}){
@@ -66,10 +66,10 @@ async function run({mobile=false,deny=false}={}){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
     assert.ok(await page.locator('[data-marker="cluster"]').count());assert.deepEqual(errors,[]);return;
   }
-  await page.waitForFunction(()=>['naver-ready','naver-auth-failed','naver-unavailable'].includes(document.querySelector('#map-provider').dataset.state),null,{timeout:35000});
+  await page.waitForFunction(()=>['naver-ready','naver-auth-failed','naver-unavailable'].includes(document.querySelector('#map-provider').dataset.state),null,{timeout:45000});
   const state=await page.locator('#map-provider').getAttribute('data-state');
   if(!mock&&state!=='naver-ready'){
-   console.log(JSON.stringify({mode:'live-sdk',state,reason:await page.locator('#map-provider').getAttribute('data-reason'),providerImages,diagnostics}));
+   console.log(JSON.stringify({mode:'live-sdk',state,reason:await page.locator('#map-provider').getAttribute('data-reason'),providerImages,sdk:await page.evaluate(()=>({naver:typeof globalThis.naver,maps:typeof globalThis.naver?.maps,Map:typeof globalThis.naver?.maps?.Map})),diagnostics}));
    await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-live-failure-'+(mobile?'mobile':'desktop')+'.png',fullPage:true});
   }
   assert.equal(state,'naver-ready','Naver authentication and first tile load must succeed');
