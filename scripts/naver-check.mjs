@@ -19,6 +19,11 @@ const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset
 const server=createServer(async(req,res)=>{
   try{
     const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
+    if(name==='naver-probe.html'){
+      const src=new URL(sdkUrl(key));src.searchParams.delete('callback');
+      const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
+    }
     if(!/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
@@ -30,7 +35,7 @@ const server=createServer(async(req,res)=>{
   }catch{res.writeHead(500).end();}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const origin='http://127.0.0.1:'+server.address().port;
+let origin='http://127.0.0.1:'+server.address().port;
 let browser;
 const mockSdk=`
 (()=>{
@@ -44,6 +49,32 @@ const mockSdk=`
  setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};},80);
 })()
 `;
+// Independent official-style SDK load: no app adapter, no callback parameter.
+// Try both registered loopback hosts only if needed. Do not log query strings or keys.
+async function probe(candidate){
+ const context=await browser.newContext({serviceWorkers:'block'});
+ try{
+  const page=await context.newPage(),responses=[];let images=0;
+  page.on('response',r=>{
+   const u=new URL(r.url());
+   if(!/(?:^|\.)(?:naver\.com|pstatic\.net|ncloud\.com)$/.test(u.hostname))return;
+   if(r.ok()&&/^image\//.test(r.headers()['content-type']||''))images++;
+   if(r.request().resourceType()==='script'||!r.ok()){
+    const ref=r.request().headers().referer;
+    let referrer='absent';try{if(ref)referrer=new URL(ref).origin===candidate?'same-loopback-origin':'other-origin';}catch{}
+    if(responses.length<20)responses.push({host:u.hostname,status:r.status(),type:r.request().resourceType(),referrer});
+   }
+  });
+  await page.goto(candidate+'/naver-probe.html',{timeout:25000});
+  await page.waitForFunction(()=>window.probeAuthFailed||window.probeTiles,null,{timeout:20000}).catch(()=>{});
+  const state=await page.evaluate(()=>({authFailed:!!window.probeAuthFailed,tiles:!!window.probeTiles,mapError:!!window.probeMapError,Map:typeof window.naver?.maps?.Map}));
+  const ok=state.tiles&&!state.authFailed&&images>0;
+  console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,...state,images,responses,ok}));
+  if(!ok){await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-probe-'+new URL(candidate).hostname+'.png'});}
+  return ok;
+ }catch(e){console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,error:String(e.message).replaceAll(key,'[CLIENT_ID]').replace(/https?:\/\/[^\s"'<>]+/g,'[URL]').slice(0,200)}));return false;}
+ finally{await context.close();}
+}
 async function run({mobile=false,deny=false}={}){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1360,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
  try{
@@ -74,6 +105,8 @@ async function run({mobile=false,deny=false}={}){
   }
   assert.equal(state,'naver-ready','Naver authentication and first tile load must succeed');
   assert.ok(await page.locator('[data-naver-marker="cluster"]').count());
+  // Real SDK may virtualize offscreen marker DOM; all 217 are checked in the mock adapter.
+  if(mock)await page.waitForFunction(()=>[...document.querySelectorAll('[data-naver-marker]')].reduce((sum,m)=>sum+Number(m.dataset.count||0),0)===217);
   if(!mock){assert.ok(providerImages>0,'No successful Naver image response observed; verify actual tiles');await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'.png',fullPage:true});}
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
@@ -97,11 +130,17 @@ async function run({mobile=false,deny=false}={}){
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
   }
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({mode:mock?'mock-sdk':'live-sdk',mobile,authenticated:!mock,tiles:!mock,providerImages,nearby:18,cluster:true,markerDetail:true,lateFallback:mock&&!mobile}));
+  console.log(JSON.stringify({mode:mock?'mock-sdk':'live-sdk',mobile,authenticated:!mock,tiles:!mock,providerImages,nearby:18,cluster:true,clusterRecordCount:mock?217:undefined,markerDetail:true,lateFallback:mock&&!mobile}));
  }finally{await context.close();}
 }
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});
+ if(!mock){
+  const candidates=[origin,'http://localhost:'+server.address().port];
+  let verified=false;
+  for(const candidate of candidates){if(await probe(candidate)){origin=candidate;verified=true;break;}}
+  assert.ok(verified,'Independent Naver SDK probe failed on both loopback hosts; check the dedicated Maps application Client ID and allowed origins');
+ }
  await run();await run({mobile:true});if(mock)await run({deny:true});
  console.log(mock?'Naver mock success + early/late authentication-failure fallback verified; real authentication NOT tested.':'Naver live browser smoke passed; inspect actual screenshots for tile rendering.');
 }catch(e){console.error(String(e.message).replaceAll(key,'[CLIENT_ID]'));process.exitCode=1;}
