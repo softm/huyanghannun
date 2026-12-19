@@ -1,5 +1,5 @@
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
-import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink} from './forest-discovery.mjs';
+import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink,loadComparison,saveComparison,toggleComparison,comparisonRows,COMPARE_LIMIT,facilityLabels} from './forest-discovery.mjs';
 import {loadSnapshot} from './forest-data.mjs';
 import {loadSdk,createForestMap} from './forest-map.mjs';
 import {createPreviewMap} from './forest-preview-map.mjs';
@@ -10,9 +10,36 @@ const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('ty
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
 let locationPoint=null,locationRequest=0;
 let storage;try{storage=globalThis.localStorage}catch{}
-const favorites=loadFavorites(storage);
+const favorites=loadFavorites(storage),comparison=loadComparison(storage);
+const compareDialog=$('compare-dialog');
 const radius=$('radius'),sort=$('sort'),stay=$('stay'),facility=$('facility'),favoritesOnly=$('favorites-only');
-for(const [key,label] of facilities)facility.add(new Option(label,key));
+for(const [key,label] of facilities){
+ facility.add(new Option(label,key));
+ const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',render);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
+}
+const facilitySelections=()=>[...$('facility-chips').querySelectorAll('input:checked')].map(e=>e.value);
+function updateComparison(){ $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size; }
+function compareButton(r){
+ const b=$('compare-toggle'),on=comparison.has(r.forestId);b.setAttribute('aria-pressed',String(on));b.textContent=on?'비교함에서 빼기':'비교함에 담기';
+}
+function showComparison(){
+ const items=comparisonRows(rows,comparison),host=$('compare-table');host.replaceChildren();
+ $('compare-note').textContent=items.length+'개 / 최대 '+COMPARE_LIMIT+'개 · 공개 정보 기준이며 예약 가능 여부는 제공하지 않습니다.';
+ if(!items.length){host.append(text('p','비교할 휴양림을 상세 화면에서 담아 주세요.','empty'));return;}
+ const table=document.createElement('table'),head=document.createElement('thead'),tr=document.createElement('tr');
+ const first=text('th','항목');first.scope='col';tr.append(first);
+ for(const r of items){const th=text('th',r.name);th.scope='col';const remove=text('button','빼기');remove.type='button';remove.setAttribute('aria-label',r.name+' 비교함에서 빼기');remove.onclick=()=>{comparison.delete(r.forestId);saveComparison(storage,comparison);updateComparison();showComparison();render();};th.append(remove);tr.append(th);}
+ head.append(tr);table.append(head);
+ const body=document.createElement('tbody');
+ const fields=[['구분',r=>typeLabel(r)],['지역',r=>r.region],['주소',r=>r.address],['숙박',r=>stayLabel(r)],['시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity],['관리기관',r=>r.operator],['전화',r=>r.phone],...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['공식 예약',r=>reservationLink(r)]];
+ for(const [name,get] of fields){const row=document.createElement('tr'),h=text('th',name);h.scope='row';row.append(h);for(const r of items){const td=document.createElement('td'),v=get(r);if(name==='공식 예약')link(td,v.href,v.label);else td.textContent=value(v);row.append(td);}body.append(row);}
+ table.append(body);host.append(table);
+}
+const stayLabel=r=>r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'공개 데이터 없음';
+$('compare-open').onclick=()=>{showComparison();if(!compareDialog.open)compareDialog.showModal();};
+$('compare-close').onclick=()=>compareDialog.close();
+$('compare-clear').onclick=()=>{comparison.clear();saveComparison(storage,comparison);updateComparison();showComparison();render();};
+updateComparison();
 function updateFavoriteCount(){$('favorite-count').textContent=String(favorites.size);}
 updateFavoriteCount();
 const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+' km (직선)':'';
@@ -22,7 +49,7 @@ function value(v){return v==null||String(v).trim()===''?'공개 데이터 없음
 function chip(r){const e=text('span',typeLabel(r),'type-chip');e.dataset.type=classify(r);return e;}
 function rowButton(r,handler=()=>select(r,true)){
   const e=document.createElement('button');e.type='button';e.className='forest-row';e.dataset.id=r.forestId;
-  e.setAttribute('aria-pressed',String(selectedId===r.forestId));e.append(chip(r));if(favorites.has(r.forestId))e.append(text('span','★ 즐겨찾기','favorite-chip'));e.append(text('strong',r.name),text('small',value(r.address)));if(locationPoint)e.append(text('small',distanceLabel(r),'distance-label'));
+  e.setAttribute('aria-pressed',String(selectedId===r.forestId));e.append(chip(r));if(favorites.has(r.forestId))e.append(text('span','★ 즐겨찾기','favorite-chip'));if(comparison.has(r.forestId))e.append(text('span','비교함','compare-chip'));e.append(text('strong',r.name),text('small',value(r.address)));if(locationPoint)e.append(text('small',distanceLabel(r),'distance-label'));
   e.addEventListener('click',handler);return e;
 }
 function populateFilters(){
@@ -39,7 +66,7 @@ function syncSelection(scroll=false){
 }
 function render(){
   if(!ready)return;
-  filtered=discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,favoritesOnly:favoritesOnly.checked,favorites});
+  filtered=discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,extraFacilities:facilitySelections(),favoritesOnly:favoritesOnly.checked,favorites});
   if(selectedId&&!filtered.some(r=>r.forestId===selectedId)){selectedId=null;if(detail.open)detail.close();}
   const frag=document.createDocumentFragment();
   for(const r of filtered)frag.append(rowButton(r));
@@ -68,7 +95,15 @@ function showDetail(r){
   if(/^\+?\d{7,15}$/.test(phone))link(links,'tel:'+phone,'전화하기');
   const official=safeWebUrl(r.officialUrl);if(official)link(links,official,'공식 홈페이지');
   const coordinate=safeWebUrl(r.coordinateSource);if(coordinate&&coordinate!==official)link(links,coordinate,'공식 위치 정보');
-  const reserve=reservationLink(r);link(links,reserve.href,reserve.label);
+  const reserve=reservationLink(r);
+  const summary=$('detail-summary');summary.replaceChildren();
+  for(const label of [stayLabel(r)==='가능'?'숙박 가능':stayLabel(r)==='불가'?'숙박 불가':'숙박 정보 없음',...facilityLabels(r)])summary.append(text('span',label,'summary-chip'));
+  const booking=$('detail-reservation');booking.replaceChildren();link(booking,reserve.href,reserve.label);booking.append(text('small',reserve.specific?'해당 휴양림의 숲나들e 예약 페이지 · 실시간 잔여 객실은 공식 사이트에서 확인':'숲나들e 통합 검색 · 휴양림 입점 여부는 공식 사이트에서 확인'));
+  // Keep existing detail-links contract for clients/tests; present only the primary CTA visually.
+  link(links,reserve.href,reserve.label);links.lastElementChild.className='booking-secondary';
+  compareButton(r);$('compare-status').hidden=true;
+  $('compare-toggle').onclick=()=>{const ok=toggleComparison(comparison,r.forestId);const msg=$('compare-status');msg.hidden=false;if(!ok){msg.textContent='최대 '+COMPARE_LIMIT+'개까지 비교할 수 있습니다.';return;}const saved=saveComparison(storage,comparison);msg.textContent=saved?'비교함 '+comparison.size+'개':'브라우저 저장 불가 · 현재 화면에서만 유지';compareButton(r);updateComparison();render();};
+
   const fave=$('favorite-toggle');const update=()=>{const on=favorites.has(r.forestId);fave.setAttribute('aria-pressed',String(on));fave.textContent=on?'★ 즐겨찾기 해제':'☆ 즐겨찾기 추가';};
   $('favorite-status').hidden=true;update();
   fave.onclick=()=>{if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);
@@ -109,7 +144,8 @@ $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupD
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{activeBounds=null;render();};
 query.addEventListener('input',render);region.addEventListener('change',render);type.addEventListener('change',render);
-$('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value='';facility.value='';sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
+$('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
+$('fit-nationwide').onclick=()=>{activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
 async function initializeMap(){
@@ -149,7 +185,7 @@ async function main(){
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.
   const mapTask=initializeMap().catch(e=>{map.textContent='지도 연결 실패 · 목록으로 검색할 수 있습니다';console.warn(e);});
   try{
-    const data=await loadSnapshot(config.dataset);rows=data.rows;ready=true;
+    const data=await loadSnapshot(config.dataset);rows=data.rows;ready=true;for(const id of [...comparison])if(!rows.some(r=>r.forestId===id))comparison.delete(id);updateComparison();
     dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);
     dataStatus.title='Worker '+data.manifest.dataVersion+' · '+data.manifest.generatedAt;
     document.body.dataset.dataVersion=data.manifest.dataVersion;

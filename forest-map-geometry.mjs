@@ -23,3 +23,11 @@ export function clusterRows(rows,zoom,size=54){
   }
   return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows};});
 }
+
+// Fit the Korean mainland and Jeju with room for markers and controls.
+export function nationwideView(width,height){
+ const nw=worldPoint(38.55,125.7,0),se=worldPoint(33.05,129.65,0);
+ const margin=64,spanX=se.x-nw.x,spanY=se.y-nw.y;
+ const zoom=Math.max(5,Math.min(7,Math.floor(Math.log2(Math.min(Math.max(1,width-margin)/spanX,Math.max(1,height-margin)/spanY)))));
+ return {center:geoPoint((nw.x+se.x)/2,(nw.y+se.y)/2,0),zoom};
+}

@@ -1,4 +1,4 @@
-import {worldPoint,geoPoint,viewportBounds,clusterRows} from './forest-map-geometry.mjs';
+import {worldPoint,geoPoint,viewportBounds,clusterRows,nationwideView} from './forest-map-geometry.mjs';
 import {typeLabel} from './forest-state.mjs';
 
 // Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
@@ -15,7 +15,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   viewport.append(tileLayer,markerLayer);host.append(viewport,controls,status,attribution);
   const tiles=new Map();
   const size=()=>({width:viewport.clientWidth,height:viewport.clientHeight});
-  const clamp=()=>{center.latitude=Math.max(32,Math.min(40,center.latitude));center.longitude=Math.max(123,Math.min(133,center.longitude));zoom=Math.max(6,Math.min(17,zoom));};
+  const clamp=()=>{center.latitude=Math.max(32,Math.min(40,center.latitude));center.longitude=Math.max(123,Math.min(133,center.longitude));zoom=Math.max(5,Math.min(17,zoom));};
   function updateStatus(){const visible=[...tiles.values()];status.textContent=!tileTemplate?'배경 지도 미설정':visible.some(t=>t.dataset.state==='loaded')?'OpenStreetMap 미리보기':visible.some(t=>t.dataset.state==='failed')?'배경 지도 연결 불가 · 위치는 표시됩니다':'배경 지도 로딩 중';}
   function updateTiles(left,top,width,height){
     if(!tileTemplate)return;
@@ -60,13 +60,14 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   function changeZoom(delta){zoom+=delta;clamp();draw();}
   function pan(dx,dy){const p=worldPoint(center.latitude,center.longitude,zoom);center=geoPoint(p.x-dx,p.y-dy,zoom);clamp();draw();}
   for(const [label,delta] of [['+',1],['−',-1]]){const b=make('button','zoom-button',label);b.type='button';b.setAttribute('aria-label',delta>0?'지도 확대':'지도 축소');b.onclick=()=>changeZoom(delta);controls.append(b);}
-  const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=()=>{center={latitude:36.5,longitude:127.8};zoom=7;draw();};controls.append(reset);
+  function resetView(){const v=nationwideView(viewport.clientWidth,viewport.clientHeight);center=v.center;zoom=v.zoom;draw();}
+  const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=resetView;controls.append(reset);
   viewport.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');});
   viewport.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;});
   const end=e=>{if(drag?.id===e.pointerId){drag=null;viewport.classList.remove('dragging');}};
   viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
-  draw();
-  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset(){center={latitude:36.5,longitude:127.8};zoom=7;draw();},destroy(){observer.disconnect();}};
+  resetView();
+  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
 }

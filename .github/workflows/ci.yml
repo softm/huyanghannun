@@ -48,6 +48,15 @@ jobs:
           fi
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs
+      - name: Build isolated static preview (no deployment)
+        run: node scripts/build-preview.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huyanghannun-preview-static
+          path: .preview/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         if: always()
         with:

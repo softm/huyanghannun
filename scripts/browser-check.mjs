@@ -98,20 +98,29 @@ try{
  await page.locator('#advanced summary').click();
  await page.locator('#stay').selectOption('yes');await waitStatus(page,'169건 / 217건');
  await page.locator('#facility').selectOption('camp');await waitStatus(page,'72건 / 217건');
+ await page.locator('#facility-chips input[value=camp]').check();await waitStatus(page,'72건 / 217건');
  await page.locator('#stay').selectOption('unknown');await waitStatus(page,'0건 / 217건');
  await page.locator('#clear').click();await waitStatus(page,'217건 / 217건');
  await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
  await page.locator('#list [data-id="national:101"]').click();
  assert.equal(await page.locator('#detail-links a', {hasText:'숲나들e 일반예약'}).getAttribute('href'),'https://www.foresttrip.go.kr/rep/or/fcfsRsrvtMain.do?hmpgId=0101&menuId=001001');
+ assert.ok(await page.locator('#detail-reservation a').isVisible());
+ await page.locator('#compare-toggle').click();assert.equal(await page.locator('#compare-count').textContent(),'1');
  await page.locator('#favorite-toggle').click();
  assert.equal(await page.locator('#favorite-toggle').getAttribute('aria-pressed'),'true');
  await page.locator('#detail-close').click();
  await page.locator('#clear').click();await page.locator('#favorites-only').check();await waitStatus(page,'1건 / 217건');
  assert.match(await page.locator('#list .forest-row').textContent(),/즐겨찾기/);
  await page.locator('#favorites-only').uncheck();
+ await page.locator('#clear').click();await page.locator('#list [data-id="national:102"]').click();
+ await page.locator('#compare-toggle').click();await page.locator('#detail-close').click();
+ await page.locator('#compare-open').click();assert.equal(await page.locator('#compare-table thead th').count(),3);
+ assert.match(await page.locator('#compare-table').textContent(),/유명산/);assert.match(await page.locator('#compare-table').textContent(),/용대/);
+ await page.screenshot({path:resolve(screens,'desktop-comparison.png'),fullPage:true});
+ await page.locator('#compare-close').click();
  // Activate SW, then prove recovery from verified CacheStorage with the network disabled.
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await waitStatus(page,'217건 / 217건');
- await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ await page.waitForFunction(()=>!!navigator.serviceWorker.controller);assert.equal(await page.locator('#compare-count').textContent(),'2');
  const cacheKeys=await page.evaluate(()=>caches.keys());
  assert.ok(cacheKeys.includes('huyang-verified-data-'+config.dataset.version));
  assert.equal(cacheKeys.filter(k=>k.startsWith('huyang-shell-')).length,1);
@@ -132,7 +141,9 @@ try{
  assert.equal(await mp.locator('#detail-name').textContent(),'기찬자연휴양림');
  assert.ok((await mp.locator('#detail-address').textContent()).includes('전라남도'));
  await mp.screenshot({path:resolve(screens,'mobile-detail.png'),fullPage:true});
- await mp.locator('#detail-close').click();
+ await mp.locator('#compare-toggle').click();await mp.locator('#detail-close').click();
+ await mp.locator('#compare-open').click();assert.equal(await mp.locator('#compare-table thead th').count(),2);
+ await mp.screenshot({path:resolve(screens,'mobile-comparison.png'),fullPage:true});await mp.locator('#compare-close').click();
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await mp.locator('#clear').click();await mp.locator('#locate').click();await waitStatus(mp,'18건 / 217건');
  await mp.screenshot({path:resolve(screens,'mobile-nearby.png'),fullPage:true});
@@ -145,5 +156,5 @@ try{
  await setup(denied);const dp=await denied.newPage();await dp.goto(origin);await waitStatus(dp,'217건 / 217건');
  await dp.locator('#locate').click();assert.match(await dp.locator('#location-status').textContent(),/거부/);
  assert.equal(await dp.locator('#radius').isDisabled(),true);await waitStatus(dp,'217건 / 217건');await denied.close();
- console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,nearby:18,stayYes:169,stayNo:13,stayCamp:72,favoritesOffline:true,reservation:true,locationDenied:true,canonicalRegions:14,unifiedJeonnamGwangju:21,cacheVersion:config.dataset.version,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
+ console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,nearby:18,stayYes:169,stayNo:13,stayCamp:72,favoritesOffline:true,comparison:true,multiFacility:true,reservation:true,locationDenied:true,canonicalRegions:14,unifiedJeonnamGwangju:21,cacheVersion:config.dataset.version,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
 }finally{await browser.close();server.close();}

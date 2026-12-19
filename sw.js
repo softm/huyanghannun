@@ -1,4 +1,4 @@
-const CACHE='huyang-shell-ee309e9ce1d5c3bd';
+const CACHE='huyang-shell-09570527c8b2ce69';
 const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('huyang-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));

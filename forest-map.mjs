@@ -1,4 +1,4 @@
-import {clusterRows} from './forest-map-geometry.mjs';
+import {clusterRows,nationwideView} from './forest-map-geometry.mjs';
 let sdkTask;
 export function sdkUrl(key){
   if(typeof key!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(key.trim()))throw Error('지도 Client ID 설정 오류');
@@ -25,7 +25,7 @@ export function loadSdk(key,{onAuthFailure=()=>{}}={}){
   return sdkTask;
 }
 export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},options={}){
-  const maps=globalThis.naver.maps;host.replaceChildren();const map=new maps.Map(host,{center:new maps.LatLng(36.5,127.8),zoom:7});
+  const maps=globalThis.naver.maps;host.replaceChildren();const initial=nationwideView(host.clientWidth,host.clientHeight);const map=new maps.Map(host,{center:new maps.LatLng(initial.center.latitude,initial.center.longitude),zoom:initial.zoom});
   let markers=[],rows=[],selected,userMarker=null,destroyed=false,settled=false,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error)rejectReady(error);else resolveReady();};
@@ -50,6 +50,6 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},opt
   const observer=new ResizeObserver(resize);observer.observe(host);
   return {ready,render(next,id){rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},
     setLocation(point){if(userMarker){userMarker.setMap(null);userMarker=null;}if(point){const position=new maps.LatLng(point.latitude,point.longitude);userMarker=new maps.Marker({map,position,title:'현재 위치',icon:{content:'<span data-user-location="true" class="naver-user-location"></span>',anchor:new maps.Point(9,9)}});if(point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){map.setCenter(position);map.setZoom(8);}}},
-    resize,reset(){map.setCenter(new maps.LatLng(36.5,127.8));map.setZoom(7);},
+    resize,reset(){const v=nationwideView(host.clientWidth,host.clientHeight);map.setCenter(new maps.LatLng(v.center.latitude,v.center.longitude));map.setZoom(v.zoom);},
     destroy(){if(destroyed)return;destroyed=true;finish(Error('지도 초기화 중단'));observer.disconnect();clearMarkers();if(userMarker)userMarker.setMap(null);maps.Event.clearInstanceListeners(map);map.destroy();}};
 }

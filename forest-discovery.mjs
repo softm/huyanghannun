@@ -23,9 +23,9 @@ export function facilityMatches(row,key){
  return !!terms&&terms.some(t=>compact(row.facilities).includes(t));
 }
 export function stayStatus(row){return row.stayAvailable==='Y'?'yes':row.stayAvailable==='N'?'no':'unknown';}
-export function discover(rows,{location=null,radius=0,sort='',stay='',facility='',favoritesOnly=false,favorites=new Set()}={}){
+export function discover(rows,{location=null,radius=0,sort='',stay='',facility='',extraFacilities=[],favoritesOnly=false,favorites=new Set()}={}){
  const hasLocation=validPoint(location);
- const selected=rows.filter(r=>(!stay||stayStatus(r)===stay)&&facilityMatches(r,facility)&&(!favoritesOnly||favorites.has(r.forestId))&&
+ const selected=rows.filter(r=>(!stay||stayStatus(r)===stay)&&facilityMatches(r,facility)&&facilityCondition(r,extraFacilities)&&(!favoritesOnly||favorites.has(r.forestId))&&
   (!hasLocation||!radius||distanceKm(location,r)<=radius));
  // Stable default (source order); tie-break by stable identifier.
  if(sort==='distance'&&hasLocation)selected.sort((a,b)=>distanceKm(location,a)-distanceKm(location,b)||a.forestId.localeCompare(b.forestId));
@@ -51,3 +51,17 @@ export function reservationLink(row){
  u.searchParams.set('hmpgId',id||'FRIP');u.searchParams.set('menuId','001001');
  return {href:u.href,specific:!!id,label:id?'숲나들e 일반예약':'숲나들e 통합예약 검색'};
 }
+
+export const COMPARE_KEY='huyang-compare-v1',COMPARE_LIMIT=4;
+export function loadComparison(storage){
+ try{const a=JSON.parse(storage?.getItem(COMPARE_KEY)||'[]');return new Set(Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.length<=200).slice(0,COMPARE_LIMIT):[]);}catch{return new Set();}
+}
+export function saveComparison(storage,ids){try{storage.setItem(COMPARE_KEY,JSON.stringify([...ids].slice(0,COMPARE_LIMIT)));return true;}catch{return false;}}
+export function toggleComparison(ids,id){
+ if(ids.has(id)){ids.delete(id);return true;}
+ if(ids.size>=COMPARE_LIMIT)return false;
+ ids.add(id);return true;
+}
+export function comparisonRows(rows,ids){const index=new Map(rows.map(r=>[r.forestId,r]));return [...ids].map(id=>index.get(id)).filter(Boolean);}
+export function facilityLabels(row){return facilities.filter(([key])=>facilityMatches(row,key)).map(([,label])=>label);}
+export function facilityCondition(row,keys){return [...new Set(keys)].every(key=>facilityMatches(row,key));}
