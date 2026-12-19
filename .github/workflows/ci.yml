@@ -34,7 +34,9 @@ jobs:
             npx playwright install --with-deps chromium
           fi
       - name: Browser interaction and offline PWA checks
-        run: node scripts/browser-check.mjs
+        run: |
+          node scripts/browser-check.mjs
+          node scripts/naver-check.mjs --mock
       - uses: actions/upload-artifact@v4
         if: always()
         with:

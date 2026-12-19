@@ -113,11 +113,35 @@ $('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value=
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
 async function initializeMap(){
+  const provider=$('map-provider');
+  const setStatus=(state,label)=>{provider.dataset.state=state;provider.textContent=label;};
+  let candidate=null,authFailed=false,activated=false;
+  const preview=(state,label)=>{
+    candidate?.destroy();candidate=null;activated=false;
+    adapter=createPreviewMap(map,r=>select(r,false),onBounds,onGroup,config.previewTiles);
+    setStatus(state,label);
+    if(locationPoint)adapter.setLocation(locationPoint);
+    if(ready)render();
+  };
   if(config.naverMapKey){
-    try{await loadSdk(config.naverMapKey);adapter=createForestMap(map,r=>select(r,false),onBounds,onGroup);$('map-provider').textContent='네이버 지도';return;}catch(e){console.warn('네이버 지도 연결 실패',e);}
+    setStatus('naver-loading','네이버 지도 인증·지도 로딩 중');
+    try{
+      await loadSdk(config.naverMapKey,{onAuthFailure:()=>{
+        authFailed=true;
+        if(activated)preview('naver-auth-failed','네이버 인증 실패 · 지도 미리보기');
+        else candidate?.destroy();
+      }});
+      if(authFailed)throw Error('지도 인증 실패');
+      candidate=createForestMap(map,r=>select(r,false),onBounds,onGroup);
+      await candidate.ready;
+      if(authFailed)throw Error('지도 인증 실패');
+      adapter=candidate;activated=true;setStatus('naver-ready','네이버 지도');return;
+    }catch{
+      // Never report SDK download alone as successful authentication or expose key in logs.
+      preview(authFailed?'naver-auth-failed':'naver-unavailable',authFailed?'네이버 인증 실패 · 지도 미리보기':'네이버 연결 실패 · 지도 미리보기');return;
+    }
   }
-  adapter=createPreviewMap(map,r=>select(r,false),onBounds,onGroup,config.previewTiles);
-  $('map-provider').textContent=config.naverMapKey?'네이버 연결 실패 · 지도 미리보기':'지도 미리보기 (OSM)';
+  preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.

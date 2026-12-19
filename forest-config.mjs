@@ -7,6 +7,6 @@ export const config = {
     count: 217
   },
   apiBase: '',
-  naverMapKey: '', // Configure a service-specific public client key before production.
+  naverMapKey: '', // Development smoke runner injects only this service's public Client ID; never commit a Client Secret.
   previewTiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' // development only
 };
