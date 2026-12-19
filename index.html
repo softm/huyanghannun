@@ -18,6 +18,21 @@
       <label>구분<select id="type"></select></label>
       <button id="clear" type="button">검색 초기화</button>
     </div>
+    <div class="discovery-bar">
+      <button id="locate" type="button">현재 위치로 주변 검색</button>
+      <label>반경<select id="radius" disabled><option value="0">전체 거리</option><option value="30">30 km</option><option value="50">50 km</option><option value="100">100 km</option></select></label>
+      <label>정렬<select id="sort"><option value="">기본순</option><option value="distance" disabled>가까운 거리순</option><option value="region">지역·이름순</option></select></label>
+      <label class="favorite-filter"><input type="checkbox" id="favorites-only"> 즐겨찾기 <span id="favorite-count">0</span></label>
+    </div>
+    <p id="location-status" role="status" class="location-status" hidden></p>
+    <button id="clear-location" type="button" hidden>위치 사용 해제</button>
+    <details class="advanced-filters" id="advanced"><summary>숙박·시설 조건</summary>
+      <div class="advanced-grid">
+        <label>숙박 여부<select id="stay"><option value="">전체</option><option value="yes">숙박 가능</option><option value="no">숙박 불가</option><option value="unknown">정보 없음</option></select></label>
+        <label>시설<select id="facility"><option value="">전체 시설</option></select></label>
+      </div>
+      <p class="filter-note">공개 시설 정보 기준입니다. 숙박 가능은 실시간 빈 객실을 의미하지 않습니다.</p>
+    </details>
     <p class="filter-note">국립은 공식 명부 기준 · 공립·사립은 공유림·사유림 기준으로 실제 운영 주체와 다를 수 있습니다.</p>
   </section>
   <div class="results-bar"><div><strong id="status" role="status">휴양림 데이터 연결 준비 중</strong><span id="area-status"></span></div><button id="toggle" type="button">목록만 보기</button></div>
@@ -37,8 +52,8 @@
   <div class="dialog-heading"><div><span id="detail-type" class="type-chip"></span><h2 id="detail-name"></h2></div><button id="detail-close" type="button" aria-label="상세 닫기">닫기</button></div>
   <p id="detail-address" class="detail-address"></p>
   <dl id="detail-fields"></dl>
-  <div id="detail-links" class="detail-links"></div>
-  <p class="detail-note">예약 가능 여부는 실시간으로 제공되지 않습니다. 공식 홈페이지에서 확인하세요.</p>
+  <div id="detail-links" class="detail-links"></div><button id="favorite-toggle" type="button" aria-pressed="false">☆ 즐겨찾기 추가</button><p id="favorite-status" role="status" class="detail-note" hidden></p>
+  <p class="detail-note">예약 가능 여부는 실시간으로 제공되지 않습니다. 공식 예약 페이지에서 확인하세요. 통합예약 검색은 해당 휴양림의 입점 여부를 보장하지 않습니다.</p>
 </dialog>
 <dialog id="group-detail" aria-labelledby="group-title"><div class="dialog-heading"><h2 id="group-title">같은 지도 위치의 휴양림</h2><button id="group-close" type="button">닫기</button></div><div id="group-list"></div></dialog>
 <script type="module" src="forest-shell.mjs"></script>

@@ -4,7 +4,7 @@ import {typeLabel} from './forest-state.mjs';
 // Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
 // Coordinates and clusters remain available if network tiles are unavailable.
 export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
-  let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null;
+  let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null,userPoint=null;
   const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls,...(txt?{textContent:txt}:{})});
   host.replaceChildren();host.classList.add('preview-map');
   const viewport=make('div','map-viewport');viewport.tabIndex=0;viewport.setAttribute('aria-label','휴양림 미리보기 지도. 방향키 이동, + 또는 - 확대 축소');
@@ -51,6 +51,10 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
       b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
       markerLayer.append(b);
     }
+    if(userPoint){
+      const pos=worldPoint(userPoint.latitude,userPoint.longitude,zoom);
+      const pin=make('span','user-location-marker');pin.style.left=(pos.x-left)+'px';pin.style.top=(pos.y-top)+'px';pin.title='현재 위치';pin.setAttribute('aria-label','현재 위치');pin.dataset.userLocation='true';markerLayer.append(pin);
+    }
     if(notify)onBounds(viewportBounds(center,zoom,width,height));
   }
   function changeZoom(delta){zoom+=delta;clamp();draw();}
@@ -64,5 +68,5 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   draw();
-  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},resize(){draw();},reset(){center={latitude:36.5,longitude:127.8};zoom=7;draw();},destroy(){observer.disconnect();}};
+  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset(){center={latitude:36.5,longitude:127.8};zoom=7;draw();},destroy(){observer.disconnect();}};
 }

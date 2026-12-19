@@ -12,7 +12,7 @@ export function loadSdk(key){
 }
 export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{}){
   const maps=globalThis.naver.maps;host.replaceChildren();const map=new maps.Map(host,{center:new maps.LatLng(36.5,127.8),zoom:7});
-  let markers=[],rows=[],selected;
+  let markers=[],rows=[],selected,userMarker=null;
   function draw(){
     markers.forEach(m=>{maps.Event.clearInstanceListeners(m);m.setMap(null);});markers=[];
     const zoom=map.getZoom();
@@ -25,5 +25,5 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{}){
   }
   function notify(){const b=map.getBounds(),sw=b.getSW(),ne=b.getNE();onBounds([sw.lng(),sw.lat(),ne.lng(),ne.lat()]);}
   maps.Event.addListener(map,'idle',()=>{draw();notify();});
-  return {render(next,id){rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},resize(){maps.Event.trigger(map,'resize');},reset(){map.setCenter(new maps.LatLng(36.5,127.8));map.setZoom(7);}};
+  return {render(next,id){rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},setLocation(point){if(userMarker){userMarker.setMap(null);userMarker=null;}if(point){const position=new maps.LatLng(point.latitude,point.longitude);userMarker=new maps.Marker({map,position,title:'현재 위치',icon:{content:'<span class="naver-user-location"></span>',anchor:new maps.Point(9,9)}});if(point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){map.setCenter(position);map.setZoom(8);}}},resize(){maps.Event.trigger(map,'resize');},reset(){map.setCenter(new maps.LatLng(36.5,127.8));map.setZoom(7);}};
 }

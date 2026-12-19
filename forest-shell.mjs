@@ -1,4 +1,5 @@
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
+import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink} from './forest-discovery.mjs';
 import {loadSnapshot} from './forest-data.mjs';
 import {loadSdk,createForestMap} from './forest-map.mjs';
 import {createPreviewMap} from './forest-preview-map.mjs';
@@ -7,13 +8,21 @@ import {config} from './forest-config.mjs';
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
+let locationPoint=null,locationRequest=0;
+let storage;try{storage=globalThis.localStorage}catch{}
+const favorites=loadFavorites(storage);
+const radius=$('radius'),sort=$('sort'),stay=$('stay'),facility=$('facility'),favoritesOnly=$('favorites-only');
+for(const [key,label] of facilities)facility.add(new Option(label,key));
+function updateFavoriteCount(){$('favorite-count').textContent=String(favorites.size);}
+updateFavoriteCount();
+const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+' km (직선)':'';
 const countText=n=>n.toLocaleString('ko-KR')+'건';
 const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
 function value(v){return v==null||String(v).trim()===''?'공개 데이터 없음':String(v);}
 function chip(r){const e=text('span',typeLabel(r),'type-chip');e.dataset.type=classify(r);return e;}
 function rowButton(r,handler=()=>select(r,true)){
   const e=document.createElement('button');e.type='button';e.className='forest-row';e.dataset.id=r.forestId;
-  e.setAttribute('aria-pressed',String(selectedId===r.forestId));e.append(chip(r),text('strong',r.name),text('small',value(r.address)));
+  e.setAttribute('aria-pressed',String(selectedId===r.forestId));e.append(chip(r));if(favorites.has(r.forestId))e.append(text('span','★ 즐겨찾기','favorite-chip'));e.append(text('strong',r.name),text('small',value(r.address)));if(locationPoint)e.append(text('small',distanceLabel(r),'distance-label'));
   e.addEventListener('click',handler);return e;
 }
 function populateFilters(){
@@ -30,7 +39,7 @@ function syncSelection(scroll=false){
 }
 function render(){
   if(!ready)return;
-  filtered=filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds});
+  filtered=discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,favoritesOnly:favoritesOnly.checked,favorites});
   if(selectedId&&!filtered.some(r=>r.forestId===selectedId)){selectedId=null;if(detail.open)detail.close();}
   const frag=document.createDocumentFragment();
   for(const r of filtered)frag.append(rowButton(r));
@@ -49,16 +58,23 @@ function showDetail(r){
   $('detail-type').textContent=typeLabel(r);$('detail-type').dataset.type=classify(r);
   const dl=$('detail-fields');dl.replaceChildren();
   for(const [label,v] of [
-    ['원본 소유 구분',r.managementType],['관리기관',r.operator],['전화번호',r.phone],
+    ['현재 위치 직선거리',locationPoint?distanceLabel(r):null],['원본 소유 구분',r.managementType],['관리기관',r.operator],['전화번호',r.phone],
     ['주요 시설',r.facilities],['입장료',r.admissionFee],['숙박 가능',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':r.stayAvailable],
     ['수용 인원',r.capacity],['면적',r.area],['데이터 기준일',r.referenceDate],
     ['기관코드',nationalCode(r)],['데이터 출처',r.source]
-  ]) addField(dl,label,v);
+  ]) if(label!=='현재 위치 직선거리'||locationPoint)addField(dl,label,v);
   const links=$('detail-links');links.replaceChildren();
   const phone=String(r.phone??'').replace(/[^\d+]/g,'');
   if(/^\+?\d{7,15}$/.test(phone))link(links,'tel:'+phone,'전화하기');
   const official=safeWebUrl(r.officialUrl);if(official)link(links,official,'공식 홈페이지');
   const coordinate=safeWebUrl(r.coordinateSource);if(coordinate&&coordinate!==official)link(links,coordinate,'공식 위치 정보');
+  const reserve=reservationLink(r);link(links,reserve.href,reserve.label);
+  const fave=$('favorite-toggle');const update=()=>{const on=favorites.has(r.forestId);fave.setAttribute('aria-pressed',String(on));fave.textContent=on?'★ 즐겨찾기 해제':'☆ 즐겨찾기 추가';};
+  $('favorite-status').hidden=true;update();
+  fave.onclick=()=>{if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);
+    const saved=saveFavorites(storage,favorites);update();updateFavoriteCount();
+    $('favorite-status').hidden=saved;$('favorite-status').textContent=saved?'':'브라우저 저장 불가 · 현재 화면에서만 유지됩니다.';
+    render();};
   if(!detail.open)detail.showModal();
 }
 function select(r,focus){
@@ -71,11 +87,29 @@ function onGroup(group){
   for(const r of group)box.append(rowButton(r,()=>{groupDialog.close();select(r,false);}));
   if(!groupDialog.open)groupDialog.showModal();
 }
+function locationStatus(message){const el=$('location-status');el.textContent=message;el.hidden=!message;}
+function clearLocation(){locationRequest++;locationPoint=null;radius.value='0';radius.disabled=true;if(sort.value==='distance')sort.value='';sort.options[1].disabled=true;$('locate').disabled=false;$('clear-location').hidden=true;locationStatus('');adapter?.setLocation?.(null);}
+$('locate').onclick=()=>{
+ const request=++locationRequest;
+ if(!navigator.geolocation){locationStatus('이 브라우저에서 위치를 사용할 수 없습니다.');return;}
+ $('locate').disabled=true;$('clear-location').hidden=false;locationStatus('현재 위치 확인 중…');
+ const done=()=>{$('locate').disabled=false;};
+ navigator.geolocation.getCurrentPosition(({coords})=>{
+   if(request!==locationRequest)return;done();
+   const point={latitude:coords.latitude,longitude:coords.longitude};
+   if(!validPoint(point)){locationStatus('유효한 위치를 확인할 수 없습니다.');return;}
+   locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
+   locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
+ },error=>{if(request!==locationRequest)return;done();locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+};
+$('clear-location').onclick=()=>{clearLocation();render();};
+radius.onchange=()=>{if(locationPoint)locationStatus('현재 위치 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
+for(const el of [sort,stay,facility,favoritesOnly])el.addEventListener('change',render);
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{activeBounds=null;render();};
 query.addEventListener('input',render);region.addEventListener('change',render);type.addEventListener('change',render);
-$('clear').onclick=()=>{query.value='';region.value='';type.value='';activeBounds=null;selectedId=null;adapter?.reset();render();};
+$('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value='';facility.value='';sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
 async function initializeMap(){
@@ -98,7 +132,7 @@ async function main(){
     dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
     $('data-error').hidden=false;$('data-error').textContent=e.message;
   }
-  await mapTask;if(ready){$('research').disabled=!bounds;render();}
+  await mapTask;if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
 }
 main();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e));

@@ -22,7 +22,8 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const origin='http://127.0.0.1:'+server.address().port;
 const executablePath=process.env.CHROME_PATH||undefined;
 const browser=await chromium.launch({headless:true,executablePath,args:['--no-sandbox']});
-const context=await browser.newContext({viewport:{width:1360,height:900}});
+const geo={latitude:37.593195,longitude:127.49145051,accuracy:20};
+const context=await browser.newContext({viewport:{width:1360,height:900},geolocation:geo,permissions:['geolocation']});
 const errors=[];
 async function setup(c){
  // Real Worker bytes of the pinned source; no fabricated data. Avoid automated requests to public tile servers.
@@ -79,6 +80,35 @@ try{
  await page.locator('[data-marker="cluster"][data-count="2"]').click();
  await page.locator('#group-detail').waitFor({state:'visible'});assert.equal(await page.locator('#group-list .forest-row').count(),2);
  await page.locator('#group-list .forest-row').last().click();assert.ok(await page.locator('#detail').isVisible());await page.locator('#detail-close').click();
+ // Use a deterministic test coordinate, not the user's actual location.
+ await page.locator('#clear').click();
+ await page.locator('#locate').click();await waitStatus(page,'18건 / 217건');
+ assert.equal(await page.locator('#sort').inputValue(),'distance');
+ assert.equal(await page.locator('#radius').inputValue(),'50');
+ assert.equal(await page.locator('#list .forest-row').first().getAttribute('data-id'),'national:101');
+ assert.equal(await page.locator('[data-user-location]').count(),1);
+ assert.match(await page.locator('#list .forest-row').first().textContent(),/0.0 km/);
+ await page.screenshot({path:resolve(screens,'desktop-nearby.png'),fullPage:true});
+ await page.locator('#radius').selectOption('30');
+ assert.ok(await page.locator('#list .forest-row').count()<18);
+ await page.locator('#clear-location').click();await waitStatus(page,'217건 / 217건');
+ assert.equal(await page.locator('[data-user-location]').count(),0);
+ await page.locator('#sort').selectOption('region');
+ assert.match(await page.locator('#list .forest-row').first().textContent(),/강원/);
+ await page.locator('#advanced summary').click();
+ await page.locator('#stay').selectOption('yes');await waitStatus(page,'169건 / 217건');
+ await page.locator('#facility').selectOption('camp');await waitStatus(page,'72건 / 217건');
+ await page.locator('#stay').selectOption('unknown');await waitStatus(page,'0건 / 217건');
+ await page.locator('#clear').click();await waitStatus(page,'217건 / 217건');
+ await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
+ await page.locator('#list [data-id="national:101"]').click();
+ assert.equal(await page.locator('#detail-links a', {hasText:'숲나들e 일반예약'}).getAttribute('href'),'https://www.foresttrip.go.kr/rep/or/fcfsRsrvtMain.do?hmpgId=0101&menuId=001001');
+ await page.locator('#favorite-toggle').click();
+ assert.equal(await page.locator('#favorite-toggle').getAttribute('aria-pressed'),'true');
+ await page.locator('#detail-close').click();
+ await page.locator('#clear').click();await page.locator('#favorites-only').check();await waitStatus(page,'1건 / 217건');
+ assert.match(await page.locator('#list .forest-row').textContent(),/즐겨찾기/);
+ await page.locator('#favorites-only').uncheck();
  // Activate SW, then prove recovery from verified CacheStorage with the network disabled.
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await waitStatus(page,'217건 / 217건');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
@@ -87,10 +117,12 @@ try{
  assert.equal(cacheKeys.filter(k=>k.startsWith('huyang-shell-')).length,1);
  await context.unroute(config.dataset.manifestUrl);await context.unroute(gzipUrl);await context.setOffline(true);
  await page.reload();await waitStatus(page,'217건 / 217건');assert.ok((await page.locator('#data-status').textContent()).includes('오프라인'));
+ await page.locator('#favorites-only').check();await waitStatus(page,'1건 / 217건');
+ assert.equal(await page.locator('#list .forest-row').getAttribute('data-id'),'national:101');
  await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
  await page.screenshot({path:resolve(screens,'offline-search.png'),fullPage:true});
  assert.deepEqual(errors,[]);
- const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true});
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1,hasTouch:true,geolocation:geo,permissions:['geolocation']});
  await setup(mobile);const mp=await mobile.newPage();await mp.goto(origin);await waitStatus(mp,'217건 / 217건');
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await mp.screenshot({path:resolve(screens,'mobile-map.png'),fullPage:true});
@@ -102,6 +134,16 @@ try{
  await mp.screenshot({path:resolve(screens,'mobile-detail.png'),fullPage:true});
  await mp.locator('#detail-close').click();
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await mp.locator('#clear').click();await mp.locator('#locate').click();await waitStatus(mp,'18건 / 217건');
+ await mp.screenshot({path:resolve(screens,'mobile-nearby.png'),fullPage:true});
+ await mp.locator('#clear-location').click();await mp.locator('#advanced summary').click();
+ await mp.locator('#stay').selectOption('no');await waitStatus(mp,'13건 / 217건');
+ assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await mobile.close();
- console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,canonicalRegions:14,unifiedJeonnamGwangju:21,cacheVersion:config.dataset.version,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
+ const denied=await browser.newContext();
+ await denied.addInitScript(()=>Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(_ok,error){error({code:1});}}}));
+ await setup(denied);const dp=await denied.newPage();await dp.goto(origin);await waitStatus(dp,'217건 / 217건');
+ await dp.locator('#locate').click();assert.match(await dp.locator('#location-status').textContent(),/거부/);
+ assert.equal(await dp.locator('#radius').isDisabled(),true);await waitStatus(dp,'217건 / 217건');await denied.close();
+ console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,nearby:18,stayYes:169,stayNo:13,stayCamp:72,favoritesOffline:true,reservation:true,locationDenied:true,canonicalRegions:14,unifiedJeonnamGwangju:21,cacheVersion:config.dataset.version,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
 }finally{await browser.close();server.close();}
