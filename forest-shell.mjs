@@ -136,7 +136,9 @@ async function initializeMap(){
       await candidate.ready;
       if(authFailed)throw Error('지도 인증 실패');
       adapter=candidate;activated=true;setStatus('naver-ready','네이버 지도');return;
-    }catch{
+    }catch(error){
+      const known=['지도 SDK 로딩 시간 초과','지도 SDK 다운로드 실패','지도 SDK 오류','지도 인증 실패','지도 타일 로딩 시간 초과','지도 초기화 중단','지도 Client ID 설정 오류'];
+      provider.dataset.reason=known.includes(error?.message)?error.message:'지도 초기화 오류';
       // Never report SDK download alone as successful authentication or expose key in logs.
       preview(authFailed?'naver-auth-failed':'naver-unavailable',authFailed?'네이버 인증 실패 · 지도 미리보기':'네이버 연결 실패 · 지도 미리보기');return;
     }
