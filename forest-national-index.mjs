@@ -1,4 +1,4 @@
-// Verified Worker fcfe751 roster crosswalk. Includes two preserved code-192 rows.
+// Verified Worker roster crosswalk (unchanged in ec0718a). Includes two preserved code-192 rows.
 export const nationalIndex = Object.freeze({
   "standard:4a404e84d70a6b568a6871af": "187",
   "standard:e73b932a52010cc94f3c0d7d": "104",

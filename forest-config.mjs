@@ -2,8 +2,8 @@
 // No deployment, R2 publication, shared credentials, or data-collection step is required.
 export const config = {
   dataset: {
-    manifestUrl: 'https://raw.githubusercontent.com/softm/huyanghannun-worker/fcfe751252837efd832f2843649c367bfd3fc669/data/manifest.json',
-    version: 'b278086e94f883a74b815316fe95963e5cf64b27dccc0d7f66de1f2cd4e3c02c',
+    manifestUrl: 'https://raw.githubusercontent.com/softm/huyanghannun-worker/ec0718a19124d377a99c5f77874a9839313741d1/data/manifest.json',
+    version: '9994bc109bf5c8feefd34d4fdc17be4544d1a65b1f0fee9b7da9e81a531dd00c',
     count: 217
   },
   apiBase: '',

@@ -2,9 +2,20 @@ import {nationalIndex} from './forest-national-index.mjs';
 export const types=[
   ['','전체'],['national','국립'],['public','공립 (공유림)'],['private','사립 (사유림)'],['other-national','기타 국유림'],['unknown','미분류']
 ];
-const aliases={'강원도':'강원특별자치도','전라북도':'전북특별자치도','제주도':'제주특별자치도'};
-// Region labels remain exactly as provided by the verified data. Historical names may be searched.
-export const normalizedRegion=v=>aliases[v]||v;
+// Match Worker ec0718a's canonical region names without changing source addresses.
+const aliases={
+  '경기':'경기도','강원':'강원특별자치도','강원도':'강원특별자치도',
+  '충북':'충청북도','충남':'충청남도','전북':'전북특별자치도','전라북도':'전북특별자치도',
+  '전남':'전남광주통합특별시','전라남도':'전남광주통합특별시','광주':'전남광주통합특별시',
+  '광주광역시':'전남광주통합특별시','광주특별시':'전남광주통합특별시',
+  '경북':'경상북도','경남':'경상남도','제주':'제주특별자치도','제주도':'제주특별자치도',
+  '서울':'서울특별시','인천':'인천광역시','부산':'부산광역시','울산':'울산광역시',
+  '대구':'대구광역시','대전':'대전광역시','세종':'세종특별자치시'
+};
+export function normalizedRegion(v){
+  const region=String(v??'').normalize('NFKC').trim();
+  return Object.hasOwn(aliases,region)?aliases[region]:region;
+}
 export function nationalCode(r) {return /^national:\d+$/.test(r.forestId||'')?r.forestId.split(':')[1]:(Object.hasOwn(nationalIndex,r.forestId)?nationalIndex[r.forestId]:null);}
 export function classify(r){
   if(nationalCode(r))return 'national';
@@ -19,13 +30,11 @@ export function filterForests(rows,options=''){
   const {q='',region='',type='',bounds=null}=typeof options==='string'?{q:options}:options;
   const terms=q.trim().split(/\s+/).map(plain).filter(Boolean);
   return rows.filter(r=>{
-    const fields=[r.name,r.address,r.region,r.sourceRegion,r.operator];
-    if(r.region==='강원특별자치도')fields.push('강원도');
-    if(r.region==='전북특별자치도')fields.push('전라북도','전북');
-    if(r.region==='제주특별자치도')fields.push('제주도');
-    if(r.region==='전남광주통합특별시')fields.push('전라남도','전남');
+    const canonical=normalizedRegion(r.region);
+    const fields=[r.name,r.address,r.region,r.sourceRegion,r.operator,canonical,
+      ...Object.keys(aliases).filter(key=>aliases[key]===canonical)];
     const hay=plain(fields.join(' '));
-    return terms.every(t=>hay.includes(t))&&(!region||normalizedRegion(r.region)===region)&&(!type||classify(r)===type)&&
+    return terms.every(t=>hay.includes(t))&&(!region||canonical===normalizedRegion(region))&&(!type||classify(r)===type)&&
       (!bounds||(r.longitude>=bounds[0]&&r.latitude>=bounds[1]&&r.longitude<=bounds[2]&&r.latitude<=bounds[3]));
   });
 }

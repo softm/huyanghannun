@@ -24,3 +24,17 @@ test('tampered offline cached bytes are rejected',async()=>{
  const cache=memoryCache();await loadSnapshot(pin,{fetcher:fetcher(),cacheStorage:cache});const key=new URL(m.files.forests.path,pin.manifestUrl).href;
  cache.entries.set(key,new Response(Buffer.alloc(gz.length)));await assert.rejects(()=>loadSnapshot(pin,{fetcher:async()=>{throw Error('offline')},cacheStorage:cache}),/무결성/);
 });
+test('new snapshot never falls back to a different verified version',async()=>{
+ const caches=new Map();
+ const storage={async open(name){if(!caches.has(name))caches.set(name,memoryCache());return caches.get(name).open();}};
+ await loadSnapshot(pin,{fetcher:fetcher(),cacheStorage:storage});
+ const changedRows=[{...rows[0],region:'전남광주통합특별시'}];
+ const changedBytes=gzipSync(JSON.stringify(changedRows)),version=createHash('sha256').update(changedBytes).digest('hex');
+ const changedPin={...pin,version}, changedManifest={...m,dataVersion:version,files:{forests:{path:'versions/'+version+'/forests.json.gz',sha256:version,compressedBytes:changedBytes.length,uncompressedBytes:Buffer.byteLength(JSON.stringify(changedRows))}}};
+ const offline=async()=>{throw Error('offline')};
+ await assert.rejects(()=>loadSnapshot(changedPin,{fetcher:offline,cacheStorage:storage}),/연결 실패/);
+ await loadSnapshot(changedPin,{fetcher:fetcher(changedManifest,changedBytes),cacheStorage:storage});
+ assert.deepEqual((await loadSnapshot(changedPin,{fetcher:offline,cacheStorage:storage})).rows,changedRows);
+ assert.deepEqual((await loadSnapshot(pin,{fetcher:offline,cacheStorage:storage})).rows,rows);
+ assert.equal(caches.size,2);
+});

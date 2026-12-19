@@ -35,6 +35,16 @@ try{
  await setup(context);const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin);await waitStatus(page,'217건 / 217건');
  assert.equal(await page.locator('.forest-row').count(),217);
+ assert.equal(await page.locator('body').getAttribute('data-data-version'),config.dataset.version);
+ assert.equal(await page.locator('#region option').count(),15);
+ assert.equal(await page.locator('#region option[value="전남광주통합특별시"]').textContent(),'전남광주통합특별시 (21)');
+ assert.equal(await page.locator('#region option[value="전라남도"]').count(),0);
+ await page.locator('#region').selectOption('전남광주통합특별시');await waitStatus(page,'21건 / 217건');
+ for(const id of ['standard:2ce65c1e65b1fa14a1a284a7','standard:2d331fea27a0bb1d037aae7e','standard:b761cdb7b1e0778e43f610fd']){
+   assert.equal(await page.locator('#list [data-id="'+id+'"]').count(),1);
+ }
+ await page.locator('#query').fill('전라남도');await waitStatus(page,'21건 / 217건');
+ await page.locator('#query').fill('');await page.locator('#region').selectOption('');await waitStatus(page,'217건 / 217건');
  assert.ok(await page.locator('[data-marker="cluster"]').count()>0);
  await page.screenshot({path:resolve(screens,'desktop-map.png'),fullPage:true});
  await page.locator('#type').selectOption('national');await waitStatus(page,'49건 / 217건');assert.equal(await page.locator('.forest-row').count(),49);
@@ -72,6 +82,9 @@ try{
  // Activate SW, then prove recovery from verified CacheStorage with the network disabled.
  await page.evaluate(()=>navigator.serviceWorker.ready);await page.reload();await waitStatus(page,'217건 / 217건');
  await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+ const cacheKeys=await page.evaluate(()=>caches.keys());
+ assert.ok(cacheKeys.includes('huyang-verified-data-'+config.dataset.version));
+ assert.equal(cacheKeys.filter(k=>k.startsWith('huyang-shell-')).length,1);
  await context.unroute(config.dataset.manifestUrl);await context.unroute(gzipUrl);await context.setOffline(true);
  await page.reload();await waitStatus(page,'217건 / 217건');assert.ok((await page.locator('#data-status').textContent()).includes('오프라인'));
  await page.locator('#query').fill('유명산');await waitStatus(page,'1건 / 217건');
@@ -81,6 +94,14 @@ try{
  await setup(mobile);const mp=await mobile.newPage();await mp.goto(origin);await waitStatus(mp,'217건 / 217건');
  assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await mp.screenshot({path:resolve(screens,'mobile-map.png'),fullPage:true});
+ await mp.locator('#region').selectOption('전남광주통합특별시');await waitStatus(mp,'21건 / 217건');
+ await mp.locator('#query').fill('기찬');await waitStatus(mp,'1건 / 217건');
+ await mp.locator('#list [data-id="standard:2ce65c1e65b1fa14a1a284a7"]').click();
+ assert.equal(await mp.locator('#detail-name').textContent(),'기찬자연휴양림');
+ assert.ok((await mp.locator('#detail-address').textContent()).includes('전라남도'));
+ await mp.screenshot({path:resolve(screens,'mobile-detail.png'),fullPage:true});
+ await mp.locator('#detail-close').click();
+ assert.ok(await mp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await mobile.close();
- console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
+ console.log(JSON.stringify({verifiedCount:217,nationalRecords:49,publicRecords:139,privateRecords:18,otherNationalRecords:11,areaCount,cluster:true,colocatedGroup:true,detail:true,listSync:true,offline:true,mobile:true,canonicalRegions:14,unifiedJeonnamGwangju:21,cacheVersion:config.dataset.version,tiles:'intentionally blocked in automated tests (no external tile traffic)',errors}));
 }finally{await browser.close();server.close();}
