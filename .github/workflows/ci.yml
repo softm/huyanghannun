@@ -37,6 +37,17 @@ jobs:
         run: |
           node scripts/browser-check.mjs
           node scripts/naver-check.mjs --mock
+      - name: Live Naver map authentication and browser checks (feature push only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feature/initial-foundation'
+        env:
+          HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
+        run: |
+          if [ -z "$HUYANG_NAVER_CLIENT_ID" ]; then
+            echo "::error::Configure repository variable HUYANG_NAVER_CLIENT_ID"
+            exit 1
+          fi
+          echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
+          node scripts/naver-check.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

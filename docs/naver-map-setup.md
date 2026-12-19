@@ -51,3 +51,6 @@ node scripts/naver-check.mjs --mock
 - 인증 실패: 신규 전용 Client ID와 Web 서비스 URL 등록값(127.0.0.1), Dynamic Map 선택 여부 확인. Client Secret은 입력하지 않는다.
 - 타일 시간 초과: 네트워크, 브라우저 콘솔, NCP Maps 사용량 제한 확인. OSM 미리보기와 목록 검색 유지.
 - 실연동 성공 후 별도 승인 시에만 확정된 서비스 도메인에 대한 전용 Client ID 설정, 운영 배포 및 실서비스 검증을 진행한다.
+
+## 5. GitHub Actions 실인증 검사
+웹 저장소 Settings → Secrets and variables → Actions → Variables에서 `HUYANG_NAVER_CLIENT_ID`에 휴양림한눈 전용 공개 Client ID를 등록한다. Client Secret은 등록하지 않는다. 개발 브랜치 push CI에서만 해당 변수를 환경변수로 연결하여 실제 PC·모바일 검사(127.0.0.1)를 수행한다. PR CI에서는 모의 SDK를 사용하여 중복 실제 요청을 피한다. 변수 미등록 시 push CI의 실인증 검사는 명시적으로 실패한다. 실제 지도 요청은 이용량에 포함될 수 있다. 이 검사는 정적 소스나 운영 환경에 인증값을 반영하지 않는다. 공개 Client ID는 GitHub Variables 및 브라우저에서 열람 가능하므로 Secret처럼 취급하지 않는다.
