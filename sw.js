@@ -1,0 +1,14 @@
+const CACHE='huyang-shell-09570527c8b2ce69';
+const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('huyang-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
+self.addEventListener('fetch',e=>{
+  const u=new URL(e.request.url);
+  if(e.request.method!=='GET'||u.origin!==location.origin)return;
+  const file=FILES.find(p=>new URL(p,self.registration.scope).pathname===u.pathname);
+  if(!file)return;
+  // An activated revision consistently serves its own shell; new releases install atomically.
+  // Dataset caches are independently populated only after checksum validation in forest-data.mjs.
+  // External tile requests and API responses are never intercepted.
+  e.respondWith(caches.open(CACHE).then(async c=>(await c.match(new URL(file,self.registration.scope).href))||fetch(e.request)));
+});
