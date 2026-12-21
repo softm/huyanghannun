@@ -38,3 +38,13 @@ test('new snapshot never falls back to a different verified version',async()=>{
  assert.deepEqual((await loadSnapshot(pin,{fetcher:offline,cacheStorage:storage})).rows,rows);
  assert.equal(caches.size,2);
 });
+
+test('production latest source accepts a new validated version and keeps verified offline snapshot',async()=>{
+ const live={...pin,latest:true}, cache=memoryCache();
+ const make=(count)=>{const items=Array.from({length:count},(_,i)=>({...rows[0],forestId:'standard:'+i}));const bytes=gzipSync(JSON.stringify(items)),version=createHash('sha256').update(bytes).digest('hex');return {items,bytes,manifest:{...m,forestCount:count,dataVersion:version,files:{forests:{path:'versions/'+version+'/forests.json.gz',sha256:version,compressedBytes:bytes.length,uncompressedBytes:Buffer.byteLength(JSON.stringify(items))}}}}};
+ const a=make(217),b=make(218);
+ await loadSnapshot(live,{fetcher:fetcher(a.manifest,a.bytes),cacheStorage:cache});
+ const latest=await loadSnapshot(live,{fetcher:fetcher(b.manifest,b.bytes),cacheStorage:cache});assert.equal(latest.rows.length,218);
+ const saved=await loadSnapshot(live,{fetcher:async()=>{throw Error('offline')},cacheStorage:cache});assert.equal(saved.offline,true);assert.equal(saved.rows.length,218);
+ await assert.rejects(()=>loadSnapshot(live,{fetcher:fetcher(m,gz),cacheStorage:cache}),/manifest/);
+});

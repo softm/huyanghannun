@@ -1,0 +1,47 @@
+name: Deploy Huyanghannun Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: huyanghannun-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test && node scripts/build-shell.mjs --check
+      - name: Build production static site
+        env:
+          HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
+        run: |
+          if [ -z "$HUYANG_NAVER_CLIENT_ID" ]; then echo "::error::Missing HUYANG_NAVER_CLIENT_ID"; exit 1; fi
+          echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
+          node scripts/build-production.mjs
+      - name: Verify latest main manifest and gzip before publishing
+        run: |
+          node --input-type=module -e 'import {config} from "./.production/forest-config.mjs";import {loadSnapshot} from "./.production/forest-data.mjs";const {rows,manifest}=await loadSnapshot(config.dataset,{cacheStorage:null});console.log(JSON.stringify({count:rows.length,version:manifest.dataVersion,regions:new Set(rows.map(r=>r.region)).size}));if(new Set(rows.map(r=>r.region)).size<10)throw Error("Incomplete coverage");'
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .production
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

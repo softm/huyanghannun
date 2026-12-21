@@ -8,7 +8,7 @@ export function validateManifest(m, pin) {
      !Number.isInteger(f.compressedBytes) || f.compressedBytes<1 ||
      !Number.isInteger(f.uncompressedBytes) || f.uncompressedBytes<1 ||
      !Number.isFinite(Date.parse(m.generatedAt)) ||
-     (pin?.version && m.dataVersion!==pin.version) || (pin?.count && m.forestCount!==pin.count))
+     (pin?.latest===true ? (m.forestCount<150 || m.forestCount>10000) : ((pin?.version && m.dataVersion!==pin.version) || (pin?.count && m.forestCount!==pin.count))))
     throw Error('데이터 manifest 검증 실패');
   return m;
 }
@@ -51,7 +51,7 @@ async function readPair(manifestResponse,readGzip,pin) {
 }
 export async function loadSnapshot(pin,{fetcher=fetch,cacheStorage=globalThis.caches}={}) {
   if(!pin?.manifestUrl||!SHA.test(pin.version)||!Number.isInteger(pin.count))throw Error('데이터 설정 오류');
-  const cacheName=CACHE_PREFIX+pin.version;
+  const cacheName=CACHE_PREFIX+(pin.latest===true?'latest-main':pin.version);
   let result;
   try{
     result=await readPair(await get(pin.manifestUrl,fetcher),url=>get(url,fetcher),pin);
