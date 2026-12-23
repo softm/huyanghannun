@@ -101,7 +101,7 @@ async function run({mobile=false,deny=false}={}){
   page.on('response',r=>{if(naverHost(r.url())&&(r.request().resourceType()==='script'||!r.ok()))record('response',{host:new URL(r.url()).hostname,status:r.status(),type:r.request().resourceType()});});
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
-  if(pilot)await page.locator('#pilot-filters > summary').click();
+  if(pilot&&mock)await page.locator('#pilot-filters > summary').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
@@ -117,18 +117,90 @@ async function run({mobile=false,deny=false}={}){
   assert.ok(await page.locator('[data-naver-marker="cluster"]').count());
   // Real SDK may virtualize offscreen marker DOM; all 217 are checked in the mock adapter.
   if(mock)await page.waitForFunction(()=>[...document.querySelectorAll('[data-naver-marker]')].reduce((sum,m)=>sum+Number(m.dataset.count||0),0)===217);
-  if(!mock){await waitForEvidence(()=>providerImages>0);await mkdir('.screenshots',{recursive:true});await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'.png',fullPage:true});assert.ok(providerImages>0,'No successful Naver tile-server image response observed; verify actual tiles');}
+  const shot=async name=>{
+    await mkdir('.screenshots',{recursive:true});
+    await page.evaluate(()=>document.fonts.ready);
+    await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'-'+name+'.png'});
+  };
+  async function liveView(name){
+    // A successful network response alone can also occur before it is drawn.
+    // Require a decoded Naver tile image intersecting the visible map.
+    await page.waitForFunction(()=>{
+      const map=document.querySelector('#map'),r=map.getBoundingClientRect();
+      return [...map.querySelectorAll('img')].some(img=>{
+        let host;try{host=new URL(img.currentSrc||img.src).hostname;}catch{return false;}
+        const b=img.getBoundingClientRect();
+        return /^(?:nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(host)&&img.complete&&img.naturalWidth>0&&b.width>0&&b.height>0&&b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;
+      });
+    },null,{timeout:20000});
+    assert.equal(await page.locator('#map-provider').getAttribute('data-state'),'naver-ready');
+    assert.ok(await waitForEvidence(()=>providerImages>0),'No successful Naver tile-server image response');
+    const view=await page.evaluate(()=>{
+      const map=document.querySelector('#map').getBoundingClientRect();
+      return {viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],map:{x:map.x,y:map.y,width:map.width,height:map.height,bottom:map.bottom}};
+    });
+    if(pilot){
+      assert.ok(view.document[0]<=view.viewport[0]+1 && view.document[1]<=view.viewport[1]+1,JSON.stringify(view));
+      assert.ok(view.map.height>=140&&view.map.bottom<=view.viewport[1],JSON.stringify(view));
+    }
+    await shot(name);
+    console.log(JSON.stringify({mode:'live-view',mobile,name,providerImages,...view}));
+  }
+  if(!mock){
+    await liveView('initial');
+    if(pilot){
+      const before=await page.locator('[data-naver-marker="cluster"]').count();
+      // Click a cluster whose center is visible and receives pointer events.
+      const candidate=await page.waitForFunction(()=>{
+        const m=document.querySelector('#map').getBoundingClientRect();
+        return [...document.querySelectorAll('[data-naver-marker="cluster"]')].map(el=>{
+          const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+          return {x,y,el,dist:Math.hypot(x-m.x-m.width/2,y-m.y-m.height/2)};
+        }).filter(({x,y,el})=>x>m.left+20&&x<m.right-20&&y>m.top+20&&y<m.bottom-20&&el.contains(document.elementFromPoint(x,y))).sort((a,b)=>a.dist-b.dist).map(({x,y})=>({x,y}))[0];
+      });
+      const {x,y}=await candidate.jsonValue(),imagesBefore=providerImages;
+      await page.mouse.click(x,y);
+      await page.waitForFunction(n=>document.querySelectorAll('[data-naver-marker="cluster"]').length!==n,before,{timeout:15000});
+      assert.ok(await waitForEvidence(()=>providerImages>imagesBefore),'Cluster zoom must load additional tiles');
+      await liveView('cluster-zoom');
+      await page.locator('#fit-nationwide').click();
+      await liveView('nationwide');
+      const target=mobile?{width:844,height:390}:{width:1024,height:600};
+      await page.setViewportSize(target);
+      await liveView('resized');
+      await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+      await liveView('restored');
+      await page.locator('#pilot-filters > summary').click();
+    }
+  }
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
   assert.ok(await page.locator('[data-user-location]').count());
+  if(pilot&&!mock){
+    await page.locator('#pilot-filters > summary').click();
+    await liveView('nearby');
+    assert.ok(await page.locator('[data-user-location]').isVisible());
+  }
   await page.locator('#query').fill('유명산');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
   await page.locator(listRow+'[data-id="national:101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+  if(!mock&&pilot)await shot('detail');
   await page.locator(closeDetail).click();
   await page.locator('[data-naver-marker="national%3A101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
   await page.locator(closeDetail).click();
+  if(!mock&&pilot){
+    await liveView('selected');
+    await page.setViewportSize(mobile?{width:844,height:390}:{width:1024,height:600});
+    await liveView('selected-resized');
+    assert.equal(await page.locator('#query').inputValue(),'유명산');
+    assert.equal(await page.locator(listRow).count(),1);
+    await page.locator('[data-naver-marker="national%3A101"]').click();
+    assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+    await shot('resized-detail');
+    await page.locator(closeDetail).click();
+  }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(mock&&!mobile){
     // A late auth failure must cleanly replace the active Naver adapter without losing the filtered catalog.
@@ -141,7 +213,7 @@ async function run({mobile=false,deny=false}={}){
   }
   assert.deepEqual(errors,[]);
   console.log(JSON.stringify({mode:mock?'mock-sdk':'live-sdk',mobile,authenticated:!mock,tiles:!mock,providerImages,nearby:18,cluster:true,clusterRecordCount:mock?217:undefined,markerDetail:true,lateFallback:mock&&!mobile}));
- }finally{await context.close();}
+ }catch(e){if(!mock){await mkdir('.screenshots',{recursive:true});await context.pages()[0]?.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'-error.png'}).catch(()=>{});}throw e;}finally{await context.close();}
 }
 try{
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});

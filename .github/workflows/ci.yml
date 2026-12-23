@@ -75,6 +75,17 @@ jobs:
           fi
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs
+      - name: Live Naver pilot authentication, tiles and responsive interactions
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-040-pilot'
+        env:
+          HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
+        run: |
+          if [ -z "$HUYANG_NAVER_CLIENT_ID" ]; then
+            echo "::error::Configure repository variable HUYANG_NAVER_CLIENT_ID"
+            exit 1
+          fi
+          echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
+          node scripts/naver-check.mjs --pilot
       - name: Build isolated static preview (no deployment)
         run: node scripts/build-preview.mjs
       - uses: actions/upload-artifact@v4
