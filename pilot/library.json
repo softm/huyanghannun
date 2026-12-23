@@ -1,6 +1,6 @@
 {
   "version": "0.4.2",
-  "commit": "3e6d31304f2d9796ce5415c9613cfebe4d9daf4e",
+  "commit": "ce3162e44aacc8ea993cb353cb4b65d44266f917",
   "files": {
     "package.json": "90d7bf17defea283a4dcb821e6201765771463cc",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",
@@ -20,7 +20,7 @@
     "src/scroll.mjs": "ef3ed9f5866e1b1852eef4dbf8def5bd4845e267",
     "src/sdk.mjs": "bda8fce1ae5d4b4e5717f5669b4cad63c57ffd3a",
     "src/sheet.mjs": "0da8302dfba18fa491b0b0beac9a16b954b62fc8",
-    "src/ui.css": "5800e798f2d3a2140a9648e8983638e73f1063f3",
-    "src/ui.mjs": "0745a4fc86577330e13051b1d71e69b4386b686b"
+    "src/ui.css": "8bc4a1962fdc14dd0c487fad8f8a46ef5eba4f34",
+    "src/ui.mjs": "2760f0356b7ca9a4f744bc5af78711ca92b61088"
   }
 }

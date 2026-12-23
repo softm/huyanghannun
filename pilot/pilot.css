@@ -119,3 +119,29 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
  #forest-pilot [data-mode=map][data-sheet=split] .hn-float {bottom:52px}
  #forest-pilot .hn-header {flex-wrap:nowrap}
 }
+/* The 0.4.2 overlay must not consume the map's usable rectangle. */
+#forest-pilot .hn-header {padding-block:6px}
+@media(max-width:1000px){
+ #forest-pilot .hn-bottomnav {padding:2px}
+ #forest-pilot .hn-bottomnav button{min-height:44px}
+ #forest-pilot .hn-header .hn-search{flex:1 1 100px}
+ #forest-pilot .hn-search button{padding-inline:6px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{bottom:auto;top:8px;left:auto;right:8px;transform:none}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-research{bottom:calc(var(--hn-sheet-size) + 6px)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] {--hn-sheet-size:47%}
+ #forest-pilot .hn-header{padding:3px;gap:3px}
+ #forest-pilot .hn-hud{top:4px;left:4px;right:auto;flex-direction:column;flex-wrap:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-hud{flex-direction:row;top:4px;max-width:100%}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{top:53px}
+ #forest-pilot .hn-tools {padding-block:2px}
+ #forest-pilot .hn-grip {min-height:25px}
+ .site-header{padding-block:4px}
+ .view-actions button{min-height:36px;padding-block:4px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot .hn-bottomnav button{min-height:36px;padding:2px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{top:auto;bottom:52px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-research{bottom:8px}
+}
