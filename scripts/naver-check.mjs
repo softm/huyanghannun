@@ -271,9 +271,11 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     },null,{timeout:7000});
   }
   await page.locator(closeDetail).click();
+  if(pilot)await page.waitForFunction(()=>!history.state?.['hn-huyanghannun']&&!document.querySelector('.hn-detail').open);
   await page.locator('[data-naver-marker="national%3A101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
   await page.locator(closeDetail).click();
+  if(pilot)await page.waitForFunction(()=>!history.state?.['hn-huyanghannun']&&!document.querySelector('.hn-detail').open);
   if(!mock&&pilot){
     await liveView('selected');
     await page.setViewportSize(mobile?{width:844,height:390}:{width:1024,height:600});
@@ -296,8 +298,9 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       await page.locator('.hn-expand').click();
       assert.ok(await dockVisible());
     }
-    await page.locator(closeDetail).click();
     if(mobile){
+      await page.locator(closeDetail).click();
+      await page.waitForFunction(()=>!history.state?.['hn-huyanghannun']&&!document.querySelector('.hn-detail').open);
       await page.setViewportSize({width:390,height:844});
       await page.locator('.hn-float button').first().click();
       await liveView('focus-selected');
@@ -308,16 +311,17 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
         const r=marker.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
         return marker.contains(document.elementFromPoint(x,y));
       },null,{timeout:7000});
-      await page.locator(closeDetail).click();
     }
   }
   if(!mock&&pilot){
     // Same-tab host return, using an inert fixture; never signs in or contacts OAuth.
-    await page.locator('[data-naver-marker="national%3A101"]').click();
+    // Preserve the detail already open from the preceding real-map checks.
+    await page.waitForFunction(()=>document.querySelector('.hn-detail').open&&document.querySelector('.hn-row[aria-current=true]')?.dataset.id==='national:101');
     await liveView('account-before');
     const token=await page.evaluate(()=>hannunMapHost.saveReturn());
     assert.ok(token);
     const expected=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('hannun:return:huyanghannun:host')).snapshot.ui);
+    assert.equal(expected.detailId,'national:101','return fixture must start with detail open');
     await context.route(origin+'/account-return-test.html',r=>r.fulfill({body:'<!doctype html><title>Account return fixture</title>',contentType:'text/html'}));
     await page.goto(origin+'/account-return-test.html');
     assert.equal(await page.evaluate(()=>typeof window.hannunMapHost),'undefined');
@@ -325,6 +329,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-ready',null,{timeout:45000});
     assert.equal(await page.evaluate(t=>hannunMapHost.restoreReturn(t),token),true);
     assert.equal(await page.locator('#query').inputValue(),'유명산');
+    await page.locator('.hn-detail[open]').waitFor();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
     assert.equal(await page.locator('.hn-row[aria-current=true]').getAttribute('data-id'),'national:101');
     assert.equal(await page.evaluate(t=>hannunMapHost.restoreReturn(t),token),false);
