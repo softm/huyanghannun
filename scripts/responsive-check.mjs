@@ -24,7 +24,7 @@ const url='http://127.0.0.1:'+server.address().port
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
 await mkdir('.screenshots',{recursive:true})
 
-const sizes=[[320,568],[568,320],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550]]
+const sizes=[[320,568],[568,320],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550],[2048,1071]]
 async function check(width,height){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<=1000,hasTouch:width<=1000,
     geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']})
@@ -56,6 +56,7 @@ async function check(width,height){
       if(w<=1000 && w>h && h<=600)assert.ok(Math.abs(g.panel.x+g.panel.w-g.map.x)<2,JSON.stringify(g))
     }
     await checkMap()
+    if(width>1000)assert.ok(await page.evaluate(()=>{const root=document.querySelector('[data-layout=workspace]').getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect(), panel=document.querySelector('.hn-panel').getBoundingClientRect(), header=document.querySelector('.hn-header').getBoundingClientRect();return root.width===innerWidth&&root.height===innerHeight&&map.right===innerWidth&&map.bottom===innerHeight&&panel.left===0&&map.top===header.bottom&&document.querySelector('.hn-panel').contains(document.querySelector('#query'))}))
     if(width<=1000 && width>height){
       await page.setViewportSize({width:height,height:width})
       await checkMap()
@@ -109,6 +110,7 @@ async function check(width,height){
     await $('.hn-segment [data-mode=map]').click()
     await page.evaluate(()=>scrollTo(0,0))
     await checkMap()
+    if(width>1000)assert.ok(await page.evaluate(()=>{const root=document.querySelector('[data-layout=workspace]').getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect(), panel=document.querySelector('.hn-panel').getBoundingClientRect(), header=document.querySelector('.hn-header').getBoundingClientRect();return root.width===innerWidth&&root.height===innerHeight&&map.right===innerWidth&&map.bottom===innerHeight&&panel.left===0&&map.top===header.bottom&&document.querySelector('.hn-panel').contains(document.querySelector('#query'))}))
     if(width<=1000){
       await $('.hn-grip').press('ArrowUp')
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')

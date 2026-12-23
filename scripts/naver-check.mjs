@@ -87,7 +87,7 @@ async function probe(candidate){
  finally{await context.close();}
 }
 async function run({mobile=false,deny=false,pinchOnly=false}={}){
- const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1360,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:2048,height:1071},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
  try{
   await context.route(config.dataset.manifestUrl,r=>r.fulfill({body:manifestBytes,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}}));
   await context.route(gzipUrl,r=>r.fulfill({body:gzipBytes,contentType:'application/octet-stream',headers:{'Access-Control-Allow-Origin':'*'}}));
@@ -180,7 +180,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     await sync();
     await page.setViewportSize(mobile?{width:844,height:390}:{width:1024,height:600});
     await sync();
-    await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+    await page.setViewportSize(mobile?{width:390,height:844}:{width:2048,height:1071});
     await sync();
   }
   if(!mock){
@@ -227,7 +227,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       const target=mobile?{width:844,height:390}:{width:1024,height:600};
       await page.setViewportSize(target);
       await liveView('resized');
-      await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+      await page.setViewportSize(mobile?{width:390,height:844}:{width:2048,height:1071});
       await liveView('restored');
       await page.locator('#pilot-filters > summary').click();
     }
@@ -254,6 +254,8 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       assert.ok((await page.locator('.hn-row[aria-current=true]').textContent()).includes(title));
       await page.waitForFunction(()=>!!document.querySelector('[data-naver-marker].selected-marker'));
       await liveView('scroll-detail');
+      // Each selected marker must be on the visible, decoded map, not just a successful tile request.
+      assert.ok(await page.evaluate(()=>{const pin=document.querySelector('.selected-marker');if(!pin)return false;const r=pin.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),d=document.querySelector('.hn-detail').getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return x>=m.left&&x<=m.right&&y>=m.top&&y<=m.bottom&&!(x>=d.left&&x<=d.right&&y>=d.top&&y<=d.bottom)}),'Selected marker obscured after list scroll');
       console.log('Live desktop list scroll/detail/marker synchronized',initial,current);
       await page.locator('.hn-close').click();
     }

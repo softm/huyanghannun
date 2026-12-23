@@ -70,7 +70,7 @@ async function check(mobile){
       await $('[data-action=fit]').click()
       await shot('full-map');await $('.hn-float button').first().click();assert.equal(await $('.hn-grip').isVisible(),true)
     }
-    assert.equal(await $('.hn-brand').isVisible(),false)
+    assert.equal(await $('.hn-brand').isVisible(),!mobile)
     assert.equal(await $('.hn-row .type-chip').first().textContent(),'국립')
     const bounds=await $('#map').boundingBox()
     assert.ok(bounds.y<=(mobile?235:205),JSON.stringify(bounds))
@@ -119,10 +119,8 @@ async function check(mobile){
     assert.ok(await $('#detail-type').isVisible())
     assert.ok(await page.evaluate(()=>{
       const box=document.querySelector('.hn-content').getBoundingClientRect()
-      return ['#detail-reservation a','#compare-toggle','#favorite-toggle'].every(selector=>{
-        const rect=document.querySelector(selector).getBoundingClientRect()
-        return rect.top>=box.top && rect.bottom<=box.bottom
-      })
+      const booking=document.querySelector('#detail-reservation a').getBoundingClientRect(), dock=document.querySelector('.hn-detail-actions').getBoundingClientRect()
+      return booking.top>=box.top && booking.bottom<=box.bottom && ['#compare-toggle','#favorite-toggle'].every(selector=>{const rect=document.querySelector(selector).getBoundingClientRect();return rect.top>=dock.top && rect.bottom<=dock.bottom && rect.bottom<=innerHeight})
     }))
     await $('#compare-toggle').click()
     await $('#favorite-toggle').click()

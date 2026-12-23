@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: 6a765feffed59fc8ce03b59dd4c9361976a47f7d
+          ref: a85e181405ac7fa054f1a953c61a2cc9483fc8a2
           path: .map-web
           persist-credentials: false
           sparse-checkout: |
@@ -81,7 +81,7 @@ jobs:
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs
       - name: Live Naver pilot authentication, tiles and responsive interactions
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-040-pilot'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-043-workspace'
         env:
           HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
         run: |
@@ -91,6 +91,10 @@ jobs:
           fi
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs --pilot
+      - name: Read-only Dolbom live reference screenshots (separate evidence)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-043-workspace'
+        continue-on-error: true
+        run: node scripts/reference-check.mjs
       - name: Build isolated static preview (no deployment)
         run: node scripts/build-preview.mjs
       - uses: actions/upload-artifact@v4

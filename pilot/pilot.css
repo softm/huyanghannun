@@ -213,3 +213,39 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .hn-tools{padding-block:1px}
  #forest-pilot .hn-grip{min-height:23px}
 }
+
+/* Desktop shell is now owned by the shared workspace, not the legacy page. */
+@media(min-width:1001px){
+ html[data-pilot] body{overflow:hidden;background:#fff}
+ html[data-pilot] main{max-width:none;margin:0;padding:0;flex:1;min-height:0}
+ html[data-pilot] .site-header{display:none}
+ #forest-pilot{min-height:0;border:0;border-radius:0}
+ #forest-pilot .hn-header{padding:6px 14px}
+ #forest-pilot .hn-brand{display:block;font-size:22px;padding-left:36px;background:url('./icon.svg') left center/29px 29px no-repeat}
+ #forest-pilot .hn-header .header-actions{margin:auto;display:flex;flex-direction:row;gap:14px;align-items:center}
+ #forest-pilot .hn-sidebar-controls .pilot-controls{display:grid;gap:6px;padding:0}
+ #forest-pilot .hn-sidebar-controls .results-bar{display:grid;gap:6px;margin:0}
+ #forest-pilot .hn-sidebar-controls .view-actions{margin:0;justify-content:space-between;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .map-toolbar{flex:1}
+ #forest-pilot .hn-sidebar-controls #research{background:var(--hn-tint);color:var(--hn-primary)}
+ #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:8px 4px}
+ #forest-pilot .hn-sidebar-controls .search-panel{padding:8px}
+ #forest-pilot .hn-sidebar-controls .search-grid{display:flex;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .search-grid label[hidden]{display:none}
+ #forest-pilot .hn-sidebar-controls .discovery-bar{display:flex;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .filter-note{font-size:11px}
+ #forest-pilot .hn-search input,.forest-quick-filters select{background:#eff4f2;border:1px solid #dce7e0;border-radius:9px;font:inherit;min-height:46px;color:inherit;padding:8px}
+ .forest-quick-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .forest-quick-filters label{display:grid;gap:2px;font-size:12px;font-weight:650}
+ #forest-pilot .hn-row .hn-metric{opacity:1}
+ #forest-pilot .hn-detail .forest-detail-body{margin:0}
+}
+@media(max-width:1000px){.forest-quick-filters{display:none}}
+#forest-pilot .forest-map-info{display:grid;gap:4px}
+#forest-pilot .forest-actions{width:100%;flex-wrap:nowrap;gap:5px}
+#forest-pilot .forest-actions button{flex:1;min-width:0;padding:5px;font-size:13px;white-space:normal}
+#forest-pilot .forest-actions svg{width:17px;height:17px}
+#forest-pilot .hn-detail-actions .forest-actions{margin:0}
+#forest-pilot .hn-card-metrics .hn-metric{opacity:1}
+#forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:12px;display:block}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){#forest-pilot .hn-detail-actions .forest-actions button{min-height:32px;font-size:12px;padding:3px}}
