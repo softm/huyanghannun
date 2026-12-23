@@ -160,6 +160,7 @@ async function run({mobile=false,deny=false}={}){
   }
   if(!mock){
     await liveView('initial');
+    await page.waitForFunction(()=>!document.querySelector('#research').disabled);
     if(pilot){
       const before=await page.locator('[data-naver-marker="cluster"]').count();
       // Click a cluster whose center is visible and receives pointer events.
@@ -192,6 +193,7 @@ async function run({mobile=false,deny=false}={}){
     await page.locator('#pilot-filters > summary').click();
     await liveView('nearby');
     assert.ok(await page.locator('[data-user-location]').isVisible());
+    assert.match(await page.locator('[data-user-location]').evaluate(el=>getComputedStyle(el).boxShadow),/13px/);
   }
   await page.locator('#query').fill('유명산');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
@@ -208,6 +210,7 @@ async function run({mobile=false,deny=false}={}){
     await liveView('selected-resized');
     assert.equal(await page.locator('#query').inputValue(),'유명산');
     assert.equal(await page.locator(listRow).count(),1);
+    assert.equal(await page.locator('[data-user-location]').count(),1);
     await page.locator('[data-naver-marker="national%3A101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
     await shot('resized-detail');

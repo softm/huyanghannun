@@ -133,3 +133,7 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  #forest-pilot .hn-list {padding:6px}
  #forest-pilot .map-controls {top:6px;right:6px}
 }
+
+/* Keep the location recognizable even when a facility or cluster shares
+   its coordinates. The halo stays behind the clickable forest marker. */
+#forest-pilot .naver-user-location {box-shadow:0 0 0 6px #246ce155,0 0 0 13px #246ce17a}

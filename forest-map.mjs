@@ -45,7 +45,7 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},opt
   }
   function notify(){if(destroyed)return;const b=map.getBounds(),sw=b.getSW(),ne=b.getNE();onBounds([sw.lng(),sw.lat(),ne.lng(),ne.lat()]);}
   maps.Event.addListener(map,'idle',()=>{draw();notify();});
-  maps.Event.addListener(map,'tilesloaded',()=>{if(!destroyed)finish();});
+  maps.Event.addListener(map,'tilesloaded',()=>{if(!destroyed){notify();finish();}});
   const resize=()=>{if(!destroyed&&host.clientWidth&&host.clientHeight)map.setSize(new maps.Size(host.clientWidth,host.clientHeight));};
   const observer=new ResizeObserver(resize);observer.observe(host);
   return {ready,render(next,id){rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},
