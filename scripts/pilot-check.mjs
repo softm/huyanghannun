@@ -90,6 +90,7 @@ async function check(mobile){
     await $('.hn-row').click()
     await $('.hn-detail[open]').waitFor()
     assert.equal(await $('#detail-name').textContent(),'유명산 자연휴양림')
+    assert.ok(await page.evaluate(()=>{const dock=document.querySelector('.hn-foot').getBoundingClientRect();return dock.top>=0&&dock.bottom<=innerHeight}),'detail action dock must remain visible')
     assert.equal(await $('#detail-reservation a').getAttribute('href'),'https://www.foresttrip.go.kr/rep/or/fcfsRsrvtMain.do?hmpgId=0101&menuId=001001')
     assert.ok(await $('#detail-type').isVisible())
     assert.ok(await page.evaluate(()=>{

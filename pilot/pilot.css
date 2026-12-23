@@ -145,3 +145,13 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
  #forest-pilot [data-mode=map][data-sheet=split] .hn-float{top:auto;bottom:52px}
  #forest-pilot [data-mode=map][data-sheet=split] .hn-research{bottom:8px}
 }
+/* Non-modal detail must keep the previous/next action dock inside the viewport. */
+@media(min-width:1001px){
+ #forest-pilot .hn-detail[open]:not(:modal){max-height:calc(100% - 90px)}
+ #forest-pilot .hn-detail.hn-full[open]:not(:modal){max-height:calc(100% - 72px)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{left:auto;right:7px;top:53px;max-width:52px;padding:2px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:not(:first-child){display:none}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:first-child{font-size:0;min-width:40px;min-height:40px}
+}
