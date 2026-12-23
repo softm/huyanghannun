@@ -1,7 +1,10 @@
 #workspace[hidden],#toggle,.search-field[hidden],#forest-pilot .hn-research,
 .forest-detail-body .dialog-heading {display:none}
 #forest-pilot {position:relative;flex:1;min-height:510px;border:1px solid #cadcd2;border-radius:16px;overflow:hidden}
-#forest-pilot #map {height:100%;min-height:0;width:100%}
+/* Naver Map#setSize writes inline pixel dimensions to its host.
+   The common canvas controls the responsive dimensions; ResizeObserver
+   forwards the resulting content size back to the SDK. */
+#forest-pilot #map {height:100%!important;min-height:0;width:100%!important}
 #forest-pilot .hn-row em {color:#a4481e;font-size:13px;font-style:normal}
 #forest-pilot .hn-row :is(em,small):empty {display:none}
 #forest-pilot .hn-content .forest-detail-body {margin:0}

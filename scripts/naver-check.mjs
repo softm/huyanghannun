@@ -126,13 +126,25 @@ async function run({mobile=false,deny=false}={}){
     // A successful network response alone can also occur before it is drawn.
     // Require a decoded Naver tile image intersecting the visible map.
     await page.waitForFunction(()=>{
-      const map=document.querySelector('#map'),r=map.getBoundingClientRect();
-      return [...map.querySelectorAll('img')].some(img=>{
-        let host;try{host=new URL(img.currentSrc||img.src).hostname;}catch{return false;}
-        const b=img.getBoundingClientRect();
-        return /^(?:nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(host)&&img.complete&&img.naturalWidth>0&&b.width>0&&b.height>0&&b.right>r.left&&b.left<r.right&&b.bottom>r.top&&b.top<r.bottom;
+      const map=document.querySelector('#map'),r=map.getBoundingClientRect(),canvas=map.closest('.hn-canvas');
+      if(canvas){
+        const b=canvas.getBoundingClientRect();
+        if(Math.abs(b.width-r.width)>1||Math.abs(b.height-r.height)>1||r.bottom>innerHeight+1)return false;
+      }
+      // Sample nine points across the map. A single old tile or a partial
+      // grid after a pan/resize must not be counted as a rendered map.
+      const tiles=[...map.querySelectorAll('img')].flatMap(img=>{
+        let host;try{host=new URL(img.currentSrc||img.src).hostname;}catch{return [];}
+        if(!/^(?:nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(host)||!img.complete||!img.naturalWidth)return [];
+        const b=img.getBoundingClientRect(),css=getComputedStyle(img);
+        return b.width>0&&b.height>0&&css.visibility!=='hidden'&&css.display!=='none'?[b]:[];
       });
+      return [.12,.5,.88].every(x=>[.12,.5,.88].every(y=>{
+        const px=r.x+r.width*x,py=r.y+r.height*y;
+        return tiles.some(b=>px>=b.left&&px<=b.right&&py>=b.top&&py<=b.bottom);
+      }));
     },null,{timeout:20000});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
     assert.equal(await page.locator('#map-provider').getAttribute('data-state'),'naver-ready');
     assert.ok(await waitForEvidence(()=>providerImages>0),'No successful Naver tile-server image response');
     const view=await page.evaluate(()=>{
