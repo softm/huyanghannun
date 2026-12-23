@@ -1,6 +1,6 @@
 {
   "version": "0.4.2",
-  "commit": "8a45a68d29b417ac1c5e8a0bf10aef42f59565e8",
+  "commit": "be01852a619935d8d0abc6da359de585bbaf53ed",
   "files": {
     "package.json": "90d7bf17defea283a4dcb821e6201765771463cc",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",
@@ -12,7 +12,7 @@
     "src/interaction.mjs": "0ae0d9609cea7508a703839dc6e58daa4202e02c",
     "src/location.mjs": "31bd599dac483e3a036eff051e4cf3b4cff07be6",
     "src/markers.mjs": "1a1bd575724d14bdd77f84f1401ab4ca774c3942",
-    "src/naver.mjs": "c15b2ccac75f9c6091bafb7374012ea1f1ec427e",
+    "src/naver.mjs": "8605192cd2d77964492fa744913d161b22349d87",
     "src/navigation.mjs": "afa4c5bf7c66693192b8a910996eaba1034f1af5",
     "src/placement.mjs": "83f680842f4ab89fd26a3616fbc316363b9345db",
     "src/popup.mjs": "312030b99d6850a1a9429a0d87dc93dabdbae6e7",
@@ -22,6 +22,6 @@
     "src/session.mjs": "ecbee7f3869893704211a19e56e55c80a406c08b",
     "src/sheet.mjs": "0da8302dfba18fa491b0b0beac9a16b954b62fc8",
     "src/ui.css": "79bf7ff6c06d259c7c9c8c1c82faf12fda1c68c7",
-    "src/ui.mjs": "cfe6dd4e8e4002a90a18ce98569d63555cc040f4"
+    "src/ui.mjs": "3f4176f62569aecb9f4e834f0c459ba7d0fa75b7"
   }
 }

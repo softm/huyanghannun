@@ -49,7 +49,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     else onGroup(g.rows)
   })
   return {
-    ready:common.ready,view:common.view,setView:common.setView,zoomBy:common.zoomBy,getMapType:common.getMapType,setMapType:common.setMapType,
+    releaseFocus:()=>common.releaseFocus(),ready:common.ready,view:common.view,setView:common.setView,zoomBy:common.zoomBy,getMapType:common.getMapType,setMapType:common.setMapType,
     render(next,id){rows=next;selected=id;draw()},
     select(r,{focus=true,preserveZoom=false,markerRect}={}){
       selected=r.forestId

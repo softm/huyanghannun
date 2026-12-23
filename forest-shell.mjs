@@ -215,7 +215,7 @@ async function main(){
       mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
       focus:(r,focus,preserveZoom,markerRect)=>{
         selectedId=r?.forestId??null;
-        if(r)adapter?.select(r,{focus,preserveZoom,markerRect});
+        if(r)adapter?.select(r,{focus,preserveZoom,markerRect});else adapter?.releaseFocus?.();
         adapter?.render(filtered,selectedId);
       }
     });
