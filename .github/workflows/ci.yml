@@ -60,6 +60,7 @@ jobs:
         with:
           name: huyanghannun-map-pilot
           path: .pilot/
+          include-hidden-files: true
           if-no-files-found: error
           retention-days: 14
       - name: Live Naver map authentication and browser checks (feature push only)
