@@ -34,6 +34,10 @@ jobs:
         run: |
           node scripts/build-pilot.mjs
           (cd .pilot && node ../scripts/build-shell.mjs --check)
+      - name: Verify production promotion without deployment
+        env:
+          HUYANG_NAVER_CLIENT_ID: huyang-mock-only
+        run: node scripts/build-production.mjs
       - name: Fetch and validate immutable Worker snapshot (no recollection)
         run: node scripts/verify-snapshot.mjs
       - name: Install browser test runner

@@ -1,0 +1,77 @@
+// Test the deployed domain, not a local preview. No reservations or account writes.
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {readFile,mkdir} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const origin='https://huyanghannun.softm.net/';
+const lock=JSON.parse(await readFile('pilot/library.json','utf8'));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function published(){
+  const r=await fetch(origin+'?release-check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+  if(!r.ok||!(await r.text()).includes('data-pilot="'+lock.version+'"'))return false;
+  try {
+    for(const [path,hash] of Object.entries(lock.sha256)){
+      if(path==='package.json')continue;
+      const source=await fetch(new URL('shared/'+path.slice(4),origin),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      if(!source.ok)return false;
+      const b=Buffer.from(await source.arrayBuffer());
+      if(b.length!==lock.bytes[path]||createHash('sha256').update(b).digest('hex')!==hash)return false;
+    }
+    return true;
+  }catch{return false;}
+}
+let ready=false;
+for(let i=0;i<15&&!ready;i++){try{ready=await published()}catch{}if(!ready)await sleep(6000)}
+assert.ok(ready,'Published shared UI/version/hash mismatch');
+console.log('Public domain: 20/20 browser assets SHA-256/size match');
+await mkdir('.production-screenshots',{recursive:true});
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});
+try{
+  for(const mobile of [false,true]){
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1360,height:900},isMobile:mobile,hasTouch:mobile,geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']});
+    const page=await context.newPage(),errors=[];
+    let tiles=0;
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('response',r=>{if(r.ok()&&/^(nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(new URL(r.url()).hostname)&&r.request().resourceType()==='image')tiles++});
+    const shot=async n=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'.production-screenshots/'+(mobile?'mobile':'desktop')+'-'+n+'.png'})};
+    const tileCoverage=()=>page.waitForFunction(()=>{
+      const map=document.querySelector('#map'),r=map?.getBoundingClientRect(),surface=map?.querySelector('.hn-naver-surface');
+      if(!r||!surface||r.width<100||r.height<100||Math.abs(surface.clientWidth-map.clientWidth)>1||Math.abs(surface.clientHeight-map.clientHeight)>1)return false;
+      const images=[...map.querySelectorAll('img')].filter(img=>img.complete&&img.naturalWidth>0&&/^(nrbe\.map\.naver\.net|nrbe\.pstatic\.net)$/.test(new URL(img.currentSrc||img.src,location.href).hostname)).map(img=>img.getBoundingClientRect());
+      return [.06,.2,.35,.5,.65,.8,.94].every(x=>[.06,.2,.35,.5,.65,.8,.94].every(y=>images.some(b=>r.x+r.width*x>=b.left&&r.x+r.width*x<=b.right&&r.y+r.height*y>=b.top&&r.y+r.height*y<=b.bottom)));
+    },null,{timeout:45000});
+    try{
+      await page.goto(origin,{waitUntil:'domcontentloaded',timeout:60000});
+      await page.waitForFunction(()=>document.body.dataset.dataVersion&&document.querySelectorAll('.hn-row').length>149,null,{timeout:45000});
+      const count=await page.locator('.hn-row').count();
+      await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-ready',null,{timeout:45000});
+      await tileCoverage();assert.ok(tiles>0);
+      assert.ok(await page.locator('[data-naver-marker="cluster"]').count()>0);
+      await shot('initial');
+      if(mobile){await page.locator('.hn-toggle').click();await shot('menu');assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);await page.locator('.hn-float button').first().click()}
+      await page.locator('#pilot-filters > summary').click();
+      await page.locator('#locate').click();
+      await page.locator('.hn-user-location').waitFor();
+      await page.locator('#query').fill('유명산');
+      const row=page.locator('.hn-row[data-id="national:101"]');
+      await row.waitFor();await row.click();
+      await page.locator('.hn-detail[open]').waitFor();
+      assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+      assert.ok(await page.locator('#detail-reservation a').getAttribute('href'));
+      assert.equal(await row.getAttribute('aria-current'),'true');
+      await tileCoverage();await shot('detail');
+      await page.locator('.hn-close').click();
+      await page.waitForFunction(()=>!history.state?.['hn-huyanghannun']&&!document.querySelector('.hn-detail').open);
+      await page.locator('[data-naver-marker="national%3A101"]').click();
+      assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+      if(mobile){
+        await page.setViewportSize({width:568,height:320});await tileCoverage();
+        assert.ok(await page.evaluate(()=>{const r=document.querySelector('.hn-detail .hn-foot').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=30}));
+        await shot('landscape-detail');
+      }
+      assert.deepEqual(errors,[]);
+      console.log(JSON.stringify({mobile,count,tiles,authenticated:true,geolocation:'emulated',markerDetail:true,listDetail:true,reservationLink:true,version:await page.locator('body').getAttribute('data-data-version')}));
+    }catch(e){await shot('failure').catch(()=>{});throw e}finally{await context.close()}
+  }
+}finally{await browser.close()}

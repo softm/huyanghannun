@@ -19,6 +19,16 @@ jobs:
         with:
           node-version: '22'
       - run: node --test && node scripts/build-shell.mjs --check
+      - name: Check out the verified common map library
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-map-web
+          ref: 6a765feffed59fc8ce03b59dd4c9361976a47f7d
+          path: .map-web
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            release
       - name: Build production static site
         env:
           HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
@@ -45,3 +55,31 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
+  verify-live:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser checks
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+          npm install --no-save --package-lock=false playwright@1.62.1
+          if command -v google-chrome >/dev/null; then
+            echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+          else
+            npx playwright install --with-deps chromium
+          fi
+      - name: Verify public production domain and real Naver map
+        run: node scripts/production-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: huyanghannun-production-screenshots
+          path: .production-screenshots/
+          if-no-files-found: warn
+          retention-days: 14
