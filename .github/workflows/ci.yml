@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: be01852a619935d8d0abc6da359de585bbaf53ed
+          ref: 48fd8287aab0a80f98608ec5f9333d41318b0082
           path: .map-web
           persist-credentials: false
           sparse-checkout: |

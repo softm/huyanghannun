@@ -45,7 +45,31 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
-    if(mobile){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click();assert.equal(await $('.hn-grip').isVisible(),true)}
+    if(mobile){
+      assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus')
+      assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),false)
+      await $('.hn-toggle').tap();assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true)
+      assert.equal(await $('.hn-menu').isVisible(),false)
+      // CDP two-finger pinch on real preview-map DOM, no selection or sheet change.
+      const cdp=await context.newCDPSession(page),b=await $('.map-viewport').boundingBox()
+      const x=b.x+b.width/2,y=b.y+b.height*.43
+      const markers=()=>page.evaluate(()=>[...document.querySelectorAll('.forest-marker')].map(e=>[e.dataset.marker,e.dataset.count,e.style.left,e.style.top]).join('|'))
+      const prev=await markers()
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-25,y,id:1},{x:x+25,y,id:2}]})
+      for(let i=1;i<=6;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-25-i*9,y,id:1},{x:x+25+i*9,y,id:2}]})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      assert.notEqual(await markers(),prev,'pinch should change preview projection')
+      assert.equal(await $('.hn-detail').isVisible(),false)
+      assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus')
+      await shot('webview-pinch')
+      await page.evaluate(()=>document.documentElement.style.cssText='--hn-inset-top:32px;--hn-inset-bottom:24px;--hn-inset-left:12px;--hn-inset-right:12px')
+      const safe=await $('.hn-header').boundingBox(),dock=await $('.hn-bottomnav').boundingBox()
+      assert.ok(safe.y>=32&&safe.x>=12&&dock.y+dock.height<=820,JSON.stringify({safe,dock}))
+      await shot('webview-safe-area')
+      await page.evaluate(()=>document.documentElement.removeAttribute('style'))
+      await $('[data-action=fit]').click()
+      await shot('full-map');await $('.hn-float button').first().click();assert.equal(await $('.hn-grip').isVisible(),true)
+    }
     assert.equal(await $('.hn-brand').isVisible(),false)
     assert.equal(await $('.hn-row .type-chip').first().textContent(),'국립')
     const bounds=await $('#map').boundingBox()
@@ -131,7 +155,7 @@ async function check(mobile){
     assert.equal(await $('#compare-table thead th').count(),3)
     assert.match(await $('#compare-table').textContent(),/용대/)
     await shot('compare')
-    await $('#compare-close').click()
+    if(mobile){assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);assert.equal(await $('#compare-dialog').isVisible(),false)}else await $('#compare-close').click()
     if(mobile){
       await $('.hn-segment [data-mode=list]').click()
       await $('.hn-list').hover();await page.mouse.wheel(0,500)

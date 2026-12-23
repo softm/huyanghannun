@@ -186,7 +186,22 @@ async function run({mobile=false,deny=false}={}){
   if(!mock){
     if(pilot&&mobile){await liveView('full-map');
       assert.ok(await page.evaluate(()=>{const m=document.querySelector('#map').getBoundingClientRect(),h=document.querySelector('.hn-header').getBoundingClientRect(),f=document.querySelector('.hn-float').getBoundingClientRect();return h.top>=m.top&&h.bottom<m.bottom&&m.bottom-f.bottom>=28}));
-      await page.locator('.hn-toggle').click();await liveView('full-map-menu');await page.locator('.hn-toggle').click();await page.locator('.hn-float button').first().click();}
+      await page.locator('.hn-toggle').click();await liveView('full-map-menu');
+      assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);
+      const cdp=await context.newCDPSession(page),b=await page.locator('#map').boundingBox();
+      const x=b.x+b.width/2,y=b.y+b.height*.44,imagesBefore=providerImages;
+      const signature=()=>page.evaluate(()=>[...document.querySelectorAll('[data-naver-marker]')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.count,Math.round(r.x),Math.round(r.y)]}).join('|'));
+      const before=await signature();
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-28,y,id:1},{x:x+28,y,id:2}]});
+      for(let i=1;i<=8;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-28-i*9,y,id:1},{x:x+28+i*9,y,id:2}]});await page.waitForTimeout(50);}
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      assert.ok(await waitForEvidence(()=>providerImages>imagesBefore,15000),'Pinch must request new Naver tiles');
+      await liveView('webview-pinch');
+      assert.notEqual(await signature(),before,'Pinch must change marker projection');
+      assert.equal(await page.locator('.hn-detail').isVisible(),false);
+      assert.equal(await page.locator('[data-hannun-map]').getAttribute('data-sheet'),'focus');
+      await page.locator('[data-action=fit]').click();await liveView('webview-pinch-reset');
+      await page.locator('.hn-float button').first().click();}
     await liveView('initial');
     await page.waitForFunction(()=>!document.querySelector('#research').disabled);
     if(pilot){

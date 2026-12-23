@@ -24,6 +24,7 @@ for(const [path,bytes] of bundle)await writeFile(join(out,path),bytes)
 for(const path of ['forest-pilot.mjs','forest-pilot-map.mjs','pilot.css'])await copyFile('pilot/'+path,join(out,path))
 const html=await readFile('index.html','utf8')
 await writeFile(join(out,'index.html'),html.replace('<html lang="ko">','<html lang="ko" data-pilot="'+lock.version+'">')
+  .replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover')
   .replace('</head>','<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="./shared/ui.css"><link rel="stylesheet" href="./pilot.css"></head>'))
 const files=[...assets,...bundle.keys(),'forest-pilot.mjs','forest-pilot-map.mjs','pilot.css']
 await writeFile(join(out,'sw.js'),sw.replace(/const FILES=.*?;/,'const FILES='+JSON.stringify(files)+';'))

@@ -62,6 +62,11 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const ui=mountMapUI(host,{
     interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     searchInput:query,history:true,returnKey:'huyanghannun',
+    onBack(){
+      for(const id of ['compare-dialog','group-detail']){const d=$(id);if(d?.open){d.close();return true}}
+      if(filters.open){filters.open=false;return true}
+      return false
+    },
     shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','type','stay','facility'],
     onRefresh:refreshData,
     onSearch:()=>query.dispatchEvent(new Event('input')),
@@ -118,6 +123,8 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   })
   workspace.hidden=true
   const root=ui.root
+  // Native host calls this synchronously and only falls back to goBack if false.
+  window.hannunMapHost=Object.freeze({handleBack:()=>ui.handleBack()})
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
     select:id=>ui.controller.select(id,'marker'),

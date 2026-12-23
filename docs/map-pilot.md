@@ -59,3 +59,10 @@ CI 및 라이브 타일 검증 결과를 별도로 확인하기 전에는 배포
 - 지도 안전 사각형을 서비스 마커 어댑터로 전달하여 상세에 가려지는 선택 핀만 이동한다. 공간이 없는 전체 상세는 이동하지 않는다.
 - 독립 목록의 읽기 도구 자동 접기·복원 및 당겨서 새로고침을 활성화한다. 당겨서 새로고침 시 검증된 Worker snapshot을 다시 요청하며 필터·즐겨찾기·비교함은 유지한다.
 - CI에서 브라우저 터치 에뮬레이션, 실지도 tile coverage, 마커 hit-test, 회전, 기존 시설 및 예약을 함께 검사한다.
+
+### Android WebView 호환성 보강
+- 시범 화면만 viewport-fit=cover와 safe-area 외곽 여백 지원. `--hn-inset-top/right/bottom/left`로 아직 처리하지 않은 native inset(CSS px)을 제공할 수 있다. 기본값은 CSS env, 하단 중복 여백은 제거한다.
+- native 호스트 연동 계약: 시범 페이지의 `window.hannunMapHost.handleBack()`이 true이면 WebView.goBack/Activity 종료를 추가로 수행하지 않는다. 비교창·동일 좌표 그룹창·필터부터 닫으며 공통 상세·목록·지도 순서로 위임한다. false일 때만 호스트 history/종료 처리를 진행한다. 외부 사이트로 이동한 경우 JS 평가하지 말고 호스트의 origin allowlist를 적용한다.
+- 미리보기 지도는 두 손가락 중점 기준 정수 줌/이동을 적용하고 핀치 중 마커 클릭과 남은 손가락의 자동 패닝을 막는다. 네이버 지도는 SDK 기본 제스처를 그대로 사용한다.
+- pilot-check: CDP 두 손가락 입력, 지도 마커 좌표 변화, 중복 상세 진입 차단, 안전 영역 값 주입, 비교창 및 메뉴 back callback, 기존 당겨 새로고침/오프라인/PWA 검증. naver-check --pilot의 live 검사에 두 손가락 입력과 추가 타일/마커 화면 변화 확인을 포함한다.
+- 이 저장소에는 Android Activity/실제 계정 OAuth 연동이 없다. 공통 샘플에서 동일 탭 문서 이동 후 복귀를 검증하며 실제 로그인·로그아웃·앱 백그라운드/프로세스 재시작, 물리 Android System WebView, 실제 컷아웃 및 IME, 시스템 back은 미검증이다. 운영 배포는 하지 않는다.

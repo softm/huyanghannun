@@ -62,10 +62,54 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   for(const [label,delta] of [['+',1],['−',-1]]){const b=make('button','zoom-button',label);b.type='button';b.setAttribute('aria-label',delta>0?'지도 확대':'지도 축소');b.onclick=()=>changeZoom(delta);controls.append(b);}
   function resetView(){const v=nationwideView(viewport.clientWidth,viewport.clientHeight);center=v.center;zoom=v.zoom;draw();}
   const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=resetView;controls.append(reset);
-  viewport.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');});
-  viewport.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;});
-  const end=e=>{if(drag?.id===e.pointerId){drag=null;viewport.classList.remove('dragging');}};
+  const pointers=new Map();
+  let pinch=null,suppressClickUntil=0;
+  function pair(){
+    const [a,b]=pointers.values();if(!b)return null;
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  function capture(id){try{viewport.setPointerCapture(id)}catch{}}
+  function startPinch(){
+    const p=pair();if(!p||p.d<4)return;
+    const r=viewport.getBoundingClientRect(),c=worldPoint(center.latitude,center.longitude,zoom);
+    pinch={...p,zoom,anchor:geoPoint(c.x+p.x-r.left-r.width/2,c.y+p.y-r.top-r.height/2,zoom)};
+    drag=null;for(const id of pointers.keys())capture(id);
+    viewport.classList.add('dragging');
+  }
+  viewport.addEventListener('pointerdown',e=>{
+    if(e.button!==0||e.pointerType!=='touch'&&e.target.closest('button'))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,armed:!e.target.closest('button')&&e.pointerType!=='touch'};
+      if(drag.armed){capture(e.pointerId);viewport.classList.add('dragging');}
+    }else if(pointers.size===2)startPinch();
+    else {drag=null;pinch=null;for(const id of pointers.keys())capture(id);}
+  });
+  viewport.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){
+      const p=pair(),r=viewport.getBoundingClientRect();
+      zoom=Math.max(5,Math.min(17,pinch.zoom+Math.round(Math.log2(Math.max(4,p.d)/pinch.d))));
+      const a=worldPoint(pinch.anchor.latitude,pinch.anchor.longitude,zoom);
+      center=geoPoint(a.x-(p.x-r.left-r.width/2),a.y-(p.y-r.top-r.height/2),zoom);clamp();draw();
+    }else if(drag?.id===e.pointerId&&pointers.size===1){
+      if(!drag.armed&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+      drag.armed=true;capture(e.pointerId);viewport.classList.add('dragging');
+      pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;
+    }
+  });
+  const end=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const acted=!!pinch||pointers.size>1||drag?.armed;
+    pointers.delete(e.pointerId);drag=null;pinch=null;
+    // Do not convert the remaining finger of a pinch into a new pan or click.
+    if(acted)suppressClickUntil=performance.now()+350;
+    if(!pointers.size)viewport.classList.remove('dragging');
+  };
   viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
+  viewport.addEventListener('lostpointercapture',e=>{if(!viewport.hasPointerCapture(e.pointerId))end(e)});
+  viewport.addEventListener('click',e=>{if(e.detail!==0&&performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   resetView();

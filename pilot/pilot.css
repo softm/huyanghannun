@@ -189,3 +189,10 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
 @media(max-width:1000px) and (orientation:portrait) and (min-height:700px){
  #forest-pilot [data-mode=map][data-sheet=focus] .hn-detail[open]:not(.hn-full):not(:modal){position:absolute;inset:auto 8px 8px;height:60%;max-height:60%}
 }
+
+/* Pilot consumes safe area once; native hosts that already inset the WebView
+   receive zero env values. Preserve the vh fallback for older WebViews. */
+html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:var(--hn-inset-top,env(safe-area-inset-top,0px)) var(--hn-inset-right,env(safe-area-inset-right,0px)) var(--hn-inset-bottom,env(safe-area-inset-bottom,0px)) var(--hn-inset-left,env(safe-area-inset-left,0px));--hn-safe-bottom:0px}
+@media(max-width:1000px){
+ #forest-pilot [data-keyboard=true] .hn-detail[open]:not(:modal){position:absolute;inset:4px;height:auto;max-height:calc(100% - 8px)}
+}
