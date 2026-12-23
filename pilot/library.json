@@ -1,0 +1,25 @@
+{
+  "version": "0.4.0",
+  "commit": "ed10b712b77cfbb05557b09a592f9a28afff7327",
+  "files": {
+    "package.json": "9cfec9b39d348ad28afff29a1e7c6a3fcd901503",
+    "src/controller.mjs": "bff3b29c1bc08c83297305b6b5746c4e22f30063",
+    "src/data.mjs": "4d2b42f483b72f3354a12e24a9be49c432621ffa",
+    "src/geo.mjs": "05d4c82749e82cc3b2c09259be1862e5f422a694",
+    "src/geocoder.mjs": "2070338ec9da50e0aea414c2dca192bb2685f5cd",
+    "src/index.mjs": "bac8538e9e34ec1275e7860fcb6ceb88db491658",
+    "src/interaction.mjs": "e67a1c3f86c1966f4294a4b50c98b7812d5708ab",
+    "src/location.mjs": "31bd599dac483e3a036eff051e4cf3b4cff07be6",
+    "src/markers.mjs": "1a1bd575724d14bdd77f84f1401ab4ca774c3942",
+    "src/naver.mjs": "6909c413247cea7368c3c19a6adc3aeb2444a231",
+    "src/navigation.mjs": "afa4c5bf7c66693192b8a910996eaba1034f1af5",
+    "src/placement.mjs": "83f680842f4ab89fd26a3616fbc316363b9345db",
+    "src/popup.mjs": "312030b99d6850a1a9429a0d87dc93dabdbae6e7",
+    "src/requests.mjs": "4c0b5182fbb26c8a31237a7085ebdadaf5cd4616",
+    "src/scroll.mjs": "ef3ed9f5866e1b1852eef4dbf8def5bd4845e267",
+    "src/sdk.mjs": "bda8fce1ae5d4b4e5717f5669b4cad63c57ffd3a",
+    "src/sheet.mjs": "0da8302dfba18fa491b0b0beac9a16b954b62fc8",
+    "src/ui.css": "720885694216e9d4a211f3bfd7eaf048c035f794",
+    "src/ui.mjs": "41e12778cd76c028ca78c8306894937ee59238d2"
+  }
+}

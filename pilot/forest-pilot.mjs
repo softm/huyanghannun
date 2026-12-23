@@ -1,0 +1,101 @@
+import {mountMapUI} from './shared/ui.mjs'
+import {typeLabel} from './forest-state.mjs'
+import {facilityLabels} from './forest-discovery.mjs'
+
+// Forest providers own projection, viewport filtering and cluster clicks.
+// The shared controller owns list selection, dialogs and the responsive UI.
+export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus}){
+  const $=id=>document.getElementById(id)
+  const host=document.createElement('div')
+  host.id='forest-pilot'
+  const workspace=$('workspace')
+  workspace.before(host)
+  const toolbar=document.querySelector('.map-toolbar')
+  host.before(toolbar)
+  const filters=document.createElement('details')
+  filters.id='pilot-filters'
+  const summary=document.createElement('summary')
+  summary.textContent='지역·숙박·시설·거리 필터'
+  const panel=document.querySelector('.search-panel')
+  panel.before(filters)
+  filters.append(summary,panel)
+  const body=document.createElement('div')
+  body.className='forest-detail-body'
+  body.append(...detail.children)
+  detail.append(body)
+  let catalog=[], storage
+  try { storage=sessionStorage } catch {}
+  const badge=r=>[favorites.has(r.forestId)?'★ 즐겨찾기':'',comparison.has(r.forestId)?'비교함':''].filter(Boolean).join(' · ')
+  function card({forest:r},doc){
+    const fragment=doc.createDocumentFragment()
+    const fields=[
+      ['strong',r.name],['span',[typeLabel(r),r.address].filter(Boolean).join(' · ')],
+      ['small',[distanceLabel(r),...facilityLabels(r)].filter(Boolean).join(' · ')],
+      ['em',badge(r)]
+    ]
+    for(const [tag,value] of fields){
+      const node=doc.createElement(tag)
+      node.textContent=value
+      fragment.append(node)
+    }
+    return fragment
+  }
+  const ui=mountMapUI(host,{
+    title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
+    theme:{primary:'#176248',accent:'#b64c26',sidebar:'380px'},
+    menu:[
+      {label:'검색 필터 열기',run(){filters.open=true;summary.focus()}},
+      {label:'비교함 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
+      {label:'전국 지도 보기',run(app){app.setMode('map');$('fit-nationwide').click()}}
+    ],
+    createMap(canvas){
+      canvas.append(map)
+      return {
+        view:()=>({bounds:{west:124,south:33,east:132,north:39},width:canvas.clientWidth,height:canvas.clientHeight,zoom:7}),
+        resize, on:()=>()=>{},patch(){},setView(){}
+      }
+    },
+    // Do not pass points to a second renderer. Existing clusterRows operates on
+    // the canonical forest rows and applies bounds only on explicit research.
+    source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
+    card,
+    detail({forest}){
+      // The library detaches the slot before navigating to the next item.
+      detail.append(body)
+      showDetail(forest)
+      return body
+    },
+    render(state){
+      if(state.reason==='layout')return
+      if(state.selectedId){
+        const row=catalog.find(r=>r.forestId===state.selectedId)
+        if(row)focus(row,state.reason!=='marker')
+      }else if(state.reason==='list')focus(null)
+    }
+  })
+  workspace.hidden=true
+  const root=ui.root
+  const form=root.querySelector('.hn-search')
+  query.closest('label').hidden=true
+  query.setAttribute('aria-label','휴양림명·주소·지역')
+  form.querySelector('input').replaceWith(query)
+  form.addEventListener('submit',e=>{
+    e.preventDefault()
+    e.stopImmediatePropagation()
+    query.dispatchEvent(new Event('input'))
+  },true)
+  $('detail-close').onclick=()=>ui.closeDetail()
+  return {
+    select:id=>ui.controller.select(id,'marker'),
+    sync(rows){
+      const same=rows.length===catalog.length && rows.every((r,i)=>r.forestId===catalog[i].forestId)
+      catalog=rows
+      // Updating a saved flag must preserve the open detail and its return target.
+      if(same && root.querySelector('.hn-detail').open){
+        root.querySelectorAll('.hn-row em').forEach((el,i)=>{el.textContent=badge(rows[i])})
+        return
+      }
+      ui.search()
+    }
+  }
+}

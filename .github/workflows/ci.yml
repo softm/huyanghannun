@@ -20,6 +20,19 @@ jobs:
           node --test
           node scripts/build-shell.mjs --check
           node --check sw.js
+      - name: Check out the pinned map library for isolated pilot
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-map-web
+          ref: ed10b712b77cfbb05557b09a592f9a28afff7327
+          path: .map-web
+          persist-credentials: false
+          sparse-checkout: |
+            src
+      - name: Build pilot and verify offline shell
+        run: |
+          node scripts/build-pilot.mjs
+          (cd .pilot && node ../scripts/build-shell.mjs --check)
       - name: Fetch and validate immutable Worker snapshot (no recollection)
         run: node scripts/verify-snapshot.mjs
       - name: Install browser test runner
@@ -37,6 +50,16 @@ jobs:
         run: |
           node scripts/browser-check.mjs
           node scripts/naver-check.mjs --mock
+      - name: Verify common UI with snapshot and mock Naver
+        run: |
+          node scripts/pilot-check.mjs
+          node scripts/naver-check.mjs --mock --pilot
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huyanghannun-map-pilot
+          path: .pilot/
+          if-no-files-found: error
+          retention-days: 14
       - name: Live Naver map authentication and browser checks (feature push only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/initial-foundation'
         env:

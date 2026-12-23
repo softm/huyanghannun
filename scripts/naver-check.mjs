@@ -12,7 +12,10 @@ const key=mock?'huyang-mock-only':(process.env.HUYANG_NAVER_CLIENT_ID||'').trim(
 if(!key)throw Error('HUYANG_NAVER_CLIENT_ID에 휴양림한눈 전용 공개 Client ID를 설정하세요.');
 sdkUrl(key); // validate before interpolating into the local response
 const {chromium}=createRequire(import.meta.url)('playwright');
-const root=process.cwd(), snapshot=resolve('.snapshot');
+const pilot=process.argv.includes('--pilot');
+const listRow=pilot?'.hn-row':'#list .forest-row';
+const closeDetail=pilot?'.hn-close':'#detail-close';
+const root=pilot?resolve('.pilot'):process.cwd(), snapshot=resolve('.snapshot');
 const manifestBytes=await readFile(resolve(snapshot,'manifest.json')),gzipBytes=await readFile(resolve(snapshot,'forests.json.gz'));
 const manifest=JSON.parse(manifestBytes),gzipUrl=new URL(manifest.files.forests.path,config.dataset.manifestUrl).href;
 const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
@@ -24,7 +27,7 @@ const server=createServer(async(req,res)=>{
       const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
     }
-    if(!/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
+    if(!(pilot && /^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
       const source=bytes.toString('utf8');
@@ -98,6 +101,7 @@ async function run({mobile=false,deny=false}={}){
   page.on('response',r=>{if(naverHost(r.url())&&(r.request().resourceType()==='script'||!r.ok()))record('response',{host:new URL(r.url()).hostname,status:r.status(),type:r.request().resourceType()});});
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
+  if(pilot)await page.locator('#pilot-filters summary').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
@@ -119,20 +123,20 @@ async function run({mobile=false,deny=false}={}){
   assert.ok(await page.locator('[data-user-location]').count());
   await page.locator('#query').fill('유명산');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
-  await page.locator('#list [data-id="national:101"]').click();
+  await page.locator(listRow+'[data-id="national:101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
-  await page.locator('#detail-close').click();
+  await page.locator(closeDetail).click();
   await page.locator('[data-naver-marker="national%3A101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
-  await page.locator('#detail-close').click();
+  await page.locator(closeDetail).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(mock&&!mobile){
     // A late auth failure must cleanly replace the active Naver adapter without losing the filtered catalog.
     await page.evaluate(()=>globalThis.navermap_authFailure());
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
-    assert.equal(await page.locator('#list .forest-row').count(),1);
+    assert.equal(await page.locator(listRow).count(),1);
     assert.equal(await page.locator('[data-user-location]').count(),1);
-    await page.locator('#list [data-id="national:101"]').click();
+    await page.locator(listRow+'[data-id="national:101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
   }
   assert.deepEqual(errors,[]);

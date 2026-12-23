@@ -8,6 +8,7 @@ import {config} from './forest-config.mjs';
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
+let pilot;
 let locationPoint=null,locationRequest=0;
 let storage;try{storage=globalThis.localStorage}catch{}
 const favorites=loadFavorites(storage),comparison=loadComparison(storage);
@@ -68,10 +69,12 @@ function render(){
   if(!ready)return;
   filtered=discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,extraFacilities:facilitySelections(),favoritesOnly:favoritesOnly.checked,favorites});
   if(selectedId&&!filtered.some(r=>r.forestId===selectedId)){selectedId=null;if(detail.open)detail.close();}
+  if(!pilot){
   const frag=document.createDocumentFragment();
   for(const r of filtered)frag.append(rowButton(r));
   if(!filtered.length)frag.append(text('p','검색 조건에 맞는 휴양림이 없습니다.','empty'));
   list.replaceChildren(frag);
+  }else pilot.sync(filtered);
   status.textContent='휴양림 '+countText(filtered.length)+' / '+countText(rows.length);
   $('list-count').textContent=countText(filtered.length);
   $('area-status').textContent=activeBounds?'지도 영역 적용 중':'';
@@ -110,9 +113,10 @@ function showDetail(r){
     const saved=saveFavorites(storage,favorites);update();updateFavoriteCount();
     $('favorite-status').hidden=saved;$('favorite-status').textContent=saved?'':'브라우저 저장 불가 · 현재 화면에서만 유지됩니다.';
     render();};
-  if(!detail.open)detail.showModal();
+  if(!pilot&&!detail.open)detail.showModal();
 }
 function select(r,focus){
+  if(pilot){pilot.select(r.forestId);return;}
   selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId);syncSelection(true);showDetail(r);
 }
 function onBounds(b){bounds=b;$('research').disabled=!ready;}
@@ -182,6 +186,18 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
+  if(document.documentElement.dataset.pilot==='0.4.0'){
+    const {mountForestPilot}=await import('./forest-pilot.mjs');
+    pilot=mountForestPilot({
+      map,detail,query,favorites,comparison,distanceLabel,showDetail,
+      resize:()=>adapter?.resize(),
+      focus:(r,focus)=>{
+        selectedId=r?.forestId??null;
+        if(r)adapter?.select(r,{focus});
+        adapter?.render(filtered,selectedId);
+      }
+    });
+  }
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.
   const mapTask=initializeMap().catch(e=>{map.textContent='지도 연결 실패 · 목록으로 검색할 수 있습니다';console.warn(e);});
   try{
