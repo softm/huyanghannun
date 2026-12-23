@@ -106,7 +106,7 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
 #forest-pilot [data-hannun-map] {--hn-font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 
 /* Shared icon controls replace preview's duplicate controls. */
-#forest-pilot .map-controls {display:none}
+/* Provider controls are omitted from pilot DOM by createPreviewMap. */
 @media(max-width:1000px){
  #forest-pilot [data-mode=map]:not([data-sheet=focus]) .hn-search {display:flex}
  #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .hn-search {display:flex}

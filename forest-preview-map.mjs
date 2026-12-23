@@ -12,7 +12,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   const status=make('div','map-tile-status',tileTemplate?'배경 지도 로딩 중':'배경 지도 미설정');
   const attribution=make('a','map-attribution','© OpenStreetMap contributors');
   attribution.href='https://www.openstreetmap.org/copyright';attribution.target='_blank';attribution.rel='noopener noreferrer';
-  viewport.append(tileLayer,markerLayer);host.append(viewport,controls,status,attribution);
+  viewport.append(tileLayer,markerLayer);host.append(viewport,status,attribution);if(!document.documentElement.dataset.pilot)host.append(controls);
   const tiles=new Map();
   const size=()=>({width:viewport.clientWidth,height:viewport.clientHeight});
   const clamp=()=>{center.latitude=Math.max(32,Math.min(40,center.latitude));center.longitude=Math.max(123,Math.min(133,center.longitude));zoom=Math.max(5,Math.min(17,zoom));};
