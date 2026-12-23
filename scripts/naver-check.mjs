@@ -92,13 +92,16 @@ async function run({mobile=false,deny=false}={}){
   await context.route(gzipUrl,r=>r.fulfill({body:gzipBytes,contentType:'application/octet-stream',headers:{'Access-Control-Allow-Origin':'*'}}));
   await context.route('https://tile.openstreetmap.org/**',r=>r.abort('internetdisconnected'));
   if(mock)await context.route('https://oapi.map.naver.com/openapi/v3/maps.js?**',r=>r.fulfill({contentType:'text/javascript',body:deny?'globalThis.navermap_authFailure();':mockSdk}));
-  const page=await context.newPage(),errors=[],diagnostics=[];let providerImages=0;
+  const page=await context.newPage(),errors=[],diagnostics=[];let providerImages=0,lastTileActivity=0;const pendingTiles=new Set();
   const safe=value=>String(value||'').replaceAll(key,'[CLIENT_ID]').replace(/https?:\/\/[^\s"'<>]+/g,'[URL]').slice(0,240);
   const record=(kind,detail)=>{if(diagnostics.length<40)diagnostics.push({kind,...detail});};
   page.on('pageerror',e=>{errors.push('pageerror');record('pageerror',{message:safe(e.message)});});
   page.on('console',m=>{if(['error','warning'].includes(m.type())&&!mock)record('console',{message:safe(m.text())});});
   page.on('requestfailed',r=>{if(naverHost(r.url()))record('requestfailed',{host:new URL(r.url()).hostname,type:r.resourceType(),error:safe(r.failure()?.errorText)});});
   page.on('response',r=>{if(naverHost(r.url())&&(r.request().resourceType()==='script'||!r.ok()))record('response',{host:new URL(r.url()).hostname,status:r.status(),type:r.request().resourceType()});});
+  page.on('request',r=>{if(tileHost(r.url())&&r.resourceType()==='image'){pendingTiles.add(r);lastTileActivity=Date.now();}});
+  const finishTile=r=>{if(pendingTiles.delete(r))lastTileActivity=Date.now();};
+  page.on('requestfinished',finishTile);page.on('requestfailed',finishTile);
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
   if(pilot&&mock)await page.locator('#pilot-filters > summary').click();
@@ -123,6 +126,11 @@ async function run({mobile=false,deny=false}={}){
     await page.screenshot({path:'.screenshots/naver-live-'+(mobile?'mobile':'desktop')+'-'+name+'.png'});
   };
   async function liveView(name){
+    // Allow responsive layout and the SDK observer to apply the new viewport.
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    // Let tile requests finish before recording visual evidence.
+    // Restrict this wait to actual map image traffic.
+    assert.ok(await waitForEvidence(()=>pendingTiles.size===0&&Date.now()-lastTileActivity>=700,20000),'Naver tile image requests did not settle');
     // A successful network response alone can also occur before it is drawn.
     // Require a decoded Naver tile image intersecting the visible map.
     await page.waitForFunction(()=>{
@@ -131,7 +139,7 @@ async function run({mobile=false,deny=false}={}){
         const b=canvas.getBoundingClientRect();
         if(Math.abs(b.width-r.width)>1||Math.abs(b.height-r.height)>1||r.bottom>innerHeight+1)return false;
       }
-      // Sample nine points across the map. A single old tile or a partial
+      // Sample forty-nine points across the map. A single old tile or a partial
       // grid after a pan/resize must not be counted as a rendered map.
       const tiles=[...map.querySelectorAll('img')].flatMap(img=>{
         let host;try{host=new URL(img.currentSrc||img.src).hostname;}catch{return [];}
@@ -139,7 +147,8 @@ async function run({mobile=false,deny=false}={}){
         const b=img.getBoundingClientRect(),css=getComputedStyle(img);
         return b.width>0&&b.height>0&&css.visibility!=='hidden'&&css.display!=='none'?[b]:[];
       });
-      return [.12,.5,.88].every(x=>[.12,.5,.88].every(y=>{
+      const samples=[.06,.2,.35,.5,.65,.8,.94];
+      return samples.every(x=>samples.every(y=>{
         const px=r.x+r.width*x,py=r.y+r.height*y;
         return tiles.some(b=>px>=b.left&&px<=b.right&&py>=b.top&&py<=b.bottom);
       }));
