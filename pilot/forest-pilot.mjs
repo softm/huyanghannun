@@ -4,7 +4,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus}){
+export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -58,6 +58,15 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     return fragment
   }
   const ui=mountMapUI(host,{
+    interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'split'},
+    controls:{
+      locate:()=>{$('locate').click()},fit:()=>{$('fit-nationwide').click()},
+      plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.")},
+      filter:()=>{filters.open=true;summary.focus()},search:app=>{app.root.dataset.search="true";query.focus()},
+      saved:()=>{filters.open=true;$('favorites-only').click()},
+      research:()=>{$('research').click()}
+    },
+    bottomNav:[{icon:'search',label:'휴양림 찾기',run:app=>app.setMode('map')},{icon:'saved',label:'즐겨찾기',run:()=>{filters.open=true;$('favorites-only').click()}},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#176248',accent:'#b64c26',sidebar:'380px'},
     menu:[
@@ -112,7 +121,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
         root.querySelectorAll('.hn-row em').forEach((el,i)=>{el.textContent=badge(rows[i])})
         return
       }
-      ui.search()
+      ui.search({text:query.value},{scope:'query'})
     }
   }
 }

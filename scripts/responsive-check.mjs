@@ -39,7 +39,7 @@ async function check(width,height){
   const shot=async name=>{await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:'.screenshots/responsive-'+width+'x'+height+'-'+name+'.png'})}
   const geometry=()=>page.evaluate(()=>{
     const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom}}
-    return {viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],map:rect('#map'),list:rect('.hn-list'),panel:rect('.hn-panel'),search:rect('#query'),mode:rect('.hn-mode')}
+    return {viewport:[innerWidth,innerHeight],document:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],map:rect('#map'),list:rect('.hn-list'),panel:rect('.hn-panel'),search:rect('#query'),mode:rect('.hn-segment')}
   })
   try{
     await page.goto(url);await count(217)
@@ -61,7 +61,7 @@ async function check(width,height){
       await page.setViewportSize({width,height})
       await checkMap()
     }
-    await $('.hn-mode').click()
+    await $('.hn-segment [data-mode=list]').click()
     await shot('list')
     assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
     assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))
@@ -99,7 +99,7 @@ async function check(width,height){
     await $('#type').selectOption('national');await count(49)
     await $('#clear').click();await count(217)
     await $('#pilot-filters > summary').click()
-    await $('.hn-mode').click()
+    await $('.hn-segment [data-mode=map]').click()
     await page.evaluate(()=>scrollTo(0,0))
     await checkMap()
     if(width<=1000){

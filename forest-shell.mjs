@@ -188,11 +188,13 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.1'){
+  if(document.documentElement.dataset.pilot==='0.4.2'){
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({
       map,detail,query,favorites,comparison,distanceLabel,showDetail,
       resize:()=>adapter?.resize(),
+      zoomBy:delta=>adapter?.zoomBy?.(delta),
+      mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
       focus:(r,focus)=>{
         selectedId=r?.forestId??null;
         if(r)adapter?.select(r,{focus});

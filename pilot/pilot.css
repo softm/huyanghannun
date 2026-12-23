@@ -1,4 +1,4 @@
-#workspace[hidden],#toggle,.search-field[hidden],#forest-pilot .hn-research,
+#workspace[hidden],#toggle,.search-field[hidden],
 .forest-detail-body .dialog-heading {display:none}
 #forest-pilot {position:relative;flex:1;min-height:510px;border:1px solid #cadcd2;border-radius:16px;overflow:hidden}
 /* The common SDK adapter sizes its own inner surface. Keep only the forest host fill. */
@@ -104,3 +104,18 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
 /* Use the local platform Korean font; no external font network request. */
 html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
 #forest-pilot [data-hannun-map] {--hn-font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+
+/* Shared icon controls replace preview's duplicate controls. */
+#forest-pilot .map-controls {display:none}
+@media(max-width:1000px){
+ #forest-pilot [data-mode=map]:not([data-sheet=focus]) .hn-search {display:flex}
+ #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .hn-search {display:flex}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float {bottom:calc(var(--hn-sheet-size) + 46px)}
+ #forest-pilot .hn-detail[open]:not(:modal) {position:fixed;inset:8px;max-height:calc(100dvh - 16px);z-index:10}
+ #forest-pilot .hn-header {flex-wrap:wrap}
+ #forest-pilot .hn-search {min-width:100px}
+}
+@media(max-width:1000px) and (max-height:600px) and (orientation:landscape){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float {bottom:52px}
+ #forest-pilot .hn-header {flex-wrap:nowrap}
+}

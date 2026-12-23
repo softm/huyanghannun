@@ -45,6 +45,7 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),mobile)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    if(mobile){await $('.hn-float button').first().click();assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
     assert.equal(await $('.hn-brand').isVisible(),false)
     assert.equal(await $('.hn-row .type-chip').first().textContent(),'국립')
     const bounds=await $('#map').boundingBox()
