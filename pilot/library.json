@@ -1,6 +1,7 @@
 {
   "version": "0.4.2",
-  "commit": "822fcf2d669f9f04c4656d0737df34ca9f10752d",
+  "tag": "v0.4.2",
+  "commit": "6a765feffed59fc8ce03b59dd4c9361976a47f7d",
   "files": {
     "package.json": "9187dfdc9ccb4df96c2743ef004dfde21089e81b",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",
@@ -46,5 +47,28 @@
     "src/sheet.mjs": "3313dbf0a12f84b32a0c7f06213022da3899f62eda2f10207ef768e8fea89ff2",
     "src/ui.css": "477f23937c6a8547d9a2a55034b341bf2857d3d3b75e32e6296eb0ed9df11365",
     "src/ui.mjs": "25f4c706096eb7a4e0525eec0c672f62a6fb87d2992ac265d821272862bcaec2"
+  },
+  "bytes": {
+    "package.json": 558,
+    "src/controller.mjs": 6367,
+    "src/data.mjs": 1019,
+    "src/geo.mjs": 1303,
+    "src/geocoder.mjs": 7003,
+    "src/icons.mjs": 1494,
+    "src/index.mjs": 735,
+    "src/interaction.mjs": 1169,
+    "src/location.mjs": 5130,
+    "src/markers.mjs": 4050,
+    "src/naver.mjs": 8680,
+    "src/navigation.mjs": 2356,
+    "src/placement.mjs": 1832,
+    "src/popup.mjs": 3049,
+    "src/requests.mjs": 1476,
+    "src/scroll.mjs": 919,
+    "src/sdk.mjs": 2162,
+    "src/session.mjs": 2578,
+    "src/sheet.mjs": 705,
+    "src/ui.css": 23653,
+    "src/ui.mjs": 34263
   }
 }

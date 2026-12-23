@@ -24,11 +24,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: 822fcf2d669f9f04c4656d0737df34ca9f10752d
+          ref: 6a765feffed59fc8ce03b59dd4c9361976a47f7d
           path: .map-web
           persist-credentials: false
           sparse-checkout: |
             src
+            release
       - name: Build pilot and verify offline shell
         run: |
           node scripts/build-pilot.mjs

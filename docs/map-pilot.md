@@ -6,7 +6,9 @@
 
 ```sh
 git clone https://github.com/softm/hannun-map-web.git .map-web
-git -C .map-web checkout --detach 822fcf2d669f9f04c4656d0737df34ca9f10752d
+git -C .map-web checkout --detach 6a765feffed59fc8ce03b59dd4c9361976a47f7d
+# v0.4.2 태그가 가리키는 커밋을 확인
+git -C .map-web rev-parse v0.4.2^{commit}
 node scripts/build-pilot.mjs
 node scripts/verify-snapshot.mjs
 npm install --no-save --package-lock=false playwright@1.62.1
@@ -15,7 +17,7 @@ node scripts/pilot-check.mjs
 node scripts/naver-check.mjs --mock --pilot
 ```
 
-pilot/library.json은 0.4.2 최종 커밋의 패키지 및 소스 21개 Git 객체 ID와 SHA-256을 고정한다. 빌드는 파일별 일치 여부를 검사하고 .pilot/shared에 배포용 모듈을 포함한다. 라이브러리 저장소의 스크립트 실행과 런타임 CDN 참조는 없다. 기존 preview와 production 빌드는 파일 목록을 유지한다.
+pilot/library.json은 정식 v0.4.2 릴리스 커밋의 패키지 및 소스 21개 Git 객체 ID·SHA-256·바이트 수를 고정한다. 빌드는 정식 release/0.4.2.json의 파일 목록과 해시 및 크기를 대조한 후 실제 파일까지 검증하고 .pilot/shared에 배포용 모듈을 포함한다. 라이브러리 저장소의 스크립트 실행과 런타임 CDN 참조는 없다. 기존 preview와 production 빌드는 파일 목록을 유지한다.
 
 ## 역할과 검증
 
@@ -74,3 +76,9 @@ CI 및 라이브 타일 검증 결과를 별도로 확인하기 전에는 배포
 - 호스트 계약: 신뢰하는 서비스 origin에서 인증 시작 전에 `window.hannunMapHost.saveReturn()` (동기, 문자열 또는 null), 인증 성공을 호스트가 확인한 뒤 동일 탭 서비스 복귀에서 `await window.hannunMapHost.restoreReturn(token)` (비동기, boolean). 데이터/지도 초기화 완료까지 기다린다. 토큰은 sessionStorage에 있는 10분 일회성 상태를 조회하기 위한 값이며 인증 토큰이 아니다. URL, 외부 OAuth, 로그에 노출하지 않는다. 서비스 필터와 지도 상태만 저장하며 위치 권한이나 GPS 좌표를 별도 저장하지 않는다. 문서 교체 후에는 사용자가 위치를 다시 허용해야 하며 거리순/반경은 초기화한다. 지도 중심 자체는 탐색 위치로 저장한다. 계정 정보, 예약, 비교함 권한을 복원하는 API가 아니다.
 - 실제 서비스에는 OAuth/계정 화면 및 Android Activity가 아직 없다. 테스트용 계정 문서는 Playwright 경로 대역으로만 제공한다. 실제 OAuth 로그인, 물리 Android 기기 GPS, WebView/IME/시스템 back은 별도 검수 대상이다.
 - 원복은 PR의 이전 정상 head 또는 이전 library lock으로 돌리고 동일 검사를 실행한다. main, Worker, 운영 Pages 설정은 변경하지 않는다.
+
+### 0.4.2 정식 릴리스 고정
+- [정식 Release v0.4.2](https://github.com/softm/hannun-map-web/releases/tag/v0.4.2), 고정 SHA `6a765feffed59fc8ce03b59dd4c9361976a47f7d`. 기존 검증 SHA `822fcf2d669f9f04c4656d0737df34ca9f10752d`와 런타임 21개 파일은 완전히 동일하다.
+- CI는 release 매니페스트의 파일 목록, Git blob, SHA-256, 바이트 수를 lock 및 실제 소스와 삼중 대조한다. 실제 지도/PC·모바일 회귀 검사는 기존 PR 전용 CI 절차를 유지한다.
+- 이전 검증 head `7e085209b09418b64823f31002514572aed5c479`의 [실지도 및 스크린샷 증빙](https://github.com/softm/huyanghannun/actions/runs/51393899575)을 비교 기준으로 사용한다. 재검증 결과는 이 PR의 새 CI 실행에서 확인한다.
+- 원복은 이전 PR 커밋으로 revert하거나 CI checkout·lock·빌드 검증 및 관련 문서를 함께 복원한다. 정식 태그를 이동하지 않는다. 서비스 main과 운영 환경은 변경하지 않는다.
