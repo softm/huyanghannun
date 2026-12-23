@@ -155,3 +155,12 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
  #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:not(:first-child){display:none}
  #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:first-child{font-size:0;min-width:40px;min-height:40px}
 }
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float{
+   top:2px;bottom:auto;left:calc(var(--hn-side-size) - 54px);right:auto;
+   max-width:48px;padding:1px;transform:none
+ }
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float button:not(:first-child){display:none}
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float button:first-child{font-size:0;min-width:40px;min-height:36px;padding:4px}
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-hud{left:auto;right:8px;top:4px}
+}
