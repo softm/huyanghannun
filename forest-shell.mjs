@@ -8,6 +8,7 @@ import {config} from './forest-config.mjs';
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
+let pilot, searchWorkspace;
 let locationPoint=null,locationRequest=0;
 let storage;try{storage=globalThis.localStorage}catch{}
 const favorites=loadFavorites(storage),comparison=loadComparison(storage);
@@ -64,14 +65,48 @@ function syncSelection(scroll=false){
     if(active&&scroll){const a=e.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)list.scrollTop+=a.top-b.top-list.clientHeight/3;}
   }
 }
+function publicFilters(){return {region:region.value,type:type.value,stay:stay.value,facility:facility.value}}
+const returnControls=()=>[query,region,type,stay,facility,sort,radius];
+function captureFilters(){
+ return {values:returnControls().map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked};
+}
+function applyFilters(state){
+ if(!state)return;
+ returnControls().forEach((el,i)=>{
+  if(el===query){el.value=String(state.values?.[i]??'').slice(0,300);return;}
+  const v=state.values?.[i];
+  if(!locationPoint&&el===radius){el.value='0';return;}
+  if(!locationPoint&&el===sort&&v==='distance'){el.value='';return;}
+  if([...el.options].some(o=>o.value===v))el.value=v;
+ });
+ for(const el of $('facility-chips').querySelectorAll('input'))el.checked=state.extra?.includes(el.value)??false;
+ activeBounds=Array.isArray(state.bounds)&&state.bounds.length===4&&state.bounds.every(Number.isFinite)?state.bounds:null;
+ favoritesOnly.checked=state.favoritesOnly===true;
+}
+function workspaceChange(next){
+ const controls=returnControls()
+ if(next==='saved'){
+  searchWorkspace=captureFilters()
+  for(const el of controls)el.value=el===radius?'0':''
+  for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false
+  activeBounds=null;favoritesOnly.checked=true
+ }else if(searchWorkspace){
+  controls.forEach((el,i)=>el.value=searchWorkspace.values[i])
+  for(const el of $('facility-chips').querySelectorAll('input'))el.checked=searchWorkspace.extra.includes(el.value)
+  activeBounds=searchWorkspace.bounds;favoritesOnly.checked=searchWorkspace.favoritesOnly;searchWorkspace=null
+ }
+ selectedId=null;render()
+}
 function render(){
   if(!ready)return;
   filtered=discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,extraFacilities:facilitySelections(),favoritesOnly:favoritesOnly.checked,favorites});
   if(selectedId&&!filtered.some(r=>r.forestId===selectedId)){selectedId=null;if(detail.open)detail.close();}
+  if(!pilot){
   const frag=document.createDocumentFragment();
   for(const r of filtered)frag.append(rowButton(r));
   if(!filtered.length)frag.append(text('p','검색 조건에 맞는 휴양림이 없습니다.','empty'));
   list.replaceChildren(frag);
+  }else pilot.sync(filtered);
   status.textContent='휴양림 '+countText(filtered.length)+' / '+countText(rows.length);
   $('list-count').textContent=countText(filtered.length);
   $('area-status').textContent=activeBounds?'지도 영역 적용 중':'';
@@ -110,9 +145,10 @@ function showDetail(r){
     const saved=saveFavorites(storage,favorites);update();updateFavoriteCount();
     $('favorite-status').hidden=saved;$('favorite-status').textContent=saved?'':'브라우저 저장 불가 · 현재 화면에서만 유지됩니다.';
     render();};
-  if(!detail.open)detail.showModal();
+  if(!pilot&&!detail.open)detail.showModal();
 }
 function select(r,focus){
+  if(pilot){pilot.select(r.forestId);return;}
   selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId);syncSelection(true);showDetail(r);
 }
 function onBounds(b){bounds=b;$('research').disabled=!ready;}
@@ -143,7 +179,8 @@ for(const el of [sort,stay,facility,favoritesOnly])el.addEventListener('change',
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{activeBounds=null;render();};
-query.addEventListener('input',render);region.addEventListener('change',render);type.addEventListener('change',render);
+const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}render()};
+query.addEventListener('input',explicitSearch);region.addEventListener('change',explicitSearch);type.addEventListener('change',explicitSearch);
 $('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
 $('fit-nationwide').onclick=()=>{activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
@@ -168,12 +205,14 @@ async function initializeMap(){
         else candidate?.destroy();
       }});
       if(authFailed)throw Error('지도 인증 실패');
-      candidate=createForestMap(map,r=>select(r,false),onBounds,onGroup);
+      const createMap=pilot?(await import('./forest-pilot-map.mjs')).createForestPilotMap:createForestMap;
+      if(authFailed)throw Error('지도 인증 실패');
+      candidate=createMap(map,r=>select(r,false),onBounds,onGroup);
       await candidate.ready;
       if(authFailed)throw Error('지도 인증 실패');
       adapter=candidate;activated=true;setStatus('naver-ready','네이버 지도');return;
     }catch(error){
-      const known=['지도 SDK 로딩 시간 초과','지도 SDK 다운로드 실패','지도 SDK 오류','지도 인증 실패','지도 타일 로딩 시간 초과','지도 초기화 중단','지도 Client ID 설정 오류'];
+      const known=['지도 SDK 로딩 시간 초과','지도 SDK 다운로드 실패','지도 SDK 오류','지도 인증 실패','지도 타일 로딩 시간 초과','지도 초기화 중단','지도 Client ID 설정 오류','NAVER_TILE_TIMEOUT','NAVER_MAP_DESTROYED'];
       provider.dataset.reason=known.includes(error?.message)?error.message:'지도 초기화 오류';
       // Never report SDK download alone as successful authentication or expose key in logs.
       preview(authFailed?'naver-auth-failed':'naver-unavailable',authFailed?'네이버 인증 실패 · 지도 미리보기':'네이버 연결 실패 · 지도 미리보기');return;
@@ -182,6 +221,25 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
+  if(document.documentElement.dataset.pilot==='0.4.2'){
+    const {mountForestPilot}=await import('./forest-pilot.mjs');
+    pilot=mountForestPilot({
+      map,detail,query,favorites,comparison,distanceLabel,showDetail,
+      resize:()=>adapter?.resize(),
+      getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
+      workspaceChange,shareFilters:publicFilters,
+      captureService:()=>({filters:captureFilters(),searchWorkspace}),
+      restoreService:state=>{applyFilters(state.filters);searchWorkspace=state.searchWorkspace??null;selectedId=null;render()},
+      refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
+      zoomBy:delta=>adapter?.zoomBy?.(delta),
+      mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
+      focus:(r,focus,preserveZoom,markerRect)=>{
+        selectedId=r?.forestId??null;
+        if(r)adapter?.select(r,{focus,preserveZoom,markerRect});else adapter?.releaseFocus?.();
+        adapter?.render(filtered,selectedId);
+      }
+    });
+  }
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.
   const mapTask=initializeMap().catch(e=>{map.textContent='지도 연결 실패 · 목록으로 검색할 수 있습니다';console.warn(e);});
   try{
@@ -194,7 +252,22 @@ async function main(){
     dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
     $('data-error').hidden=false;$('data-error').textContent=e.message;
   }
-  await mapTask;if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
+  await mapTask;
+  if(pilot){
+    const {readMapShareUrl}=await import('./shared/session.mjs')
+    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','type','stay','facility']})
+    if(shared&&ready){
+      for(const el of [region,type,stay,facility])if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id]
+      if(shared.id){const item=rows.find(r=>r.forestId===shared.id);if(item){query.value=item.name}}
+      render()
+      if(shared.mapType)adapter?.setMapType?.(shared.mapType)
+      if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom})
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      pilot.restoreShared(shared)
+    }
+  }
+  if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
+  pilot?.finishInitialization(ready);
 }
 main();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e));

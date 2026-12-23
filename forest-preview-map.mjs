@@ -4,7 +4,7 @@ import {typeLabel} from './forest-state.mjs';
 // Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
 // Coordinates and clusters remain available if network tiles are unavailable.
 export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
-  let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null,userPoint=null;
+  let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null,userPoint=null,focusReturn=null;
   const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls,...(txt?{textContent:txt}:{})});
   host.replaceChildren();host.classList.add('preview-map');
   const viewport=make('div','map-viewport');viewport.tabIndex=0;viewport.setAttribute('aria-label','휴양림 미리보기 지도. 방향키 이동, + 또는 - 확대 축소');
@@ -12,7 +12,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   const status=make('div','map-tile-status',tileTemplate?'배경 지도 로딩 중':'배경 지도 미설정');
   const attribution=make('a','map-attribution','© OpenStreetMap contributors');
   attribution.href='https://www.openstreetmap.org/copyright';attribution.target='_blank';attribution.rel='noopener noreferrer';
-  viewport.append(tileLayer,markerLayer);host.append(viewport,controls,status,attribution);
+  viewport.append(tileLayer,markerLayer);host.append(viewport,status,attribution);if(!document.documentElement.dataset.pilot)host.append(controls);
   const tiles=new Map();
   const size=()=>({width:viewport.clientWidth,height:viewport.clientHeight});
   const clamp=()=>{center.latitude=Math.max(32,Math.min(40,center.latitude));center.longitude=Math.max(123,Math.min(133,center.longitude));zoom=Math.max(5,Math.min(17,zoom));};
@@ -62,12 +62,56 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   for(const [label,delta] of [['+',1],['−',-1]]){const b=make('button','zoom-button',label);b.type='button';b.setAttribute('aria-label',delta>0?'지도 확대':'지도 축소');b.onclick=()=>changeZoom(delta);controls.append(b);}
   function resetView(){const v=nationwideView(viewport.clientWidth,viewport.clientHeight);center=v.center;zoom=v.zoom;draw();}
   const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=resetView;controls.append(reset);
-  viewport.addEventListener('pointerdown',e=>{if(e.target.closest('button')||e.button!==0)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);viewport.classList.add('dragging');});
-  viewport.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;});
-  const end=e=>{if(drag?.id===e.pointerId){drag=null;viewport.classList.remove('dragging');}};
+  const pointers=new Map();
+  let pinch=null,suppressClickUntil=0;
+  function pair(){
+    const [a,b]=pointers.values();if(!b)return null;
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+  }
+  function capture(id){try{viewport.setPointerCapture(id)}catch{}}
+  function startPinch(){
+    const p=pair();if(!p||p.d<4)return;
+    const r=viewport.getBoundingClientRect(),c=worldPoint(center.latitude,center.longitude,zoom);
+    pinch={...p,zoom,anchor:geoPoint(c.x+p.x-r.left-r.width/2,c.y+p.y-r.top-r.height/2,zoom)};
+    drag=null;for(const id of pointers.keys())capture(id);
+    viewport.classList.add('dragging');
+  }
+  viewport.addEventListener('pointerdown',e=>{
+    if(e.button!==0||e.pointerType!=='touch'&&e.target.closest('button'))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1){
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,armed:!e.target.closest('button')&&e.pointerType!=='touch'};
+      if(drag.armed){capture(e.pointerId);viewport.classList.add('dragging');}
+    }else if(pointers.size===2)startPinch();
+    else {drag=null;pinch=null;for(const id of pointers.keys())capture(id);}
+  });
+  viewport.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&pointers.size===2){
+      const p=pair(),r=viewport.getBoundingClientRect();
+      zoom=Math.max(5,Math.min(17,pinch.zoom+Math.round(Math.log2(Math.max(4,p.d)/pinch.d))));
+      const a=worldPoint(pinch.anchor.latitude,pinch.anchor.longitude,zoom);
+      center=geoPoint(a.x-(p.x-r.left-r.width/2),a.y-(p.y-r.top-r.height/2),zoom);clamp();draw();
+    }else if(drag?.id===e.pointerId&&pointers.size===1){
+      if(!drag.armed&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
+      drag.armed=true;capture(e.pointerId);viewport.classList.add('dragging');
+      pan(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;
+    }
+  });
+  const end=e=>{
+    if(!pointers.has(e.pointerId))return;
+    const acted=!!pinch||pointers.size>1||drag?.armed;
+    pointers.delete(e.pointerId);drag=null;pinch=null;
+    // Do not convert the remaining finger of a pinch into a new pan or click.
+    if(acted)suppressClickUntil=performance.now()+350;
+    if(!pointers.size)viewport.classList.remove('dragging');
+  };
   viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
+  viewport.addEventListener('lostpointercapture',e=>{if(!viewport.hasPointerCapture(e.pointerId))end(e)});
+  viewport.addEventListener('click',e=>{if(e.detail!==0&&performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   resetView();
-  return {render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},select(r,{focus=true}={}){selected=r.forestId;if(focus){center={latitude:r.latitude,longitude:r.longitude};zoom=Math.max(zoom,12);clamp();}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
+  return {view(){const [west,south,east,north]=viewportBounds(center,zoom,viewport.clientWidth,viewport.clientHeight);return {center:{lat:center.latitude,lng:center.longitude},zoom,width:viewport.clientWidth,height:viewport.clientHeight,bounds:{west,south,east,north}}},setView(v){center={latitude:v.center.lat,longitude:v.center.lng};zoom=v.zoom;clamp();draw()},zoomBy:changeZoom,render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},releaseFocus(){const saved=focusReturn;focusReturn=null;if(saved&&zoom===saved.zoom&&center.latitude===saved.after.latitude&&center.longitude===saved.after.longitude){center=saved.before;draw()}},select(r,{focus=true,preserveZoom=false,markerRect}={}){selected=r.forestId;if(focus){focusReturn=null;center={latitude:r.latitude,longitude:r.longitude};zoom=preserveZoom?zoom:Math.max(zoom,12);clamp();}if(markerRect&&markerRect.width>=48&&markerRect.height>=48){const p=worldPoint(r.latitude,r.longitude,zoom),c=worldPoint(center.latitude,center.longitude,zoom),x=p.x-c.x+viewport.clientWidth/2,y=p.y-c.y+viewport.clientHeight/2;if(x<markerRect.left||x>markerRect.right||y<markerRect.top||y>markerRect.bottom){const before={...center};center=geoPoint(c.x+x-(markerRect.left+markerRect.right)/2,c.y+y-(markerRect.top+markerRect.bottom)/2,zoom);clamp();focusReturn={before,after:{...center},zoom};}}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
 }

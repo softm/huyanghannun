@@ -5,3 +5,7 @@ node_modules/
 .preview/
 
 .production/
+.pilot/
+.map-web/
+
+.production-screenshots/

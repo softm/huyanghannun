@@ -1,0 +1,215 @@
+#workspace[hidden],#toggle,.search-field[hidden],
+.forest-detail-body .dialog-heading {display:none}
+#forest-pilot {position:relative;flex:1;min-height:510px;border:1px solid #cadcd2;border-radius:16px;overflow:hidden}
+/* The common SDK adapter sizes its own inner surface. Keep only the forest host fill. */
+#forest-pilot #map {height:100%;min-height:0;width:100%}
+#forest-pilot .hn-row em {color:#a4481e;font-size:13px;font-style:normal}
+#forest-pilot .hn-row :is(em,small):empty {display:none}
+#forest-pilot .hn-content .forest-detail-body {margin:0}
+#forest-pilot .hn-content dl {display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:0 10px}
+#forest-pilot .hn-content dd {margin:0;overflow-wrap:anywhere}
+#forest-pilot .hn-content dt {font-weight:700}
+#pilot-filters summary {cursor:pointer;font-weight:650;padding:10px 4px}
+#pilot-filters .search-grid {grid-template-columns:1fr 1fr auto}
+.map-toolbar {display:flex;gap:8px;align-items:center;padding:0;min-height:0;border:0}
+.site-header {padding-block:8px}
+#map-provider {display:block;color:#466758;font-size:11px}
+#forest-pilot .hn-brand {display:none}
+#forest-pilot [data-hannun-map] {position:absolute;inset:0;--hn-text:#173f35}
+#forest-pilot .hn-row .type-chip {margin-right:7px;font-size:11px;vertical-align:2px;opacity:1;white-space:nowrap}
+#forest-pilot [data-view=cards] .hn-list .hn-row {padding:12px;gap:4px;margin-bottom:8px}
+#forest-pilot [data-view=compact] .hn-row .type-chip {display:none}
+#forest-pilot .hn-content :is(dt,dd) {padding:8px 0;border-bottom:1px solid var(--hn-line)}
+#forest-pilot .forest-actions {display:flex;flex-wrap:wrap;gap:6px}
+#forest-pilot .forest-actions button {flex:auto;margin:0;font-size:14px;padding:8px;min-height:44px}
+#forest-pilot .forest-actions button[aria-pressed=true] {background:var(--hn-tint);border-color:var(--hn-primary)}
+#forest-pilot .detail-address {margin:6px 0 10px}
+body {display:flex;flex-direction:column;height:100dvh}
+main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:4px 10px}
+.pilot-controls,.results-bar,.view-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pilot-controls {padding-bottom:4px}
+#pilot-filters[open] {width:100%}
+.results-bar {flex:1}
+.view-actions {margin-left:auto}
+.view-actions button {min-height:40px;font-size:14px;padding:7px 12px}
+#research {background:#176248;color:white}
+#pilot-filters > summary {color:#176248;font-size:14px}
+
+.results-bar {margin:4px 0}
+
+@media(max-width:1000px){
+ #forest-pilot {min-height:440px}
+ #forest-pilot .hn-header {padding:6px}
+
+ #forest-pilot .hn-search {order:0;flex:1;min-width:0}
+ #pilot-filters .search-grid {grid-template-columns:1fr 1fr}
+ #pilot-filters #clear {grid-column:1/-1}
+}
+
+@media(max-width:760px){
+ .pilot-controls {gap:0 6px}
+ .results-bar {display:contents}
+ .results-bar > div:first-child {margin-left:auto;text-align:right}
+ .view-actions {width:100%;gap:6px;margin:2px 0 4px}
+ .map-toolbar {flex:1;gap:6px;flex-wrap:nowrap}
+ #research {flex:1}
+ .view-actions button {min-height:42px;font-size:13px;padding:6px 9px;white-space:nowrap}
+ #forest-pilot .hn-list {padding:8px}
+}
+
+/* Keep the map workspace within the viewport when filters are closed.
+   An expanded filter form may scroll normally, including on short screens. */
+@media(max-height:740px){
+ main {flex:1;min-height:0}
+ #forest-pilot {min-height:180px}
+ main:has(#pilot-filters[open]) {flex:1 0 auto}
+ main:has(#pilot-filters[open]) #forest-pilot {min-height:360px}
+ #compare-dialog[open] {display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+ #compare-dialog #compare-table {flex:1;min-height:0;max-height:none}
+ #compare-dialog > :not(#compare-table) {flex-shrink:0}
+}
+@media(max-width:375px){
+ main {padding-inline:6px}
+ .site-header {padding-inline:8px}
+ .brand {gap:6px}
+ .brand img {width:34px;height:34px}
+ #pilot-filters > summary {font-size:13px}
+ .results-bar strong {font-size:13px}
+ #pilot-filters .search-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pilot-filters .search-grid label {min-width:0}
+ #forest-pilot .hn-content dl {grid-template-columns:5.5em minmax(0,1fr)}
+ #compare-dialog {padding:10px}
+ #compare-table th:first-child {min-width:68px}
+}
+@media(max-width:1000px) and (max-height:600px) and (orientation:landscape){
+ .site-header {padding:4px 10px}
+ .brand img {width:32px;height:32px}
+ .brand h1 {font-size:18px}
+ .header-actions {flex-direction:row;align-items:center}
+ main {padding:2px 8px 6px}
+ .pilot-controls {gap:0 8px}
+ .results-bar {display:flex;flex:1;margin:0;flex-wrap:nowrap}
+ .results-bar > div:first-child {margin:0;text-align:left}
+ .results-bar strong {font-size:13px}
+ .view-actions {width:auto;margin:0 0 0 auto;gap:5px}
+ .view-actions button {min-height:38px;font-size:12px;padding:5px 8px}
+ #pilot-filters > summary {font-size:12px;padding:8px 2px}
+ #forest-pilot .detail-reservation {margin:6px 0;padding:8px}
+ #forest-pilot .map-controls {top:6px;right:6px}
+}
+@media(max-width:375px) and (max-height:740px) and (orientation:portrait){
+ #forest-pilot .map-controls {top:6px;right:6px}
+}
+
+/* Use the local platform Korean font; no external font network request. */
+html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+#forest-pilot [data-hannun-map] {--hn-font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+
+/* Shared icon controls replace preview's duplicate controls. */
+/* Provider controls are omitted from pilot DOM by createPreviewMap. */
+@media(max-width:1000px){
+ #forest-pilot [data-mode=map]:not([data-sheet=focus]) .hn-search {display:flex}
+ #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .hn-search {display:flex}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float {bottom:calc(var(--hn-sheet-size) + 46px)}
+ #forest-pilot .hn-detail[open]:not(:modal) {position:fixed;inset:8px;max-height:calc(100dvh - 16px);z-index:10}
+ #forest-pilot .hn-detail.hn-full[open]:not(:modal) {inset:0;width:100%;height:100%;max-height:100%}
+ #forest-pilot .hn-header {flex-wrap:wrap}
+ #forest-pilot .hn-search {min-width:100px}
+}
+@media(max-width:1000px) and (max-height:600px) and (orientation:landscape){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float {bottom:52px}
+ #forest-pilot .hn-header {flex-wrap:nowrap}
+}
+/* The 0.4.2 overlay must not consume the map's usable rectangle. */
+#forest-pilot .hn-header {padding-block:6px}
+@media(max-width:1000px){
+ #forest-pilot .hn-bottomnav {padding:2px}
+ #forest-pilot .hn-bottomnav button{min-height:44px}
+ #forest-pilot .hn-header .hn-search{flex:1 1 100px}
+ #forest-pilot .hn-search button{padding-inline:6px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{bottom:auto;top:8px;left:auto;right:8px;transform:none}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-research{bottom:calc(var(--hn-sheet-size) + 6px)}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] {--hn-sheet-size:47%}
+ #forest-pilot .hn-header{padding:3px;gap:3px}
+ #forest-pilot .hn-hud{top:4px;left:4px;right:auto;flex-direction:column;flex-wrap:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-hud{flex-direction:row;top:4px;max-width:100%}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{top:53px}
+ #forest-pilot .hn-tools {padding-block:2px}
+ #forest-pilot .hn-grip {min-height:25px}
+ .site-header{padding-block:4px}
+ .view-actions button{min-height:36px;padding-block:4px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot .hn-bottomnav button{min-height:36px;padding:2px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{top:auto;bottom:52px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-research{bottom:8px}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float{left:auto;right:7px;top:53px;max-width:52px;padding:2px}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:not(:first-child){display:none}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-float button:first-child{font-size:0;min-width:40px;min-height:40px}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float{
+   top:2px;bottom:auto;left:calc(var(--hn-side-size) - 54px);right:auto;
+   max-width:48px;padding:1px;transform:none
+ }
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float button:not(:first-child){display:none}
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float button:first-child{font-size:0;min-width:40px;min-height:36px;padding:4px}
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-hud{left:auto;right:8px;top:4px}
+}
+
+@media(max-width:1000px){
+ body:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) .site-header,
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) .pilot-controls{display:none}
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])){padding:0;flex:1;min-height:0;max-width:none}
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) #forest-pilot{min-height:0;border:0;border-radius:0}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-brand{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-search{flex:1}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-share{top:105px}
+}
+
+/* Preserve the common immersive chrome and the map attribution strip. */
+@media(max-width:1000px){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-header{padding:0;flex-wrap:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-brand{flex:0 1 auto}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-hud{top:68px;left:8px}
+ #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .hn-hud{top:112px}
+}
+@media(max-width:1000px) and (orientation:portrait) and (min-height:700px){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-detail[open]:not(.hn-full):not(:modal){position:absolute;inset:auto 8px 8px;height:60%;max-height:60%}
+}
+
+/* Pilot consumes safe area once; native hosts that already inset the WebView
+   receive zero env values. Preserve the vh fallback for older WebViews. */
+html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:var(--hn-inset-top,env(safe-area-inset-top,0px)) var(--hn-inset-right,env(safe-area-inset-right,0px)) var(--hn-inset-bottom,env(safe-area-inset-bottom,0px)) var(--hn-inset-left,env(safe-area-inset-left,0px));--hn-safe-bottom:0px}
+@media(max-width:1000px){
+ #forest-pilot [data-keyboard=true] .hn-detail[open]:not(:modal){position:absolute;inset:4px;height:auto;max-height:calc(100% - 8px)}
+}
+
+/* Extremely short landscape: keep actual map/list content usable at 568×320.
+   Full-map mode still uses the common immersive chrome. */
+@media(max-width:1000px) and (orientation:landscape) and (max-height:360px){
+ .site-header{padding:1px 8px;gap:4px}
+ .brand{gap:4px}
+ .brand img{width:24px;height:24px}
+ .brand h1{font-size:14px}
+ #map-provider{font-size:10px}
+ .brand>div{display:flex;align-items:center;gap:6px}
+ .header-actions #compare-open{min-height:30px;padding:3px 6px}
+ .pilot-controls{padding-bottom:0}
+ #pilot-filters>summary{padding-block:3px}
+ .view-actions button{min-height:32px;padding:3px 6px}
+ #forest-pilot .hn-header{min-height:44px;padding:2px 5px;gap:3px}
+ #forest-pilot .hn-header button{min-height:36px;padding-block:3px}
+ #forest-pilot .hn-search input{height:36px}
+ #forest-pilot .hn-segment{padding:2px}
+ #forest-pilot .hn-tools{padding-block:1px}
+ #forest-pilot .hn-grip{min-height:23px}
+}

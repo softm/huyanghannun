@@ -20,13 +20,31 @@ jobs:
           node --test
           node scripts/build-shell.mjs --check
           node --check sw.js
+      - name: Check out the pinned map library for isolated pilot
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-map-web
+          ref: 6a765feffed59fc8ce03b59dd4c9361976a47f7d
+          path: .map-web
+          persist-credentials: false
+          sparse-checkout: |
+            src
+            release
+      - name: Build pilot and verify offline shell
+        run: |
+          node scripts/build-pilot.mjs
+          (cd .pilot && node ../scripts/build-shell.mjs --check)
+      - name: Verify production promotion without deployment
+        env:
+          HUYANG_NAVER_CLIENT_ID: huyang-mock-only
+        run: node scripts/build-production.mjs
       - name: Fetch and validate immutable Worker snapshot (no recollection)
         run: node scripts/verify-snapshot.mjs
       - name: Install browser test runner
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          fc-list :lang=ko family | head -n 5
+          fc-match -f '%{family}\n' 'sans-serif:lang=ko' | grep -i Noto
           npm install --no-save --package-lock=false playwright@1.62.1
           if command -v google-chrome >/dev/null; then
             echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -37,6 +55,20 @@ jobs:
         run: |
           node scripts/browser-check.mjs
           node scripts/naver-check.mjs --mock
+      - name: Verify common UI with snapshot and mock Naver
+        run: |
+          result=0
+          node scripts/pilot-check.mjs || result=1
+          node scripts/naver-check.mjs --mock --pilot || result=1
+          node scripts/responsive-check.mjs || result=1
+          exit "$result"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: huyanghannun-map-pilot
+          path: .pilot/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
       - name: Live Naver map authentication and browser checks (feature push only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/feature/initial-foundation'
         env:
@@ -48,6 +80,17 @@ jobs:
           fi
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs
+      - name: Live Naver pilot authentication, tiles and responsive interactions
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-040-pilot'
+        env:
+          HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
+        run: |
+          if [ -z "$HUYANG_NAVER_CLIENT_ID" ]; then
+            echo "::error::Configure repository variable HUYANG_NAVER_CLIENT_ID"
+            exit 1
+          fi
+          echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
+          node scripts/naver-check.mjs --pilot
       - name: Build isolated static preview (no deployment)
         run: node scripts/build-preview.mjs
       - uses: actions/upload-artifact@v4
