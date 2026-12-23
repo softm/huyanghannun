@@ -1,5 +1,5 @@
 import {mountMapUI} from './shared/ui.mjs'
-import {typeLabel} from './forest-state.mjs'
+import {classify,typeLabel} from './forest-state.mjs'
 import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
@@ -11,31 +11,48 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const workspace=$('workspace')
   workspace.before(host)
   const toolbar=document.querySelector('.map-toolbar')
-  host.before(toolbar)
+  const results=document.querySelector('.results-bar')
+  document.querySelector('.brand p').replaceWith($('map-provider'))
+  document.querySelector('.view-actions').prepend(toolbar)
+  const controls=document.createElement('div')
+  controls.className='pilot-controls'
+  results.before(controls)
   const filters=document.createElement('details')
   filters.id='pilot-filters'
   const summary=document.createElement('summary')
   summary.textContent='지역·숙박·시설·거리 필터'
   const panel=document.querySelector('.search-panel')
-  panel.before(filters)
+  controls.append(filters,results)
   filters.append(summary,panel)
   const body=document.createElement('div')
   body.className='forest-detail-body'
   body.append(...detail.children)
   detail.append(body)
+  $('detail-address').before($('detail-type'))
+  const actions=document.createElement('div')
+  actions.className='forest-actions'
+  actions.append($('compare-toggle'),$('favorite-toggle'))
+  $('detail-fields').before(actions,$('compare-status'),$('favorite-status'))
   let catalog=[], storage
   try { storage=sessionStorage } catch {}
   const badge=r=>[favorites.has(r.forestId)?'★ 즐겨찾기':'',comparison.has(r.forestId)?'비교함':''].filter(Boolean).join(' · ')
   function card({forest:r},doc){
     const fragment=doc.createDocumentFragment()
     const fields=[
-      ['strong',r.name],['span',[typeLabel(r),r.address].filter(Boolean).join(' · ')],
+      ['strong',r.name],['span',r.address || '주소 정보 없음'],
       ['small',[distanceLabel(r),...facilityLabels(r)].filter(Boolean).join(' · ')],
       ['em',badge(r)]
     ]
     for(const [tag,value] of fields){
       const node=doc.createElement(tag)
       node.textContent=value
+      if(tag==='strong'){
+        const chip=doc.createElement('span')
+        chip.className='type-chip'
+        chip.dataset.type=classify(r)
+        chip.textContent=typeLabel(r)
+        node.prepend(chip)
+      }
       fragment.append(node)
     }
     return fragment

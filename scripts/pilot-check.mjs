@@ -45,6 +45,16 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),mobile)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    assert.equal(await $('.hn-brand').isVisible(),false)
+    assert.equal(await $('.hn-row .type-chip').first().textContent(),'국립')
+    const bounds=await $('#map').boundingBox()
+    assert.ok(bounds.y<=(mobile?235:205),JSON.stringify(bounds))
+    assert.ok(bounds.height>=(mobile?300:640),JSON.stringify(bounds))
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
+    if(mobile){
+      const panel=await $('.hn-panel').boundingBox()
+      assert.ok(Math.abs(bounds.y+bounds.height-panel.y)<2)
+    }
     if(mobile){
       const b=await $('.hn-grip').boundingBox()
       await page.mouse.move(b.x+60,b.y+16)
@@ -80,6 +90,14 @@ async function check(mobile){
     await $('.hn-detail[open]').waitFor()
     assert.equal(await $('#detail-name').textContent(),'유명산 자연휴양림')
     assert.equal(await $('#detail-reservation a').getAttribute('href'),'https://www.foresttrip.go.kr/rep/or/fcfsRsrvtMain.do?hmpgId=0101&menuId=001001')
+    assert.ok(await $('#detail-type').isVisible())
+    assert.ok(await page.evaluate(()=>{
+      const box=document.querySelector('.hn-content').getBoundingClientRect()
+      return ['#detail-reservation a','#compare-toggle','#favorite-toggle'].every(selector=>{
+        const rect=document.querySelector(selector).getBoundingClientRect()
+        return rect.top>=box.top && rect.bottom<=box.bottom
+      })
+    }))
     await $('#compare-toggle').click()
     await $('#favorite-toggle').click()
     await shot('detail')
