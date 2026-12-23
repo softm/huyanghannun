@@ -42,10 +42,10 @@ async function check(mobile){
     await page.goto(url)
     await count(217)
     assert.equal(await $('body').getAttribute('data-data-version'),config.dataset.version)
-    assert.equal(await $('.hn-grip').isVisible(),mobile)
+    assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
-    if(mobile){await $('.hn-float button').first().click();assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
+    if(mobile){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click();assert.equal(await $('.hn-grip').isVisible(),true)}
     assert.equal(await $('.hn-brand').isVisible(),false)
     assert.equal(await $('.hn-row .type-chip').first().textContent(),'국립')
     const bounds=await $('#map').boundingBox()
@@ -137,6 +137,7 @@ async function check(mobile){
     await page.reload();await count(217)
     assert.match(await $('#data-status').textContent(),/오프라인/)
     assert.equal(await $('#compare-count').textContent(),'2')
+    if(mobile)await $('.hn-float button').first().click()
     await $('#pilot-filters > summary').click()
     await $('#favorites-only').check();await count(1)
     assert.equal(await $('.hn-row').getAttribute('data-id'),'national:101')

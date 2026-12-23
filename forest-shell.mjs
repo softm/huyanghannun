@@ -8,7 +8,7 @@ import {config} from './forest-config.mjs';
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
-let pilot;
+let pilot, searchWorkspace;
 let locationPoint=null,locationRequest=0;
 let storage;try{storage=globalThis.localStorage}catch{}
 const favorites=loadFavorites(storage),comparison=loadComparison(storage);
@@ -64,6 +64,21 @@ function syncSelection(scroll=false){
     const active=e.dataset.id===selectedId;e.setAttribute('aria-pressed',String(active));
     if(active&&scroll){const a=e.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)list.scrollTop+=a.top-b.top-list.clientHeight/3;}
   }
+}
+function publicFilters(){return {region:region.value,type:type.value,stay:stay.value,facility:facility.value}}
+function workspaceChange(next){
+ const controls=[query,region,type,stay,facility,sort,radius]
+ if(next==='saved'){
+  searchWorkspace={values:controls.map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked}
+  for(const el of controls)el.value=el===radius?'0':''
+  for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false
+  activeBounds=null;favoritesOnly.checked=true
+ }else if(searchWorkspace){
+  controls.forEach((el,i)=>el.value=searchWorkspace.values[i])
+  for(const el of $('facility-chips').querySelectorAll('input'))el.checked=searchWorkspace.extra.includes(el.value)
+  activeBounds=searchWorkspace.bounds;favoritesOnly.checked=searchWorkspace.favoritesOnly;searchWorkspace=null
+ }
+ selectedId=null;render()
 }
 function render(){
   if(!ready)return;
@@ -147,7 +162,8 @@ for(const el of [sort,stay,facility,favoritesOnly])el.addEventListener('change',
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{activeBounds=null;render();};
-query.addEventListener('input',render);region.addEventListener('change',render);type.addEventListener('change',render);
+const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}render()};
+query.addEventListener('input',explicitSearch);region.addEventListener('change',explicitSearch);type.addEventListener('change',explicitSearch);
 $('clear').onclick=()=>{query.value='';region.value='';type.value='';stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
 $('fit-nationwide').onclick=()=>{activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
@@ -193,11 +209,13 @@ async function main(){
     pilot=mountForestPilot({
       map,detail,query,favorites,comparison,distanceLabel,showDetail,
       resize:()=>adapter?.resize(),
+      getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
+      workspaceChange,shareFilters:publicFilters,
       zoomBy:delta=>adapter?.zoomBy?.(delta),
       mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
-      focus:(r,focus)=>{
+      focus:(r,focus,preserveZoom)=>{
         selectedId=r?.forestId??null;
-        if(r)adapter?.select(r,{focus});
+        if(r)adapter?.select(r,{focus,preserveZoom});
         adapter?.render(filtered,selectedId);
       }
     });
@@ -214,7 +232,21 @@ async function main(){
     dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
     $('data-error').hidden=false;$('data-error').textContent=e.message;
   }
-  await mapTask;if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
+  await mapTask;
+  if(pilot){
+    const {readMapShareUrl}=await import('./shared/session.mjs')
+    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','type','stay','facility']})
+    if(shared&&ready){
+      for(const el of [region,type,stay,facility])if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id]
+      if(shared.id){const item=rows.find(r=>r.forestId===shared.id);if(item){query.value=item.name}}
+      render()
+      if(shared.mapType)adapter?.setMapType?.(shared.mapType)
+      if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom})
+      await new Promise(resolve=>requestAnimationFrame(resolve))
+      pilot.restoreShared(shared)
+    }
+  }
+  if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
 }
 main();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e));

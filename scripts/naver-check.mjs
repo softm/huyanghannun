@@ -105,7 +105,7 @@ async function run({mobile=false,deny=false}={}){
   page.on('requestfinished',finishTile);page.on('requestfailed',finishTile);
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
-  if(pilot&&mock)await page.locator('#pilot-filters > summary').click();
+  if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters > summary').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
@@ -184,6 +184,7 @@ async function run({mobile=false,deny=false}={}){
     await sync();
   }
   if(!mock){
+    if(pilot&&mobile){await liveView('full-map');await page.locator('.hn-float button').first().click();}
     await liveView('initial');
     await page.waitForFunction(()=>!document.querySelector('#research').disabled);
     if(pilot){
@@ -225,7 +226,7 @@ async function run({mobile=false,deny=false}={}){
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
   await page.locator(listRow+'[data-id="national:101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
-  if(!mock&&pilot)await shot('detail');
+  if(!mock&&pilot)await liveView('detail');
   await page.locator(closeDetail).click();
   await page.locator('[data-naver-marker="national%3A101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
@@ -239,7 +240,7 @@ async function run({mobile=false,deny=false}={}){
     assert.equal(await page.locator(locationMarker).count(),1);
     await page.locator('[data-naver-marker="national%3A101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
-    await shot('resized-detail');
+    await liveView('resized-detail');
     await page.locator(closeDetail).click();
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));

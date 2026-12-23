@@ -164,3 +164,15 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
  #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-float button:first-child{font-size:0;min-width:40px;min-height:36px;padding:4px}
  #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-hud{left:auto;right:8px;top:4px}
 }
+
+@media(max-width:1000px){
+ body:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) .site-header,
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) .pilot-controls{display:none}
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])){padding:0;flex:1;min-height:0;max-width:none}
+ main:has(#forest-pilot [data-mode=map][data-sheet=focus]):not(:has(#pilot-filters[open])) #forest-pilot{min-height:0;border:0;border-radius:0}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-brand{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-search{flex:1}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-share{top:105px}
+}

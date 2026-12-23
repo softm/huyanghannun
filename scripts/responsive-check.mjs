@@ -43,6 +43,7 @@ async function check(width,height){
   })
   try{
     await page.goto(url);await count(217)
+    if(width<=1000){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
     await shot('map')
     async function checkMap(){
       const g=await geometry()
