@@ -101,7 +101,7 @@ async function run({mobile=false,deny=false}={}){
   page.on('response',r=>{if(naverHost(r.url())&&(r.request().resourceType()==='script'||!r.ok()))record('response',{host:new URL(r.url()).hostname,status:r.status(),type:r.request().resourceType()});});
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
-  if(pilot)await page.locator('#pilot-filters summary').click();
+  if(pilot)await page.locator('#pilot-filters > summary').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');

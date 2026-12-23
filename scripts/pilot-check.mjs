@@ -54,7 +54,7 @@ async function check(mobile){
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')
       await $('.hn-grip').press('ArrowDown')
     }
-    await $('#pilot-filters summary').click()
+    await $('#pilot-filters > summary').click()
     await $('#type').selectOption('national');await count(49)
     await $('#type').selectOption('public');await count(139)
     await $('#type').selectOption('private');await count(18)
@@ -70,7 +70,7 @@ async function check(mobile){
     await $('#locate').click();await count(18)
     assert.equal(await $('.hn-row').first().getAttribute('data-id'),'national:101')
     await $('#clear-location').click();await count(217)
-    await $('#pilot-filters summary').click()
+    await $('#pilot-filters > summary').click()
     for(const view of ['rows','compact','cards']){
       await $('.hn-views [data-view='+view+']').click()
       assert.equal(await $('[data-hannun-map]').getAttribute('data-view'),view)
@@ -117,7 +117,7 @@ async function check(mobile){
     await page.reload();await count(217)
     assert.match(await $('#data-status').textContent(),/오프라인/)
     assert.equal(await $('#compare-count').textContent(),'2')
-    await $('#pilot-filters summary').click()
+    await $('#pilot-filters > summary').click()
     await $('#favorites-only').check();await count(1)
     assert.equal(await $('.hn-row').getAttribute('data-id'),'national:101')
     assert.deepEqual(errors,[])
@@ -128,4 +128,4 @@ async function check(mobile){
     throw e
   }finally{await context.close()}
 }
-try{await check(false);await check(true)}finally{await browser.close();server.close()}
+try{for(const mobile of [false,true]){try{await check(mobile)}catch(error){console.error(error);process.exitCode=1}}}finally{await browser.close();server.close()}
