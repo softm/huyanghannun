@@ -137,7 +137,7 @@ async function check(mobile){
       await $('.hn-list').hover();await page.mouse.wheel(0,500)
       await page.waitForFunction(()=>document.querySelector('[data-hannun-map]').dataset.reading==='reading')
       await shot('reading')
-      await page.mouse.wheel(0,-1000)
+      await $('.hn-list').hover();await page.mouse.wheel(0,-1000)
       await page.waitForFunction(()=>document.querySelector('[data-hannun-map]').dataset.reading==='expanded'&&document.querySelector('.hn-list').scrollTop<=1)
       const cdp=await context.newCDPSession(page),box=await $('.hn-list').boundingBox(),x=box.x+box.width/2,y=box.y+25
       const requested=page.waitForRequest(config.dataset.manifestUrl)
@@ -154,8 +154,12 @@ async function check(mobile){
     await $('.hn-row').first().click()
     await $('.hn-next').click()
     await $('.hn-close').click()
-    for(let i=0;i<4;i++)await $('button[aria-label="지도 확대"]').click()
-    await $('[data-marker=cluster][data-count="2"]').click()
+    // Cluster zoom is anchored at the cluster rather than a previously
+    // offset detail center. It must still open both colocated records.
+    for(let i=0;i<4;i++){
+      if(await $('#group-detail').isVisible())break
+      await $('[data-marker=cluster][data-count="2"]').click()
+    }
     assert.equal(await $('#group-list .forest-row').count(),2)
     await $('#group-list .forest-row').last().click()
     await $('.hn-close').click()
