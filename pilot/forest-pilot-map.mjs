@@ -51,13 +51,14 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
   return {
     ready:common.ready,view:common.view,setView:common.setView,zoomBy:common.zoomBy,getMapType:common.getMapType,setMapType:common.setMapType,
     render(next,id){rows=next;selected=id;draw()},
-    select(r,{focus=true,preserveZoom=false}={}){
+    select(r,{focus=true,preserveZoom=false,markerRect}={}){
       selected=r.forestId
       if(focus){
         const v=common.view(),p=point(r)
         const visible=p.lat>=v.bounds.south&&p.lat<=v.bounds.north&&p.lng>=v.bounds.west&&p.lng<=v.bounds.east
         if(!preserveZoom||!visible)common.setView({center:p,zoom:preserveZoom?v.zoom:Math.max(12,v.zoom)})
       }
+      if(markerRect)common.focusPoint(point(r),markerRect)
       draw()
     },
     setLocation(p){

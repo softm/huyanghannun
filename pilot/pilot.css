@@ -176,3 +176,16 @@ html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto S
 @media(max-width:420px) and (orientation:portrait){
  #forest-pilot [data-mode=map][data-sheet=split] .hn-share{top:105px}
 }
+
+/* Preserve the common immersive chrome and the map attribution strip. */
+@media(max-width:1000px){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-header{padding:0;flex-wrap:nowrap}
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-brand{flex:0 1 auto}
+}
+@media(max-width:420px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-hud{top:68px;left:8px}
+ #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .hn-hud{top:112px}
+}
+@media(max-width:1000px) and (orientation:portrait) and (min-height:700px){
+ #forest-pilot [data-mode=map][data-sheet=focus] .hn-detail[open]:not(.hn-full):not(:modal){position:absolute;inset:auto 8px 8px;height:60%;max-height:60%}
+}

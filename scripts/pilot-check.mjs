@@ -132,6 +132,24 @@ async function check(mobile){
     assert.match(await $('#compare-table').textContent(),/용대/)
     await shot('compare')
     await $('#compare-close').click()
+    if(mobile){
+      await $('.hn-segment [data-mode=list]').click()
+      await $('.hn-list').hover();await page.mouse.wheel(0,500)
+      await page.waitForFunction(()=>document.querySelector('[data-hannun-map]').dataset.reading==='reading')
+      await shot('reading')
+      await page.mouse.wheel(0,-1000)
+      await page.waitForFunction(()=>document.querySelector('[data-hannun-map]').dataset.reading==='expanded'&&document.querySelector('.hn-list').scrollTop<=1)
+      const cdp=await context.newCDPSession(page),box=await $('.hn-list').boundingBox(),x=box.x+box.width/2,y=box.y+25
+      const requested=page.waitForRequest(config.dataset.manifestUrl)
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]})
+      for(let i=1;i<=5;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:y+i*22}]})
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      await requested
+      await page.waitForFunction(()=>document.querySelector('[data-hannun-map]').dataset.pull==='idle')
+      await count(217)
+      assert.equal(await $('#query').inputValue(),'')
+      await $('.hn-segment [data-mode=map]').click()
+    }
     await $('#query').fill('남해편백');await count(2)
     await $('.hn-row').first().click()
     await $('.hn-next').click()

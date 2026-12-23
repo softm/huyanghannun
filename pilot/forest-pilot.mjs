@@ -4,7 +4,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters}){
+export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -60,9 +60,10 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   query.closest('label').hidden=true
   query.setAttribute('aria-label','휴양림명·주소·지역')
   const ui=mountMapUI(host,{
-    interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus'},
+    interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     searchInput:query,history:true,returnKey:'huyanghannun',
     shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','type','stay','facility'],
+    onRefresh:refreshData,
     onSearch:()=>query.dispatchEvent(new Event('input')),
     onWorkspace(next,app,previous){
       if(next==='saved')searchSnapshot=previous
@@ -106,11 +107,12 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
       showDetail(forest)
       return body
     },
-    render(state){
+    reposition(row,rect){if(row?.forest&&rect)focus(row.forest,false,true,rect)},
+    render(state,{markerRect}){
       if(state.reason==='layout')return
       if(state.selectedId){
         const row=catalog.find(r=>r.forestId===state.selectedId)
-        if(row)focus(row,state.reason!=='marker',state.reason.startsWith('scroll'))
+        if(row)focus(row,state.reason!=='marker',state.reason.startsWith('scroll'),markerRect)
       }else if(state.reason==='list')focus(null)
     }
   })

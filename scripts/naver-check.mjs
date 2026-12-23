@@ -184,7 +184,9 @@ async function run({mobile=false,deny=false}={}){
     await sync();
   }
   if(!mock){
-    if(pilot&&mobile){await liveView('full-map');await page.locator('.hn-float button').first().click();}
+    if(pilot&&mobile){await liveView('full-map');
+      assert.ok(await page.evaluate(()=>{const m=document.querySelector('#map').getBoundingClientRect(),h=document.querySelector('.hn-header').getBoundingClientRect(),f=document.querySelector('.hn-float').getBoundingClientRect();return h.top>=m.top&&h.bottom<m.bottom&&m.bottom-f.bottom>=28}));
+      await page.locator('.hn-toggle').click();await liveView('full-map-menu');await page.locator('.hn-toggle').click();await page.locator('.hn-float button').first().click();}
     await liveView('initial');
     await page.waitForFunction(()=>!document.querySelector('#research').disabled);
     if(pilot){
@@ -226,7 +228,14 @@ async function run({mobile=false,deny=false}={}){
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
   await page.locator(listRow+'[data-id="national:101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
-  if(!mock&&pilot)await liveView('detail');
+  if(!mock&&pilot){
+    await liveView('detail');
+    if(!mobile)await page.waitForFunction(()=>{
+      const marker=document.querySelector('[data-naver-marker="national%3A101"]');if(!marker)return false;
+      const r=marker.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+      return marker.contains(document.elementFromPoint(x,y));
+    },null,{timeout:7000});
+  }
   await page.locator(closeDetail).click();
   await page.locator('[data-naver-marker="national%3A101"]').click();
   assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
@@ -242,6 +251,19 @@ async function run({mobile=false,deny=false}={}){
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
     await liveView('resized-detail');
     await page.locator(closeDetail).click();
+    if(mobile){
+      await page.setViewportSize({width:390,height:844});
+      await page.locator('.hn-float button').first().click();
+      await liveView('focus-selected');
+      await page.locator('[data-naver-marker="national%3A101"]').click();
+      await liveView('focus-detail');
+      await page.waitForFunction(()=>{
+        const marker=document.querySelector('[data-naver-marker="national%3A101"]');if(!marker)return false;
+        const r=marker.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+        return marker.contains(document.elementFromPoint(x,y));
+      },null,{timeout:7000});
+      await page.locator(closeDetail).click();
+    }
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(mock&&!mobile){

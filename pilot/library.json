@@ -1,6 +1,6 @@
 {
   "version": "0.4.2",
-  "commit": "e1249095133ff6b9815434a09f419a4b06b1bb7f",
+  "commit": "686ac2aa5f80e630f1fb5411aab4bc100577e3af",
   "files": {
     "package.json": "90d7bf17defea283a4dcb821e6201765771463cc",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",
@@ -9,10 +9,10 @@
     "src/geocoder.mjs": "2070338ec9da50e0aea414c2dca192bb2685f5cd",
     "src/icons.mjs": "d3fd0b04b85cb712fa60ca296d8f9e425356f238",
     "src/index.mjs": "34781a24821bf70f4a16b57ed3d10df83b2bd040",
-    "src/interaction.mjs": "e67a1c3f86c1966f4294a4b50c98b7812d5708ab",
+    "src/interaction.mjs": "0ae0d9609cea7508a703839dc6e58daa4202e02c",
     "src/location.mjs": "31bd599dac483e3a036eff051e4cf3b4cff07be6",
     "src/markers.mjs": "1a1bd575724d14bdd77f84f1401ab4ca774c3942",
-    "src/naver.mjs": "563fd0066576452a336f253fefd2610596a7f352",
+    "src/naver.mjs": "537f0e30a9a9b120720bccfd86413d063ccbdcc0",
     "src/navigation.mjs": "afa4c5bf7c66693192b8a910996eaba1034f1af5",
     "src/placement.mjs": "83f680842f4ab89fd26a3616fbc316363b9345db",
     "src/popup.mjs": "312030b99d6850a1a9429a0d87dc93dabdbae6e7",
@@ -21,7 +21,7 @@
     "src/sdk.mjs": "bda8fce1ae5d4b4e5717f5669b4cad63c57ffd3a",
     "src/session.mjs": "ecbee7f3869893704211a19e56e55c80a406c08b",
     "src/sheet.mjs": "0da8302dfba18fa491b0b0beac9a16b954b62fc8",
-    "src/ui.css": "67393c40c00bc07c8cfebc72de018d9cf76b4cd9",
-    "src/ui.mjs": "a3f551c1be7bbb2052feb2706337f9765bf4b0a5"
+    "src/ui.css": "79bf7ff6c06d259c7c9c8c1c82faf12fda1c68c7",
+    "src/ui.mjs": "5130dcd00a98968480ff426ea43a9fc31fe22aa2"
   }
 }

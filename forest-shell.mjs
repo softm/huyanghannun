@@ -210,12 +210,12 @@ async function main(){
       map,detail,query,favorites,comparison,distanceLabel,showDetail,
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
-      workspaceChange,shareFilters:publicFilters,
+      workspaceChange,shareFilters:publicFilters,refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
       zoomBy:delta=>adapter?.zoomBy?.(delta),
       mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
-      focus:(r,focus,preserveZoom)=>{
+      focus:(r,focus,preserveZoom,markerRect)=>{
         selectedId=r?.forestId??null;
-        if(r)adapter?.select(r,{focus,preserveZoom});
+        if(r)adapter?.select(r,{focus,preserveZoom,markerRect});
         adapter?.render(filtered,selectedId);
       }
     });
