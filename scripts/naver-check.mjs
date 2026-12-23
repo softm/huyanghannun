@@ -86,7 +86,7 @@ async function probe(candidate){
  }catch(e){console.log(JSON.stringify({mode:'minimal-live-sdk',host:new URL(candidate).hostname,error:String(e.message).replaceAll(key,'[CLIENT_ID]').replace(/https?:\/\/[^\s"'<>]+/g,'[URL]').slice(0,200)}));return false;}
  finally{await context.close();}
 }
-async function run({mobile=false,deny=false}={}){
+async function run({mobile=false,deny=false,pinchOnly=false}={}){
  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1360,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
  try{
   await context.route(config.dataset.manifestUrl,r=>r.fulfill({body:manifestBytes,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}}));
@@ -188,6 +188,7 @@ async function run({mobile=false,deny=false}={}){
       assert.ok(await page.evaluate(()=>{const m=document.querySelector('#map').getBoundingClientRect(),h=document.querySelector('.hn-header').getBoundingClientRect(),f=document.querySelector('.hn-float').getBoundingClientRect();return h.top>=m.top&&h.bottom<m.bottom&&m.bottom-f.bottom>=28}));
       await page.locator('.hn-toggle').click();await liveView('full-map-menu');
       assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);
+      if(pinchOnly){
       const cdp=await context.newCDPSession(page),b=await page.locator('#map').boundingBox();
       const x=b.x+b.width/2,y=b.y+b.height*.44,imagesBefore=providerImages;
       const signature=()=>page.evaluate(()=>[...document.querySelectorAll('[data-naver-marker]')].map(e=>{const r=e.getBoundingClientRect();return [e.dataset.count,Math.round(r.x),Math.round(r.y)]}).join('|'));
@@ -201,6 +202,8 @@ async function run({mobile=false,deny=false}={}){
       assert.equal(await page.locator('.hn-detail').isVisible(),false);
       assert.equal(await page.locator('[data-hannun-map]').getAttribute('data-sheet'),'focus');
       await page.locator('[data-action=fit]').click();await liveView('webview-pinch-reset');
+      return; // isolate SDK tile cache from the mandatory cluster zoom test
+      }
       await page.locator('.hn-float button').first().click();}
     await liveView('initial');
     await page.waitForFunction(()=>!document.querySelector('#research').disabled);
@@ -302,7 +305,7 @@ try{
   for(const candidate of candidates){if(await probe(candidate)){origin=candidate;verified=true;break;}}
   assert.ok(verified,'Independent Naver SDK probe failed on both loopback hosts; check the dedicated Maps application Client ID and allowed origins');
  }
- await run();await run({mobile:true});if(mock)await run({deny:true});
+ await run();await run({mobile:true});if(!mock&&pilot)await run({mobile:true,pinchOnly:true});if(mock)await run({deny:true});
  console.log(mock?'Naver mock success + early/late authentication-failure fallback verified; real authentication NOT tested.':'Naver live browser smoke passed; inspect actual screenshots for tile rendering.');
 }catch(e){console.error(String(e.message).replaceAll(key,'[CLIENT_ID]'));process.exitCode=1;}
 finally{await browser?.close();await new Promise(r=>server.close(r));}
