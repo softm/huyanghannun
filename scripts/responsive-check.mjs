@@ -24,7 +24,6 @@ const url='http://127.0.0.1:'+server.address().port
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
 await mkdir('.screenshots',{recursive:true})
 
-const captureOnly=process.argv.includes('--capture-only')
 const sizes=[[320,568],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550]]
 async function check(width,height){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<=1000,hasTouch:width<=1000,
@@ -45,13 +44,40 @@ async function check(width,height){
   try{
     await page.goto(url);await count(217)
     await shot('map')
-    console.log('Responsive map',width,height,JSON.stringify(await geometry()))
+    async function checkMap(){
+      const g=await geometry()
+      console.log('Responsive map',...g.viewport,JSON.stringify(g))
+      const [w,h]=g.viewport
+      assert.ok(g.document[0]<=w+1 && g.document[1]<=h+1,JSON.stringify(g))
+      assert.ok(g.map.h>=140 && g.map.bottom<=h,JSON.stringify(g))
+      assert.ok(g.list.h>=65 && g.list.bottom<=h,JSON.stringify(g))
+      assert.ok(g.search.w>=100 && g.mode.x+g.mode.w<=w,JSON.stringify(g))
+      if(w<=1000 && w>h && h<=600)assert.ok(Math.abs(g.panel.x+g.panel.w-g.map.x)<2,JSON.stringify(g))
+    }
+    await checkMap()
+    if(width<=1000 && width>height){
+      await page.setViewportSize({width:height,height:width})
+      await checkMap()
+      await page.setViewportSize({width,height})
+      await checkMap()
+    }
     await $('.hn-mode').click()
     await shot('list')
+    assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
+    assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))
+    for(const view of ['rows','compact','cards']){
+      await $('.hn-views [data-view='+view+']').click()
+      assert.equal(await $('[data-hannun-map]').getAttribute('data-view'),view)
+    }
     await $('#query').fill('유명산');await count(1)
     await $('.hn-row').click()
     await $('.hn-detail[open]').waitFor()
     await shot('detail')
+    assert.ok(await page.evaluate(()=>{
+      const r=document.querySelector('.hn-close').getBoundingClientRect()
+      const c=document.querySelector('.hn-content')
+      return r.top>=0 && r.bottom<=innerHeight && c.clientHeight>=100
+    }))
     assert.equal(await $('#detail-name').textContent(),'유명산 자연휴양림')
     await $('#compare-toggle').click()
     await $('#favorite-toggle').click()
@@ -59,18 +85,34 @@ async function check(width,height){
     await $('#query').fill('용대');await count(1)
     await $('.hn-row').click();await $('#compare-toggle').click();await $('.hn-close').click()
     await $('#compare-open').click();await shot('compare')
+    assert.equal(await $('#compare-table thead th').count(),3)
+    assert.ok(await page.evaluate(()=>{
+      const table=document.querySelector('#compare-table').getBoundingClientRect()
+      const close=document.querySelector('#compare-close').getBoundingClientRect()
+      const clear=document.querySelector('#compare-clear').getBoundingClientRect()
+      return table.height>=90 && close.top>=0 && clear.bottom<=innerHeight
+    }))
     await $('#compare-close').click()
     await $('#query').fill('');await count(217)
     await $('#pilot-filters > summary').click();await shot('filters')
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
     await $('#type').selectOption('national');await count(49)
     await $('#clear').click();await count(217)
     await $('#pilot-filters > summary').click()
     await $('.hn-mode').click()
+    await page.evaluate(()=>scrollTo(0,0))
+    await checkMap()
+    if(width<=1000){
+      await $('.hn-grip').press('ArrowUp')
+      assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')
+      await $('.hn-grip').press('ArrowDown')
+      assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'split')
+    }
     assert.deepEqual(errors,[])
+    console.log('Responsive passed',width,height)
   }catch(e){
     await shot('failure')
-    if(!captureOnly)throw e
-    console.log('Baseline issue',width,height,e.message)
+    throw e
   }finally{await context.close()}
 }
 try{for(const [w,h] of sizes){try{await check(w,h)}catch(e){console.error(e);process.exitCode=1}}}finally{await browser.close();server.close()}

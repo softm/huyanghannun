@@ -60,3 +60,73 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  #forest-pilot .hn-grip span {background:#9bb4a9}
  #forest-pilot .hn-bar strong {white-space:normal;font-size:15px;overflow-wrap:anywhere}
 }
+
+/* Keep the map workspace within the viewport when filters are closed.
+   An expanded filter form may scroll normally, including on short screens. */
+@media(max-height:740px){
+ main {flex:1;min-height:0}
+ #forest-pilot {min-height:180px}
+ main:has(#pilot-filters[open]) {flex:1 0 auto}
+ main:has(#pilot-filters[open]) #forest-pilot {min-height:360px}
+ #forest-pilot .hn-stage {min-height:0}
+ #forest-pilot .hn-list {min-height:0}
+ #compare-dialog[open] {display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}
+ #compare-dialog #compare-table {flex:1;min-height:0;max-height:none}
+ #compare-dialog > :not(#compare-table) {flex-shrink:0}
+ #forest-pilot .hn-content {min-height:0}
+ #forest-pilot :is(.hn-bar,.hn-foot) {flex-shrink:0;padding:7px 10px}
+}
+@media(max-width:375px){
+ main {padding-inline:6px}
+ .site-header {padding-inline:8px}
+ .brand {gap:6px}
+ .brand img {width:34px;height:34px}
+ #pilot-filters > summary {font-size:13px}
+ .results-bar strong {font-size:13px}
+ #forest-pilot .hn-header {gap:4px;padding:5px}
+ #forest-pilot .hn-search input {padding-inline:7px}
+ #forest-pilot .hn-header button {padding-inline:8px}
+ #forest-pilot .hn-tools {padding-inline:7px;gap:3px}
+ #forest-pilot .hn-views button {padding-inline:5px}
+ #pilot-filters .search-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ #pilot-filters .search-grid label {min-width:0}
+ #forest-pilot .hn-content {padding:12px}
+ #forest-pilot .hn-content dl {grid-template-columns:5.5em minmax(0,1fr)}
+ #compare-dialog {padding:10px}
+ #compare-table th:first-child {min-width:68px}
+}
+@media(max-width:1000px) and (max-height:600px) and (orientation:landscape){
+ .site-header {padding:4px 10px}
+ .brand img {width:32px;height:32px}
+ .brand h1 {font-size:18px}
+ .header-actions {flex-direction:row;align-items:center}
+ main {padding:2px 8px 6px}
+ .pilot-controls {gap:0 8px}
+ .results-bar {display:flex;flex:1;margin:0;flex-wrap:nowrap}
+ .results-bar > div:first-child {margin:0;text-align:left}
+ .results-bar strong {font-size:13px}
+ .view-actions {width:auto;margin:0 0 0 auto;gap:5px}
+ .view-actions button {min-height:38px;font-size:12px;padding:5px 8px}
+ #pilot-filters > summary {font-size:12px;padding:8px 2px}
+ #forest-pilot .hn-header {padding:4px 6px}
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-panel {
+   inset:0 auto 0 0;height:100%;width:42%;border-radius:0;box-shadow:2px 0 14px #173f3520
+ }
+ #forest-pilot [data-mode=map]:is([data-sheet=split],[data-sheet=list]) .hn-canvas {inset:0 0 0 42%}
+ #forest-pilot [data-mode=map][data-sheet=list] .hn-panel {width:58%}
+ #forest-pilot [data-mode=map][data-sheet=list] .hn-canvas {left:58%}
+ #forest-pilot [data-mode=map] .hn-panel .hn-grip {min-height:28px}
+ #forest-pilot .hn-tools {padding:3px 6px}
+ #forest-pilot .hn-list {padding:6px}
+ #forest-pilot .hn-content {padding:10px 16px}
+ #forest-pilot .detail-reservation {margin:6px 0;padding:8px}
+ #forest-pilot .map-controls {top:6px;right:6px}
+}
+@media(max-width:375px) and (max-height:740px) and (orientation:portrait){
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-panel {height:53%}
+ #forest-pilot [data-mode=map][data-sheet=split] .hn-canvas {bottom:53%}
+ #forest-pilot .hn-panel .hn-grip {min-height:28px}
+ #forest-pilot .hn-tools {padding-block:3px}
+ #forest-pilot .hn-list {padding:6px}
+ #forest-pilot .map-controls {top:6px;right:6px}
+}
