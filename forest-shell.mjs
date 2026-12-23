@@ -172,12 +172,14 @@ async function initializeMap(){
         else candidate?.destroy();
       }});
       if(authFailed)throw Error('지도 인증 실패');
-      candidate=createForestMap(map,r=>select(r,false),onBounds,onGroup);
+      const createMap=pilot?(await import('./forest-pilot-map.mjs')).createForestPilotMap:createForestMap;
+      if(authFailed)throw Error('지도 인증 실패');
+      candidate=createMap(map,r=>select(r,false),onBounds,onGroup);
       await candidate.ready;
       if(authFailed)throw Error('지도 인증 실패');
       adapter=candidate;activated=true;setStatus('naver-ready','네이버 지도');return;
     }catch(error){
-      const known=['지도 SDK 로딩 시간 초과','지도 SDK 다운로드 실패','지도 SDK 오류','지도 인증 실패','지도 타일 로딩 시간 초과','지도 초기화 중단','지도 Client ID 설정 오류'];
+      const known=['지도 SDK 로딩 시간 초과','지도 SDK 다운로드 실패','지도 SDK 오류','지도 인증 실패','지도 타일 로딩 시간 초과','지도 초기화 중단','지도 Client ID 설정 오류','NAVER_TILE_TIMEOUT','NAVER_MAP_DESTROYED'];
       provider.dataset.reason=known.includes(error?.message)?error.message:'지도 초기화 오류';
       // Never report SDK download alone as successful authentication or expose key in logs.
       preview(authFailed?'naver-auth-failed':'naver-unavailable',authFailed?'네이버 인증 실패 · 지도 미리보기':'네이버 연결 실패 · 지도 미리보기');return;
@@ -186,7 +188,7 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.0'){
+  if(document.documentElement.dataset.pilot==='0.4.1'){
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({
       map,detail,query,favorites,comparison,distanceLabel,showDetail,

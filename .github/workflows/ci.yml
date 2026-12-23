@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: ed10b712b77cfbb05557b09a592f9a28afff7327
+          ref: 6130ed213afc50cb4520e795d660a4367c1f0815
           path: .map-web
           persist-credentials: false
           sparse-checkout: |
@@ -39,7 +39,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          fc-list :lang=ko family | head -n 5
+          fc-match -f '%{family}\n' 'sans-serif:lang=ko' | grep -i Noto
           npm install --no-save --package-lock=false playwright@1.62.1
           if command -v google-chrome >/dev/null; then
             echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"

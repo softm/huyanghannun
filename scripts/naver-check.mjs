@@ -15,6 +15,7 @@ const {chromium}=createRequire(import.meta.url)('playwright');
 const pilot=process.argv.includes('--pilot');
 const listRow=pilot?'.hn-row':'#list .forest-row';
 const closeDetail=pilot?'.hn-close':'#detail-close';
+const locationMarker=pilot?'.hn-user-location,[data-user-location]':'[data-user-location]';
 const root=pilot?resolve('.pilot'):process.cwd(), snapshot=resolve('.snapshot');
 const manifestBytes=await readFile(resolve(snapshot,'manifest.json')),gzipBytes=await readFile(resolve(snapshot,'forests.json.gz'));
 const manifest=JSON.parse(manifestBytes),gzipUrl=new URL(manifest.files.forests.path,config.dataset.manifestUrl).href;
@@ -48,10 +49,10 @@ async function waitForEvidence(ready,ms=12000){const end=Date.now()+ms;while(!re
 const mockSdk=`
 (()=>{
  const listeners=new WeakMap();
- const Event={addListener(o,n,cb){let m=listeners.get(o);if(!m)listeners.set(o,m=new globalThis.Map());if(!m.has(n))m.set(n,[]);m.get(n).push(cb);},clearInstanceListeners(o){listeners.delete(o);},trigger(o,n){for(const cb of listeners.get(o)?.get(n)||[])cb();}};
+ const Event={addListener(o,n,cb){let m=listeners.get(o);if(!m)listeners.set(o,m=new globalThis.Map());if(!m.has(n))m.set(n,[]);m.get(n).push(cb);return {o,n,cb};},removeListener({o,n,cb}){const a=listeners.get(o)?.get(n);if(a){const i=a.indexOf(cb);if(i>=0)a.splice(i,1);}},clearInstanceListeners(o){listeners.delete(o);},trigger(o,n){for(const cb of listeners.get(o)?.get(n)||[])cb();}};
  class LatLng {constructor(lat,lng){this.a=lat;this.b=lng;}lat(){return this.a;}lng(){return this.b;}}
- class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(){}destroy(){this.host.replaceChildren();}}
- class Marker {constructor(opts){this.map=opts.map;this.el=document.createElement('div');this.el.innerHTML=opts.icon.content;this.el.style.cssText='display:inline-block;position:relative;';this.el.onclick=()=>Event.trigger(this,'click');this.map.host.append(this.el);}setMap(m){if(!m)this.el.remove();}}
+ class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getCenter(){return this.center;}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(size){this.host.style.width=size.x+'px';this.host.style.height=size.y+'px';}destroy(){this.host.replaceChildren();}}
+ class Marker {constructor(opts){this.map=opts.map;this.el=document.createElement('div');this.el.innerHTML=opts.icon.content;this.el.style.cssText='display:inline-block;position:relative;';this.el.onclick=()=>Event.trigger(this,'click');this.map.host.append(this.el);}setOptions(opts){this.el.innerHTML=opts.icon.content;}setMap(m){if(!m)this.el.remove();}}
  class Pair {constructor(x,y){this.x=x;this.y=y;}}
  globalThis.huyangNaverSdkReady();
  setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};},80);
@@ -136,6 +137,10 @@ async function run({mobile=false,deny=false}={}){
     await page.waitForFunction(()=>{
       const map=document.querySelector('#map'),r=map.getBoundingClientRect(),canvas=map.closest('.hn-canvas');
       if(canvas){
+        const surface=map.querySelector('.hn-naver-surface');
+        if(!surface)return false;
+        const d=surface.getBoundingClientRect();
+        if(Math.abs(d.width-r.width)>1||Math.abs(d.height-r.height)>1)return false;
         const b=canvas.getBoundingClientRect();
         if(Math.abs(b.width-r.width)>1||Math.abs(b.height-r.height)>1||r.bottom>innerHeight+1)return false;
       }
@@ -167,6 +172,17 @@ async function run({mobile=false,deny=false}={}){
     await shot(name);
     console.log(JSON.stringify({mode:'live-view',mobile,name,providerImages,...view}));
   }
+  if(mock&&pilot){
+    const sync=()=>page.waitForFunction(()=>{
+      const map=document.querySelector('#map'),surface=map.querySelector('.hn-naver-surface');
+      return surface&&surface.clientWidth===map.clientWidth&&surface.clientHeight===map.clientHeight;
+    });
+    await sync();
+    await page.setViewportSize(mobile?{width:844,height:390}:{width:1024,height:600});
+    await sync();
+    await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+    await sync();
+  }
   if(!mock){
     await liveView('initial');
     await page.waitForFunction(()=>!document.querySelector('#research').disabled);
@@ -197,12 +213,13 @@ async function run({mobile=false,deny=false}={}){
   }
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
-  assert.ok(await page.locator('[data-user-location]').count());
+  assert.ok(await page.locator(locationMarker).count());
+  if(pilot)assert.equal(await page.locator('.hn-user-location').count(),1);
   if(pilot&&!mock){
     await page.locator('#pilot-filters > summary').click();
     await liveView('nearby');
-    assert.ok(await page.locator('[data-user-location]').isVisible());
-    assert.match(await page.locator('[data-user-location]').evaluate(el=>getComputedStyle(el).boxShadow),/13px/);
+    assert.ok(await page.locator(locationMarker).isVisible());
+    assert.match(await page.locator(locationMarker).evaluate(el=>getComputedStyle(el).boxShadow),/13px/);
   }
   await page.locator('#query').fill('유명산');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
@@ -219,7 +236,7 @@ async function run({mobile=false,deny=false}={}){
     await liveView('selected-resized');
     assert.equal(await page.locator('#query').inputValue(),'유명산');
     assert.equal(await page.locator(listRow).count(),1);
-    assert.equal(await page.locator('[data-user-location]').count(),1);
+    assert.equal(await page.locator(locationMarker).count(),1);
     await page.locator('[data-naver-marker="national%3A101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
     await shot('resized-detail');
@@ -231,7 +248,7 @@ async function run({mobile=false,deny=false}={}){
     await page.evaluate(()=>globalThis.navermap_authFailure());
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
     assert.equal(await page.locator(listRow).count(),1);
-    assert.equal(await page.locator('[data-user-location]').count(),1);
+    assert.equal(await page.locator(locationMarker).count(),1);
     await page.locator(listRow+'[data-id="national:101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
   }
