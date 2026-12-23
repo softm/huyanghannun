@@ -241,6 +241,22 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     await liveView('nearby');
     assert.ok(await page.locator(locationMarker).isVisible());
     assert.match(await page.locator(locationMarker).evaluate(el=>getComputedStyle(el).boxShadow),/13px/);
+    if(!mobile){
+      // Non-modal desktop detail must track user-driven list scrolling, not just clicks.
+      await page.locator(listRow).first().click();
+      const initial=await page.locator('.hn-row[aria-current=true]').getAttribute('data-id');
+      await page.locator('.hn-list').hover();
+      await page.mouse.wheel(0,360);
+      await page.waitForFunction(id=>document.querySelector('.hn-row[aria-current=true]')?.dataset.id!==id,initial);
+      const current=await page.locator('.hn-row[aria-current=true]').getAttribute('data-id');
+      const title=await page.locator('.hn-detail .hn-bar strong').textContent();
+      assert.equal(title,await page.locator('#detail-name').textContent());
+      assert.ok((await page.locator('.hn-row[aria-current=true]').textContent()).includes(title));
+      await page.waitForFunction(()=>!!document.querySelector('[data-naver-marker].selected-marker'));
+      await liveView('scroll-detail');
+      console.log('Live desktop list scroll/detail/marker synchronized',initial,current);
+      await page.locator('.hn-close').click();
+    }
   }
   await page.locator('#query').fill('유명산');
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1건 / 217건'));
@@ -268,6 +284,18 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     await page.locator('[data-naver-marker="national%3A101"]').click();
     assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
     await liveView('resized-detail');
+    if(mobile){
+      const dockVisible=()=>page.evaluate(()=>{const r=document.querySelector('.hn-detail .hn-foot').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=30});
+      await page.setViewportSize({width:568,height:320});
+      await liveView('small-landscape-detail');
+      assert.ok(await dockVisible(),'small landscape footer clipped');
+      await page.locator('.hn-expand').click();
+      assert.ok(await dockVisible(),'expanded footer clipped');
+      assert.ok(await page.evaluate(()=>{const r=document.querySelector('.hn-detail').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>=innerWidth-24}));
+      await liveView('small-landscape-expanded');
+      await page.locator('.hn-expand').click();
+      assert.ok(await dockVisible());
+    }
     await page.locator(closeDetail).click();
     if(mobile){
       await page.setViewportSize({width:390,height:844});
@@ -282,6 +310,32 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       },null,{timeout:7000});
       await page.locator(closeDetail).click();
     }
+  }
+  if(!mock&&pilot){
+    // Same-tab host return, using an inert fixture; never signs in or contacts OAuth.
+    await page.locator('[data-naver-marker="national%3A101"]').click();
+    await liveView('account-before');
+    const token=await page.evaluate(()=>hannunMapHost.saveReturn());
+    assert.ok(token);
+    const expected=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('hannun:return:huyanghannun:host')).snapshot.ui);
+    await context.route(origin+'/account-return-test.html',r=>r.fulfill({body:'<!doctype html><title>Account return fixture</title>',contentType:'text/html'}));
+    await page.goto(origin+'/account-return-test.html');
+    assert.equal(await page.evaluate(()=>typeof window.hannunMapHost),'undefined');
+    await page.goto(origin);
+    await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-ready',null,{timeout:45000});
+    assert.equal(await page.evaluate(t=>hannunMapHost.restoreReturn(t),token),true);
+    assert.equal(await page.locator('#query').inputValue(),'유명산');
+    assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+    assert.equal(await page.locator('.hn-row[aria-current=true]').getAttribute('data-id'),'national:101');
+    assert.equal(await page.evaluate(t=>hannunMapHost.restoreReturn(t),token),false);
+    await liveView('account-after');
+    const actual=await page.evaluate(()=>{hannunMapHost.saveReturn();const k='hannun:return:huyanghannun:host',v=JSON.parse(sessionStorage.getItem(k)).snapshot.ui;sessionStorage.removeItem(k);return v});
+    assert.equal(actual.controller.view.zoom,expected.controller.view.zoom);
+    assert.ok(Math.abs(actual.controller.view.center.lat-expected.controller.view.center.lat)<.0001);
+    assert.ok(Math.abs(actual.controller.view.center.lng-expected.controller.view.center.lng)<.0001);
+    assert.equal(actual.sheet,expected.sheet);
+    assert.equal(actual.controller.mode,expected.controller.mode);
+    console.log(JSON.stringify({mode:'live-account-return',mobile,detail:true,centerZoom:true,oneShot:true,oauth:false}));
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(mock&&!mobile){

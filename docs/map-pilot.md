@@ -6,7 +6,7 @@
 
 ```sh
 git clone https://github.com/softm/hannun-map-web.git .map-web
-git -C .map-web checkout --detach 6130ed213afc50cb4520e795d660a4367c1f0815
+git -C .map-web checkout --detach 822fcf2d669f9f04c4656d0737df34ca9f10752d
 node scripts/build-pilot.mjs
 node scripts/verify-snapshot.mjs
 npm install --no-save --package-lock=false playwright@1.62.1
@@ -15,7 +15,7 @@ node scripts/pilot-check.mjs
 node scripts/naver-check.mjs --mock --pilot
 ```
 
-pilot/library.json은 0.4.1 커밋의 패키지와 소스 Git 객체 ID를 고정한다. 빌드는 파일별 일치 여부를 검사하고 .pilot/shared에 배포용 모듈을 포함한다. 라이브러리 저장소의 스크립트 실행과 런타임 CDN 참조는 없다. 기존 preview와 production 빌드는 파일 목록을 유지한다.
+pilot/library.json은 0.4.2 최종 커밋의 패키지 및 소스 21개 Git 객체 ID와 SHA-256을 고정한다. 빌드는 파일별 일치 여부를 검사하고 .pilot/shared에 배포용 모듈을 포함한다. 라이브러리 저장소의 스크립트 실행과 런타임 CDN 참조는 없다. 기존 preview와 production 빌드는 파일 목록을 유지한다.
 
 ## 역할과 검증
 
@@ -66,3 +66,11 @@ CI 및 라이브 타일 검증 결과를 별도로 확인하기 전에는 배포
 - 미리보기 지도는 두 손가락 중점 기준 정수 줌/이동을 적용하고 핀치 중 마커 클릭과 남은 손가락의 자동 패닝을 막는다. 네이버 지도는 SDK 기본 제스처를 그대로 사용한다.
 - pilot-check: CDP 두 손가락 입력, 지도 마커 좌표 변화, 중복 상세 진입 차단, 안전 영역 값 주입, 비교창 및 메뉴 back callback, 기존 당겨 새로고침/오프라인/PWA 검증. naver-check --pilot의 live 검사에 두 손가락 입력과 추가 타일/마커 화면 변화 확인을 포함한다.
 - 이 저장소에는 Android Activity/실제 계정 OAuth 연동이 없다. 공통 샘플에서 동일 탭 문서 이동 후 복귀를 검증하며 실제 로그인·로그아웃·앱 백그라운드/프로세스 재시작, 물리 Android System WebView, 실제 컷아웃 및 IME, 시스템 back은 미검증이다. 운영 배포는 하지 않는다.
+
+### 0.4.2 최종 릴리스 후보 적용
+- 기준 커밋 hannun-map-web `822fcf2d669f9f04c4656d0737df34ca9f10752d`; 휴양림한눈 기존 PR head `2303dbbbda6d10b79783cd4ea7947678f0477e42`. 21개 파일의 Git blob 및 SHA-256을 검증한 뒤 시범 빌드에 복사한다.
+- 공통 비모달 상세 높이 계산을 사용하고, 568×320 가로 화면에서 서비스 외곽 헤더·필터·검색 행 높이만 압축한다. 목록/지도 높이 및 일반·확장 상세 이전/다음 도크를 검사한다.
+- local pilot account round trip: 같은 탭 테스트 문서에 갔다가 돌아온 후, 필터·선택·목록 모드/형식·스크롤 앵커·지도 중심/줌·상세 복원, 잘못된 토큰과 재사용 거부를 확인한다. 실제 네이버 검사에도 동일 방식으로 재인증 및 타일 49지점 복원을 확인한다.
+- 호스트 계약: 신뢰하는 서비스 origin에서 인증 시작 전에 `window.hannunMapHost.saveReturn()` (동기, 문자열 또는 null), 인증 성공을 호스트가 확인한 뒤 동일 탭 서비스 복귀에서 `await window.hannunMapHost.restoreReturn(token)` (비동기, boolean). 데이터/지도 초기화 완료까지 기다린다. 토큰은 sessionStorage에 있는 10분 일회성 상태를 조회하기 위한 값이며 인증 토큰이 아니다. URL, 외부 OAuth, 로그에 노출하지 않는다. 서비스 필터와 지도 상태만 저장하며 위치 권한이나 GPS 좌표를 별도 저장하지 않는다. 문서 교체 후에는 사용자가 위치를 다시 허용해야 하며 거리순/반경은 초기화한다. 지도 중심 자체는 탐색 위치로 저장한다. 계정 정보, 예약, 비교함 권한을 복원하는 API가 아니다.
+- 실제 서비스에는 OAuth/계정 화면 및 Android Activity가 아직 없다. 테스트용 계정 문서는 Playwright 경로 대역으로만 제공한다. 실제 OAuth 로그인, 물리 Android 기기 GPS, WebView/IME/시스템 back은 별도 검수 대상이다.
+- 원복은 PR의 이전 정상 head 또는 이전 library lock으로 돌리고 동일 검사를 실행한다. main, Worker, 운영 Pages 설정은 변경하지 않는다.

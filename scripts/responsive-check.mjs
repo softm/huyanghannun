@@ -24,7 +24,7 @@ const url='http://127.0.0.1:'+server.address().port
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
 await mkdir('.screenshots',{recursive:true})
 
-const sizes=[[320,568],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550]]
+const sizes=[[320,568],[568,320],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550]]
 async function check(width,height){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<=1000,hasTouch:width<=1000,
     geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']})
@@ -80,6 +80,12 @@ async function check(width,height){
       return r.top>=0 && r.bottom<=innerHeight && c.clientHeight>=100
     }))
     assert.equal(await $('#detail-name').textContent(),'유명산 자연휴양림')
+    const dockVisible=()=>page.evaluate(()=>{const r=document.querySelector('.hn-detail .hn-foot').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=30})
+    assert.ok(await dockVisible(),'detail footer is outside viewport')
+    await $('.hn-expand').click();assert.ok(await dockVisible(),'expanded detail footer is outside viewport')
+    if(width<=1000)assert.ok(await page.evaluate(()=>{const r=document.querySelector('.hn-detail').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>=innerWidth-24}))
+    await shot('detail-expanded')
+    await $('.hn-expand').click();assert.ok(await dockVisible())
     await $('#compare-toggle').click()
     await $('#favorite-toggle').click()
     await $('.hn-close').click()

@@ -12,6 +12,7 @@ for(const [path,sha] of Object.entries(lock.files)){
   const bytes=await readFile(join(lib,path))
   const actual=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')
   assert.equal(actual,sha,'Library mismatch: '+path)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'),lock.sha256[path],'Library SHA-256 mismatch: '+path)
   if(path==='package.json')assert.equal(JSON.parse(bytes).version,lock.version)
   else bundle.set('shared/'+path.slice(4),bytes)
 }

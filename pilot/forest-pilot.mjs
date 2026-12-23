@@ -1,10 +1,11 @@
 import {mountMapUI} from './shared/ui.mjs'
+import {createReturnStore} from './shared/session.mjs'
 import {classify,typeLabel} from './forest-state.mjs'
 import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData}){
+export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -33,8 +34,10 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   actions.className='forest-actions'
   actions.append($('compare-toggle'),$('favorite-toggle'))
   $('detail-fields').before(actions,$('compare-status'),$('favorite-status'))
-  let catalog=[], storage, searchSnapshot
+  let catalog=[], storage, searchSnapshot, restoringAccount=false
+  let finishInitialization, initialized=new Promise(resolve=>finishInitialization=resolve)
   try { storage=sessionStorage } catch {}
+  const returnStore=storage?createReturnStore({storage,key:"huyanghannun:host"}):null
   const badge=r=>[favorites.has(r.forestId)?'★ 즐겨찾기':'',comparison.has(r.forestId)?'비교함':''].filter(Boolean).join(' · ')
   function card({forest:r},doc){
     const fragment=doc.createDocumentFragment()
@@ -117,21 +120,39 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
       if(state.reason==='layout')return
       if(state.selectedId){
         const row=catalog.find(r=>r.forestId===state.selectedId)
-        if(row)focus(row,state.reason!=='marker',state.reason.startsWith('scroll'),markerRect)
+        if(row)focus(row,!restoringAccount&&state.reason!=='marker',state.reason.startsWith('scroll'),restoringAccount?null:markerRect)
       }else if(state.reason==='list')focus(null)
     }
   })
   workspace.hidden=true
   const root=ui.root
   // Native host calls this synchronously and only falls back to goBack if false.
-  window.hannunMapHost=Object.freeze({handleBack:()=>ui.handleBack()})
+  window.hannunMapHost=Object.freeze({
+    handleBack:()=>ui.handleBack(),
+    // Called only by the trusted host before/after its own authenticated flow.
+    saveReturn:()=>returnStore?.save({ui:ui.snapshot(),service:captureService(),searchSnapshot})??null,
+    async restoreReturn(token){
+      if(!await initialized)return false
+      const state=returnStore?.consume(token)
+      if(!state?.ui||!state.service)return false
+      restoringAccount=true
+      try{
+        searchSnapshot=state.searchSnapshot
+        restoreService(state.service)
+        const result=await ui.restore(state.ui)
+        return !result?.cancelled
+      }finally{restoringAccount=false}
+    }
+  })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
+    finishInitialization,
     select:id=>ui.controller.select(id,'marker'),
     restoreShared(state){if(!state)return;ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
     sync(rows){
       const same=rows.length===catalog.length && rows.every((r,i)=>r.forestId===catalog[i].forestId)
       catalog=rows
+      if(restoringAccount)return
       // Updating a saved flag must preserve the open detail and its return target.
       if(same && root.querySelector('.hn-detail').open){
         root.querySelectorAll('.hn-row em').forEach((el,i)=>{el.textContent=badge(rows[i])})

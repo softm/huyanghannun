@@ -66,10 +66,27 @@ function syncSelection(scroll=false){
   }
 }
 function publicFilters(){return {region:region.value,type:type.value,stay:stay.value,facility:facility.value}}
+const returnControls=()=>[query,region,type,stay,facility,sort,radius];
+function captureFilters(){
+ return {values:returnControls().map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked};
+}
+function applyFilters(state){
+ if(!state)return;
+ returnControls().forEach((el,i)=>{
+  if(el===query){el.value=String(state.values?.[i]??'').slice(0,300);return;}
+  const v=state.values?.[i];
+  if(!locationPoint&&el===radius){el.value='0';return;}
+  if(!locationPoint&&el===sort&&v==='distance'){el.value='';return;}
+  if([...el.options].some(o=>o.value===v))el.value=v;
+ });
+ for(const el of $('facility-chips').querySelectorAll('input'))el.checked=state.extra?.includes(el.value)??false;
+ activeBounds=Array.isArray(state.bounds)&&state.bounds.length===4&&state.bounds.every(Number.isFinite)?state.bounds:null;
+ favoritesOnly.checked=state.favoritesOnly===true;
+}
 function workspaceChange(next){
- const controls=[query,region,type,stay,facility,sort,radius]
+ const controls=returnControls()
  if(next==='saved'){
-  searchWorkspace={values:controls.map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked}
+  searchWorkspace=captureFilters()
   for(const el of controls)el.value=el===radius?'0':''
   for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false
   activeBounds=null;favoritesOnly.checked=true
@@ -210,7 +227,10 @@ async function main(){
       map,detail,query,favorites,comparison,distanceLabel,showDetail,
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
-      workspaceChange,shareFilters:publicFilters,refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
+      workspaceChange,shareFilters:publicFilters,
+      captureService:()=>({filters:captureFilters(),searchWorkspace}),
+      restoreService:state=>{applyFilters(state.filters);searchWorkspace=state.searchWorkspace??null;selectedId=null;render()},
+      refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
       zoomBy:delta=>adapter?.zoomBy?.(delta),
       mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
       focus:(r,focus,preserveZoom,markerRect)=>{
@@ -247,6 +267,7 @@ async function main(){
     }
   }
   if(locationPoint)adapter?.setLocation?.(locationPoint);if(ready){$('research').disabled=!bounds;render();}
+  pilot?.finishInitialization(ready);
 }
 main();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e));
