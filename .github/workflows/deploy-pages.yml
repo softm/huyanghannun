@@ -81,5 +81,6 @@ jobs:
         with:
           name: huyanghannun-production-screenshots
           path: .production-screenshots/
-          if-no-files-found: warn
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 14
