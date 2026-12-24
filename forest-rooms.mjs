@@ -71,3 +71,25 @@ export function findRooms(rows,{people,budget,kind,season,keyword}){
      (!query||key([r.forest.name,r.forest.address,r.kind,r.name].join(' ')).includes(query))
  }).sort((a,b)=>(a.fees[season]||Infinity)-(b.fees[season]||Infinity)||a.forest.name.localeCompare(b.forest.name,'ko'))
 }
+
+// Snapshot of the submitted search. Counts describe matches, never stock.
+export function roomMetricFor(items,season){
+ const groups=new Map()
+ for(const item of items){
+   const id=item.forest.forestId
+   if(!groups.has(id))groups.set(id,new Map())
+   groups.get(id).set(item.id,item.fees[season])
+ }
+ return ids=>{
+   let total=0,min=Infinity
+   for(const id of new Set(ids)){
+     const group=groups.get(id)
+     if(!group)continue
+     total+=group.size
+     for(const n of group.values())if(Number.isSafeInteger(n)&&n>0)min=Math.min(min,n)
+   }
+   if(!total)return null
+   const value=min===Infinity?'요금 미확인':money(min)+'~',count=total+'실'
+   return {value,count,label:seasons[season]+' 1박 '+value+' · 조건 일치 '+count+' · 실시간 공실 미확인'}
+ }
+}

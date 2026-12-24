@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {findRooms} from '../forest-rooms.mjs'
+import {findRooms,roomMetricFor} from '../forest-rooms.mjs'
 const rows=[['A',4,[50000,80000,90000,95000]],['B',5,[40000,60000,70000,75000]],['C',6,[null,null,null,null]]].map(([name,max,fees])=>({name,max,fees,kind:name==='A'?'연립동':'휴양관',forest:{name:'가 평',address:'경기'}}))
 const search=o=>findRooms(rows,{season:0,...o}).map(r=>r.name)
 test('inclusive maximum occupancy and per-night limit, ascending rates',()=>{
@@ -23,4 +23,13 @@ test('room stars persist separately from facility stars',()=>{
  assert.deepEqual([...loadFavorites(store,key)],['0101-G1','0101-G2'])
  assert.deepEqual([...loadFavorites(store)],['national:101'])
  assert.equal(saveFavorites(null,new Set(),key),false)
+})
+test('grouped marker respects submitted season, unique matches, unknown rates and reset',()=>{
+ const items=rows.map((r,i)=>({...r,id:r.name,forest:{forestId:'f'+i}}))
+ const metric=roomMetricFor([...items,items[0]],3)
+ assert.equal(metric(['f0','f1','f2','f0']).count,'3실')
+ assert.equal(metric(['f0','f1','f2']).value,'75,000원~')
+ assert.equal(metric(['f0']).value,'95,000원~')
+ assert.equal(metric(['f2']).value,'요금 미확인')
+ assert.equal(metric([]),null)
 })

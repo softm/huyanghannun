@@ -13,7 +13,7 @@ await rm(out,{recursive:true,force:true});
 await cp(resolve('.pilot'),out,{recursive:true});
 const htmlPath=join(out,'index.html');
 const html=await readFile(htmlPath,'utf8');
-assert.ok(html.includes('data-pilot="0.4.20"')&&html.includes('<meta name="robots" content="noindex,nofollow">'),'Expected verified pilot markup');
+assert.ok(html.includes('data-pilot="0.4.21"')&&html.includes('<meta name="robots" content="noindex,nofollow">'),'Expected verified pilot markup');
 await writeFile(htmlPath,html.replace('<meta name="robots" content="noindex,nofollow">',''));
 const path=join(out,'forest-config.mjs');let config=await readFile(path,'utf8');
 if(!config.includes("naverMapKey: ''")||!config.includes('ec0718a19124d377a99c5f77874a9839313741d1'))throw Error('Unexpected source configuration');
@@ -21,4 +21,4 @@ config=config.replace("naverMapKey: ''",'naverMapKey: '+JSON.stringify(key)).rep
 await writeFile(path,config);await writeFile(join(out,'.nojekyll'),'');
 execFileSync(process.execPath,[resolve('scripts/build-shell.mjs')],{cwd:out,stdio:'inherit'});
 execFileSync(process.execPath,[resolve('scripts/check-production.mjs')],{stdio:'inherit'});
-console.log('Production shared UI built with verified v0.4.20 assets and latest main data source.');
+console.log('Production shared UI built with verified v0.4.21 assets and latest main data source.');
