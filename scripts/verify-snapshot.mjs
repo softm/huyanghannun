@@ -33,6 +33,9 @@ const roomSites=new Set(),roomUrls=new Set(),supplemented=new Set(),original=new
 const mapped=rows.filter(r=>forestPhotos(r).length),urls=new Set(),codes=new Set();
 const added=new Set(),linked=new Set()
 const trustedPairs=new Set([
+  "camping.junggu.ulsan.kr camping.junggu.ulsan.kr",
+  "tong.visitkorea.or.kr english.visitkorea.or.kr",
+  "tourjp.mokpo.go.kr tourjp.mokpo.go.kr",
   "image.foresttrip.go.kr www.foresttrip.go.kr",
   "www.chungbuk.go.kr www.chungbuk.go.kr",
   "www.guc.or.kr www.guc.or.kr",
@@ -88,6 +91,6 @@ for(const r of mapped){
 }
 assert.deepEqual([original.size,codes.size,urls.size],[122,111,546]);
 assert.deepEqual([supplemented.size,roomSites.size,roomUrls.size],[28,25,75])
-assert.deepEqual([added.size,linked.size,mapped.length],[55,4,207])
+assert.deepEqual([added.size,linked.size,mapped.length],[59,4,211])
 assert.ok(mapped.every(r=>forestPhotos(r).some(p=>!p.label.includes('배치도'))))
 console.log('Official gallery verified',mapped.length,codes.size,urls.size);

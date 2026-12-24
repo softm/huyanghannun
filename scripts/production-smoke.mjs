@@ -144,7 +144,7 @@ try{
       await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===2)
       assert.deepEqual(await page.locator('.hn-row').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),['national:102','national:101'])
       await shot('saved')
-      await page.locator('.hn-saved-workspace:visible').getByText('비교표 2곳').click()
+      await page.locator('.hn-saved-dock').getByText('비교하기').click()
       const differences=page.locator('#compare-table .hn-diff-bar button')
       await differences.click()
       assert.ok(await page.locator('#compare-table tbody tr[hidden]').count()>0)

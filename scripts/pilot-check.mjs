@@ -69,7 +69,7 @@ async function check(mobile){
       assert.equal(await staySwitch.getAttribute('aria-checked'),'true')
       await staySwitch.click();await count(217)
       await $('.hn-result-nav button').nth(1).click()
-      await page.waitForSelector('[data-workspace=saved][data-mode=list]')
+      await page.waitForSelector('[data-workspace=saved][data-mode=map]')
       await $('.hn-result-nav button').first().click()
       await page.waitForSelector('[data-workspace=search]')
       await $('.hn-segment [data-mode=map]').click();await count(217)
@@ -236,8 +236,18 @@ async function check(mobile){
     assert.deepEqual(await $('.hn-row').evaluateAll(rows=>rows.map(r=>r.dataset.id)),['national:101','national:102'])
     await saved.locator('[data-collection=favorites]').click();await count(1)
     await saved.locator('[data-collection=comparison]').click();await count(2)
+    assert.ok(await saved.getByRole('button',{name:'공유',exact:true}).isVisible())
     await shot('saved')
-    await saved.getByText('비교 보고서').click()
+    if(!mobile){
+      await $('.hn-segment [data-mode=map]').click()
+      await count(2)
+      assert.ok(await $('.hn-saved-dock').isVisible())
+      await shot('saved-map')
+      await $('.hn-segment [data-mode=list]').click()
+      await count(2)
+      await shot('saved-list')
+    }
+    await $('.hn-saved-dock').getByText('보고서').click()
     assert.match(await $('.hn-report thead').innerText(),/용대/)
     if(!mobile){
       const download=page.waitForEvent('download')
@@ -247,7 +257,7 @@ async function check(mobile){
       assert.equal((await readFile(await pdf.path())).subarray(0,5).toString(),'%PDF-')
     }
     await $('.hn-report').getByText('닫기').click()
-    await saved.getByText('비교표 2곳').click()
+    await $('.hn-saved-dock').getByText('비교하기').click()
     const diff=$('#compare-table .hn-diff-bar button')
     await diff.click()
     assert.ok(await $('#compare-table tbody tr[hidden]').count()>0)

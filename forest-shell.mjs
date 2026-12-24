@@ -113,6 +113,11 @@ function populateFilters(){
   if([...region.options].some(o=>o.value===saved))region.value=saved;
   populateTypes();
 }
+function fitSaved(){
+ if(workspaceMode!=='saved'||!adapter||!filtered.length)return
+ const view=commonExplore.fitPointView(filtered.map(r=>({lat:r.latitude,lng:r.longitude})),{width:map.clientWidth||390,height:map.clientHeight||600,maxZoom:14})
+ if(view)adapter.setView?.(view)
+}
 function fitRegion(){
   if(!adapter){pendingRegionFit=true;return}
   pendingRegionFit=false;
@@ -161,7 +166,7 @@ function workspaceChange(next){
   activeBounds=searchWorkspace.bounds;favoritesOnly.checked=searchWorkspace.favoritesOnly;searchWorkspace=null
  }
  if(next!=='shared'){sharedCollection=null;visitPlan=null;adapter?.setVisitRoute?.(null)}
- workspaceMode=next;selectedId=null;render()
+ workspaceMode=next;selectedId=null;render();fitSaved()
 }
 function filterChips(){
  if(workspaceMode!=='search')return []
@@ -273,7 +278,7 @@ const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('l
 district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();fitRegion()}
 query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();fitRegion()});type.addEventListener('change',explicitSearch);
 $('clear').onclick=()=>{roomMatches=null;query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
-$('fit-nationwide').onclick=()=>{cancelArea();activeBounds=null;adapter?.reset();render();};
+$('fit-nationwide').onclick=()=>{if(workspaceMode==='saved')return fitSaved();cancelArea();activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
 async function initializeMap(){
@@ -374,7 +379,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.27'){
+  if(document.documentElement.dataset.pilot==='0.4.29'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -425,7 +430,7 @@ async function main(){
       savedKind:()=>savedKind,
       selectSaved:kind=>{
         savedKind=kind==='favorites'?'favorites':'comparison'
-        if(workspaceMode==='saved'){query.value='';sort.value='';selectedId=null;render()}
+        if(workspaceMode==='saved'){query.value='';sort.value='';selectedId=null;render();fitSaved()}
       },
       comparisonReport:()=>{const items=comparisonRows(rows,comparison);if(items.length)reportFor(items,true)},
       map,detail,query,favorites,comparison,reorderSaved,routeReport:()=>visitPlan&&commonExplore.openVisitRouteReport(document,visitPlan),comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState:()=>({collection:sharedCollection,plan:visitPlan}),shareShared:()=>{if(sharedCollection)collectionShare.open(sharedCollection.kind,sharedCollection.ids)},routeShared:()=>{if(sharedCollection)planSaved(sharedCollection.kind,sharedCollection.ids)},compareShared:()=>{if(sharedCollection)showSharedComparison(sharedCollection)},closeSupplement,clearSharedView,openSavedSync:()=>savedSync.open(),closeSavedSync:()=>{if(!savedSync.isOpen)return false;savedSync.close();return true;},

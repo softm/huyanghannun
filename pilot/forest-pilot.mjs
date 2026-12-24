@@ -128,12 +128,12 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
   const pwa=mountPwaGuide(document,{registration,notify:text=>ui.toast(text)})
   function enterSaved(app,kind='comparison'){
     app.closeDetail()
-    if(app.root.dataset.workspace==='saved')app.setMode('list')
+
     selectSaved(kind)
     app.setWorkspace('saved')
   }
   const ui=mountMapUI(host,{
-    savedLabel:'담은휴양림',openSaved:enterSaved,
+    savedCards:true,savedLabel:'담은휴양림',openSaved:enterSaved,
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
       label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
     })),
@@ -158,7 +158,8 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
     onWorkspace(next,app,previous){
       if(next!=='search'&&previous.workspace==='search')searchSnapshot=previous
       // Changing mode cancels in-flight searches. Switch before filtering, after capturing the old mode.
-      if(next==='saved'&&savedKind()==='comparison')app.setMode('list')
+      if(next==='saved'&&matchMedia('(max-width:1000px)').matches)app.setMode('list')
+      else if(next==='saved')app.setSurface('split')
       if(next==='shared')app.setMode('map')
       workspaceChange(next)
       refreshSavedWorkspace()
@@ -279,7 +280,8 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
   tray=mountCompareTray(root,{onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
   tray.update(comparisonItems())
   savedWorkspace=mountSavedWorkspace(controls,{
-    label:'담은휴양림',
+    savedCards:true,mapRoot:root,label:'담은휴양림',
+    onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()},
     collections:[{key:'comparison',label:'비교함'},{key:'favorites',label:'즐겨찾기'}],
     onCollection:kind=>enterSaved(ui,kind),
     onFind:()=>ui.setWorkspace('search'),onCompare:()=>$('compare-open').click(),
@@ -289,6 +291,7 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
   routeBanner=document.createElement('div');routeBanner.className='hn-route-banner';routeBanner.hidden=true;const routeLabel=document.createElement('span'),routeEdit=document.createElement('button'),back=document.createElement('button');routeEdit.type=back.type='button';routeEdit.textContent='방문 순서';routeEdit.onclick=routeShared;back.textContent='검색 복귀';back.onclick=clearSharedView;const routePdf=document.createElement('button');routePdf.type='button';routePdf.className='forest-route-report';routePdf.textContent='경로 보고서';routePdf.onclick=routeReport;routeBanner.append(routeLabel,routeEdit,routePdf,back);root.querySelector('.hn-stage').append(routeBanner)
   function refreshSavedWorkspace(){
     const selected=savedKind(),counts={comparison:comparisonItems().length,favorites:favorites.size}
+    mapTitle.textContent=root.dataset.workspace==='saved'?'담은휴양림 '+counts[selected]+'곳':'전국 자연휴양림 지도'
     savedWorkspace?.update({active:root.dataset.workspace==='saved',selected,counts,
       savedCount:counts[selected],compareCount:counts.comparison,
       emptyText:selected==='comparison'?'검색 결과의 + 버튼으로 비교할 휴양림을 담아 주세요.':'상세에서 별표로 즐겨찾기에 추가하세요.'})
