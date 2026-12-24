@@ -14,3 +14,15 @@ test('room captions point to the correct official gallery',()=>{
    assert.equal(new URL(p.source).searchParams.get('hmpgId'),'0245')
  }
 })
+
+test('reject off-domain data, accept verified updates for the current dataset only',async()=>{
+ const {refreshPhotos}=await import('../forest-photos.mjs')
+ const f={forestId:'national:101',name:'유명산 자연휴양림'}
+ const data={schema:1,collectedAt:'2099-01-01T00:00:00Z',dataset:'test',items:{[f.forestId]:[f.name,'0101',[['https://example.org/a.jpg','확인',0]]]}}
+ const fetcher=async()=>new Response(JSON.stringify(data))
+ assert.equal(await refreshPhotos('test',fetcher),false)
+ data.items[f.forestId][2][0][0]='https://image.foresttrip.go.kr/frip/sample.jpg'
+ assert.equal(await refreshPhotos('other',fetcher),false)
+ assert.equal(await refreshPhotos('test',fetcher),true)
+ assert.equal(forestPhotos(f)[0].label,'확인')
+})

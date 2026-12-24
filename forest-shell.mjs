@@ -4,6 +4,7 @@ import {loadSnapshot} from './forest-data.mjs';
 import {loadSdk,createForestMap} from './forest-map.mjs';
 import {createPreviewMap} from './forest-preview-map.mjs';
 import {config} from './forest-config.mjs';
+import {refreshPhotos} from "./forest-photos.mjs";
 
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
@@ -328,7 +329,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.11'){
+  if(document.documentElement.dataset.pilot==='0.4.13'){
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.append(commonExplore.mapIcon(document,'report'),document.createTextNode(' 비교함 보고서'));compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);
     compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);
@@ -363,6 +364,7 @@ async function main(){
     dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);
     dataStatus.title='Worker '+data.manifest.dataVersion+' · '+data.manifest.generatedAt;
     document.body.dataset.dataVersion=data.manifest.dataVersion;
+    if(config.dataset.latest)void refreshPhotos(data.manifest.dataVersion);
     populateFilters();render();
   }catch(e){
     dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
