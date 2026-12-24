@@ -1,7 +1,8 @@
+import {catalogFor} from './forest-rooms.mjs'
 import {mountSearchTools,mountPwaGuide,photoCategory} from './shared/discovery-tools.mjs'
 import {classifyForestPhoto} from './forest-categories.mjs'
 import {forestPhotos} from './forest-photos.mjs'
-import {mountDetailTools} from './shared/detail-tools.mjs'
+import {mountDetailTools,mountDetailCatalog} from './shared/detail-tools.mjs'
 import {createMapShareUrl} from './shared/session.mjs'
 import {visitRouteSummary} from './shared/visit-route.mjs'
 import {mountMapUI} from './shared/ui.mjs'
@@ -52,6 +53,7 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
   const detailTools=document.createElement('div');detailTools.dataset.hnSwipeIgnore='';$('detail-address').before(detailTools)
   const detailMetrics=document.createElement('div');detailMetrics.className='hn-card-metrics forest-detail-metrics'
   $('detail-reservation').after(detailMetrics)
+  const rooms=document.createElement('div');rooms.dataset.hnSwipeIgnore='';detailMetrics.after(rooms)
   const headerActions=document.querySelector('.header-actions')
   const headerNav=document.createElement('nav');headerNav.className='forest-header-nav';headerNav.setAttribute('aria-label','주요 탐색 메뉴')
   function navButton(icon,label,run){const b=document.createElement('button');b.type='button';b.append(mapIcon(document,icon),document.createTextNode(' '+label));b.onclick=run;return b}
@@ -183,6 +185,9 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
       // The library detaches the slot before navigating to the next item.
       detail.append(body)
       showDetail(forest)
+      const catalog=catalogFor(forest)
+      rooms.replaceChildren()
+      if(catalog)mountDetailCatalog(rooms,catalog)
       mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});try{if(navigator.share){await navigator.share({title:forest.name,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);ui.toast('공유 링크를 복사했습니다.')}catch{window.prompt('공유 링크를 복사하세요.',url)}}})
       detailMetrics.replaceChildren()
       for(const [label,value] of [['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){

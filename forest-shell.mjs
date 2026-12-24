@@ -1,3 +1,4 @@
+import {refreshRooms} from './forest-rooms.mjs'
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
 import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink,loadComparison,saveComparison,toggleComparison,comparisonRows,COMPARE_LIMIT,facilityLabels,FAVORITES_KEY,COMPARE_KEY} from './forest-discovery.mjs';
 import {loadSnapshot} from './forest-data.mjs';
@@ -343,7 +344,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.14'){
+  if(document.documentElement.dataset.pilot==='0.4.15'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -395,6 +396,7 @@ async function main(){
     dataStatus.title='Worker '+data.manifest.dataVersion+' · '+data.manifest.generatedAt;
     document.body.dataset.dataVersion=data.manifest.dataVersion;
     if(config.dataset.latest)void refreshPhotos(data.manifest.dataVersion);
+    if(config.dataset.latest)void refreshRooms(data.manifest.dataVersion);
     populateFilters();render();
   }catch(e){
     dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
