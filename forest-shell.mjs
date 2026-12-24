@@ -42,8 +42,8 @@ function changeComparison(r){
 }
 function reportFields(){return [
  ['구분',r=>typeLabel(r)],['지역',r=>r.region],['주소',r=>r.address],['숙박',r=>stayLabel(r)],
- ['주요 시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity],
- ['관리기관',r=>r.operator],['전화번호',r=>r.phone],['면적',r=>r.area],['공식 예약',r=>reservationLink(r).href],
+ ['주요 시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity==null?'정보 없음':r.capacity+'명'],
+ ...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['관리기관',r=>r.operator],['전화번호',r=>r.phone],['면적',r=>r.area],['공식 예약',r=>reservationLink(r).href],
  ['데이터 기준일',r=>r.referenceDate],['데이터 출처',r=>r.source]
  ].map(([label,value])=>({label,value}));}
 function reportFor(items,comparisonReport=false){
@@ -53,8 +53,10 @@ function showComparison(){
  const items=comparisonRows(rows,comparison),host=$('compare-table');if(!commonExplore?.renderComparisonTable)host.replaceChildren();if($('compare-report'))$('compare-report').disabled=!items.length;if($('compare-share'))$('compare-share').disabled=!items.length;if($('compare-route'))$('compare-route').disabled=items.length<2;
  $('compare-note').textContent=items.length+'개 / 최대 '+COMPARE_LIMIT+'개 · 공개 정보 기준이며 예약 가능 여부는 제공하지 않습니다.'+(comparison.size>items.length?' · 현재 자료에서 확인되지 않는 '+(comparison.size-items.length)+'곳의 저장 ID는 유지합니다.':'');
  if(commonExplore?.renderComparisonTable){
-   const fields=[['구분',r=>typeLabel(r)],['지역',r=>r.region],['주소',r=>r.address],['숙박',r=>stayLabel(r)],['시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity],['관리기관',r=>r.operator],['전화',r=>r.phone],...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['공식 예약',r=>reservationLink(r)]].map(([label,value])=>({label,value,...(label==='공식 예약'?{render(v,r,doc){const a=doc.createElement('a');a.href=v.href;a.textContent=v.label;a.target='_blank';a.rel='noopener noreferrer';return a}}:{})}))
-   commonExplore.renderComparisonTable(host,{items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
+   const fields=reportFields().map(f=>f.label!=='공식 예약'?f:{...f,render(href,r,doc){
+     const a=doc.createElement('a');a.href=href;a.textContent=reservationLink(r).label;a.target='_blank';a.rel='noopener noreferrer';return a
+   }})
+   commonExplore.renderComparisonTable(host,{showDifferences:true,items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
    return;
  }
  if(!items.length){host.append(text('p','비교할 휴양림을 상세 화면에서 담아 주세요.','empty'));return;}
@@ -365,14 +367,14 @@ function showSharedComparison(incoming){
  const head=document.createElement('div');head.className='dialog-heading';const h=text('h2','공유받은 휴양림 비교표');const actions=document.createElement('div');actions.className='hn-comparison-actions';
  const items=comparisonRows(rows,new Set(incoming.ids));const report=text('button','비교 보고서'),close=text('button','닫기');report.type=close.type='button';report.onclick=()=>reportFor(items,true);close.onclick=()=>d.close();actions.append(report,close);head.append(h,actions);
  const note=text('p','공유받은 읽기 전용 비교표입니다. 내 기기 비교함은 변경되지 않습니다.','detail-note'),host=document.createElement('div');
- d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value});
+ d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{showDifferences:true,items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value});
  d.addEventListener('close',()=>{if(sharedCompare===d)sharedCompare=null;d.remove()},{once:true});d.showModal();
 }
 function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();return true}if(visitPlanner?.isOpen){visitPlanner.close();return true}if(sharedCompare?.open){sharedCompare.close();return true}return false}
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.26'){
+  if(document.documentElement.dataset.pilot==='0.4.27'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -389,8 +391,8 @@ async function main(){
     compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);
     savedSync=createForestSavedSync();
     collectionShare=commonExplore.mountCollectionShare(document,{site:'huyanghannun',href:()=>location.origin+location.pathname,rows:()=>rows.map(publicRow),onView:incoming=>showSharedView(incoming),onImport:importShared,onRoute:incoming=>planSaved(incoming.kind,incoming.ids),onCompare:showSharedComparison});
-    visitPlanner=commonExplore.mountVisitPlanner(document,{provider:commonExplore.createDirectionsProvider({endpoint:config.directionsUrl}),getOrigin:()=>locationPoint&&!addressLabel?{lat:locationPoint.latitude,lng:locationPoint.longitude}:null,onDraw:plan=>showSharedView({kind:routeKind,ids:plan.stops.map(r=>r.id)},plan)});
-    for(const [id,icon,label,run] of [['compare-share','share','공유',()=>shareSaved('comparison')],['compare-route','directions','방문 경로',()=>planSaved('comparison')]]){
+    visitPlanner=commonExplore.mountVisitPlanner(document,{provider:commonExplore.createDirectionsProvider({endpoint:config.directionsUrl}),getOrigin:()=>locationPoint&&!addressLabel?{lat:locationPoint.latitude,lng:locationPoint.longitude}:null,onDraw:plan=>{compareDialog.close();sharedCompare?.close();showSharedView({kind:routeKind,ids:plan.stops.map(r=>r.id)},plan)}});
+    for(const [id,icon,label,run] of [['compare-share','share','공유',()=>shareSaved('comparison')],['compare-route','directions','추천 방문 순서',()=>planSaved('comparison')]]){
       const b=document.createElement('button');b.type='button';b.id=id;b.append(commonExplore.mapIcon(document,icon),document.createTextNode(' '+label));b.onclick=run;compareActions.insertBefore(b,$('compare-close'));
     }
     const {mountForestPilot}=await import('./forest-pilot.mjs');

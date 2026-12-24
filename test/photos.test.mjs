@@ -33,3 +33,9 @@ test('room cover keeps facility, room source and name isolation',()=>{
  assert.match(p.label,/객실 (외부|내부) · ./)
  assert.deepEqual(forestPhotos({...row,name:'다른 휴양림'}),[])
 })
+test('supplementary camping photo requires matching site ID and name',()=>{
+ const row={forestId:'standard:2d331fea27a0bb1d037aae7e',name:'유치자연휴양림'}
+ const [photo]=forestPhotos(row)
+ assert.equal(new URL(photo.source).searchParams.get('c_no'),'2521')
+ assert.deepEqual(forestPhotos({...row,name:'다른 휴양림'}),[])
+})
