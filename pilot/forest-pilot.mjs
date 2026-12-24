@@ -7,7 +7,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,changeComparison,reportFor,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -39,6 +39,8 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const directions=document.createElement('a');directions.target='_blank';directions.rel='noopener noreferrer';directions.append(mapIcon(document,'directions'),document.createTextNode(' 길찾기'))
   const phone=document.createElement('a');phone.append(mapIcon(document,'phone'),document.createTextNode(' 전화'))
   actions.prepend(phone,directions)
+  const reportButton=document.createElement('button');reportButton.type='button';reportButton.className='forest-report-button';reportButton.append(mapIcon(document,'report'),document.createTextNode(' 보고서'))
+  $('detail-reservation').before(reportButton)
   const detailMetrics=document.createElement('div');detailMetrics.className='hn-card-metrics forest-detail-metrics'
   $('detail-reservation').after(detailMetrics)
   const headerActions=document.querySelector('.header-actions')
@@ -99,6 +101,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     workspaceLayout:{header:document.querySelector('.header-actions'),sidebarTop:quick,sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
     onBack(){
+      const report=document.querySelector('.hn-report[open]');if(report){report.close();return true}
       for(const id of ['compare-dialog','group-detail']){const d=$(id);if(d?.open){d.close();return true}}
       if(filters.open){filters.open=false;return true}
       return false
@@ -142,7 +145,9 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     // the canonical forest rows and applies bounds only on explicit research.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
+    rowAction:{selected:({forest})=>comparison.has(forest.forestId),toggle:({forest})=>{const result=changeComparison(forest);ui.toast(result.message)}},
     detail({forest}){
+      reportButton.onclick=()=>reportFor([forest])
       // The library detaches the slot before navigating to the next item.
       detail.append(body)
       showDetail(forest)
@@ -195,6 +200,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     sync(rows){
       const same=rows.length===catalog.length && rows.every((r,i)=>r.forestId===catalog[i].forestId)
       catalog=rows
+      ui.refreshRowActions()
       if(restoringAccount)return
       // Updating a saved flag must preserve the open detail and its return target.
       if(same && root.querySelector('.hn-detail').open){
