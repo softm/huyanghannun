@@ -1,4 +1,5 @@
 import {mountMapUI} from './shared/ui.mjs'
+import {mountFilterPopup} from './shared/filter-popup.mjs'
 import {navigationLinks} from './shared/navigation.mjs'
 import {mapIcon} from './shared/icons.mjs'
 import {createReturnStore} from './shared/session.mjs'
@@ -20,13 +21,14 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const controls=document.createElement('div')
   controls.className='pilot-controls'
   results.before(controls)
-  const filters=document.createElement('details')
-  filters.id='pilot-filters'
-  const summary=document.createElement('summary')
-  summary.textContent='지역·숙박·시설·거리 필터'
-  const panel=document.querySelector('.search-panel')
+  const filters=document.createElement('button')
+  filters.type='button';filters.id='pilot-filters';filters.className='forest-filter-trigger'
+  filters.append(mapIcon(document,'filter'),document.createTextNode(' 지역·숙박·시설·거리 필터'))
+  filters.setAttribute('aria-haspopup','dialog')
   controls.append(filters,results)
-  filters.append(summary,panel)
+  const panel=document.querySelector('.search-panel')
+  const filterPopup=mountFilterPopup({content:panel,title:'휴양림 검색 필터'})
+  filters.onclick=()=>filterPopup.open(filters)
   const body=document.createElement('div')
   body.className='forest-detail-body'
   body.append(...detail.children)
@@ -52,14 +54,6 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const mapInfo=document.createElement('div');mapInfo.className='forest-map-info'
   const mapTitle=document.createElement('strong');mapTitle.textContent='전국 자연휴양림 지도'
   mapInfo.append(mapTitle,$('map-provider'))
-  const quick=document.createElement('div');quick.className='forest-quick-filters'
-  const anchors=[]
-  for(const id of ['region','type']){const label=$(id).closest('label'),anchor=document.createComment('filter-location');label.before(anchor);anchors.push([label,anchor]);quick.append(label)}
-  const desktop=matchMedia('(min-width:1001px)')
-  function placeQuick(){for(const [label,anchor] of anchors){if(desktop.matches)quick.append(label);else anchor.after(label)}}
-  desktop.addEventListener('change',placeQuick);placeQuick()
-  controls.prepend(quick)
-
   let catalog=[], storage, searchSnapshot, restoringAccount=false
   let finishInitialization, initialized=new Promise(resolve=>finishInitialization=resolve)
   try { storage=sessionStorage } catch {}
@@ -98,12 +92,12 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   query.setAttribute('aria-label','휴양림명·주소·지역')
   const ui=mountMapUI(host,{
     interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
-    workspaceLayout:{header:document.querySelector('.header-actions'),sidebarTop:quick,sidebarExtra:controls,mapInfo,detailActions:actions},
+    workspaceLayout:{header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
     onBack(){
       const report=document.querySelector('.hn-report[open]');if(report){report.close();return true}
       for(const id of ['compare-dialog','group-detail']){const d=$(id);if(d?.open){d.close();return true}}
-      if(filters.open){filters.open=false;return true}
+      if(filterPopup.isOpen){filterPopup.close();return true}
       return false
     },
     shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','type','stay','facility'],
@@ -121,7 +115,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     controls:{
       locate:()=>{$('locate').click()},fit:()=>{$('fit-nationwide').click()},
       plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
-      filter:()=>{filters.open=true;summary.focus()},search:app=>{app.root.dataset.search="true";query.focus()},
+      filter:()=>{filterPopup.open()},search:app=>{app.root.dataset.search="true";query.focus()},
       
       research:()=>{$('research').click()}
     },
@@ -130,7 +124,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     theme:{primary:'#176248',accent:'#b64c26',sidebar:'clamp(340px,27vw,560px)'},
     menu:[
       {icon:'saved',label:'즐겨찾기 / 검색 결과',run(app){app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')}},
-      {icon:'filter',label:'검색 필터 열기',run(){filters.open=true;summary.focus()}},
+      {icon:'filter',label:'검색 필터 열기',run(){filterPopup.open()}},
       {icon:'list',label:'비교함 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
       {icon:'fit',label:'전국 지도 보기',run(app){app.setMode('map');$('fit-nationwide').click()}}
     ],

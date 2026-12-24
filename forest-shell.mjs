@@ -257,7 +257,7 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.5'){
+  if(document.documentElement.dataset.pilot==='0.4.6'){
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.textContent='비교함 보고서';compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);$('compare-clear').before(compareReport);
     const {mountForestPilot}=await import('./forest-pilot.mjs');

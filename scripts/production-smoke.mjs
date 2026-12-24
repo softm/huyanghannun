@@ -51,9 +51,10 @@ try{
       assert.ok(await page.locator('[data-naver-marker="cluster"]').count()>0);
       await shot('initial');
       if(mobile){await page.locator('.hn-toggle').click();await shot('menu');assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);await page.locator('.hn-float button').first().click()}
-      await page.locator('#pilot-filters > summary').click();
+      await page.locator('#pilot-filters').click();
       await page.locator('#locate').click();
       await page.locator('.hn-user-location').waitFor();
+      await page.locator('.hn-filter-done').click();
       await page.locator('#query').fill('유명산');
       const row=page.locator('.hn-row[data-id="national:101"]');
       await row.waitFor();await row.click();

@@ -10,7 +10,7 @@
 #forest-pilot .hn-content dd {margin:0;overflow-wrap:anywhere}
 #forest-pilot .hn-content dt {font-weight:700}
 #pilot-filters summary {cursor:pointer;font-weight:650;padding:10px 4px}
-#pilot-filters .search-grid {grid-template-columns:1fr 1fr auto}
+.hn-filter-dialog .search-grid {grid-template-columns:1fr 1fr auto}
 .map-toolbar {display:flex;gap:8px;align-items:center;padding:0;min-height:0;border:0}
 .site-header {padding-block:8px}
 #map-provider {display:block;color:#466758;font-size:11px}
@@ -33,7 +33,7 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
 .view-actions {margin-left:auto}
 .view-actions button {min-height:40px;font-size:14px;padding:7px 12px}
 #research {background:#176248;color:white}
-#pilot-filters > summary {color:#176248;font-size:14px}
+#pilot-filters {color:#176248;font-size:14px}
 
 .results-bar {margin:4px 0}
 
@@ -42,8 +42,8 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  #forest-pilot .hn-header {padding:6px}
 
  #forest-pilot .hn-search {order:0;flex:1;min-width:0}
- #pilot-filters .search-grid {grid-template-columns:1fr 1fr}
- #pilot-filters #clear {grid-column:1/-1}
+ .hn-filter-dialog .search-grid {grid-template-columns:1fr 1fr}
+ .hn-filter-dialog #clear {grid-column:1/-1}
 }
 
 @media(max-width:760px){
@@ -73,10 +73,10 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  .site-header {padding-inline:8px}
  .brand {gap:6px}
  .brand img {width:34px;height:34px}
- #pilot-filters > summary {font-size:13px}
+ #pilot-filters {font-size:13px}
  .results-bar strong {font-size:13px}
- #pilot-filters .search-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
- #pilot-filters .search-grid label {min-width:0}
+ .hn-filter-dialog .search-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hn-filter-dialog .search-grid label {min-width:0}
  #forest-pilot .hn-content dl {grid-template-columns:5.5em minmax(0,1fr)}
  #compare-dialog {padding:10px}
  #compare-table th:first-child {min-width:68px}
@@ -93,7 +93,7 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  .results-bar strong {font-size:13px}
  .view-actions {width:auto;margin:0 0 0 auto;gap:5px}
  .view-actions button {min-height:38px;font-size:12px;padding:5px 8px}
- #pilot-filters > summary {font-size:12px;padding:8px 2px}
+ #pilot-filters {font-size:12px;padding:8px 2px}
  #forest-pilot .detail-reservation {margin:6px 0;padding:8px}
  #forest-pilot .map-controls {top:6px;right:6px}
 }
@@ -204,7 +204,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  .brand>div{display:flex;align-items:center;gap:6px}
  .header-actions #compare-open{min-height:30px;padding:3px 6px}
  .pilot-controls{padding-bottom:0}
- #pilot-filters>summary{padding-block:3px}
+ #pilot-filters{padding-block:3px}
  .view-actions button{min-height:32px;padding:3px 6px}
  #forest-pilot .hn-header{min-height:44px;padding:2px 5px;gap:3px}
  #forest-pilot .hn-header button{min-height:36px;padding-block:3px}
@@ -228,7 +228,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .hn-sidebar-controls .view-actions{margin:0;justify-content:space-between;flex-wrap:wrap}
  #forest-pilot .hn-sidebar-controls .map-toolbar{flex:1}
  #forest-pilot .hn-sidebar-controls #research{background:var(--hn-tint);color:var(--hn-primary)}
- #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:8px 4px}
+ #forest-pilot .hn-sidebar-controls #pilot-filters{padding:8px 4px}
  #forest-pilot .hn-sidebar-controls .search-panel{padding:8px}
  #forest-pilot .hn-sidebar-controls .search-grid{display:flex;flex-wrap:wrap}
  #forest-pilot .hn-sidebar-controls .search-grid label[hidden]{display:none}
@@ -294,7 +294,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(min-width:1001px){
  #forest-pilot .hn-sidebar-controls .pilot-controls{gap:2px;grid-template-columns:minmax(0,1fr)}
  #forest-pilot .hn-sidebar-controls .results-bar{gap:3px}
- #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:4px 2px;min-height:28px}
+ #forest-pilot .hn-sidebar-controls #pilot-filters{padding:4px 2px;min-height:28px}
  #forest-pilot .hn-sidebar-controls .view-actions{gap:4px}
  #forest-pilot .hn-sidebar-controls .view-actions button{min-height:36px;padding:4px 8px}
  #forest-pilot .forest-quick-filters{gap:6px}
@@ -311,3 +311,13 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot .forest-report-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:5px 0;padding:6px 12px;border:1px solid #bcd4c8;border-radius:9px;background:#edf6f1;color:#17543e}
 #forest-pilot .forest-report-button svg{width:18px;height:18px}
 #compare-report{margin:8px;min-height:40px;padding:8px 12px;border:1px solid #bcd4c8;border-radius:8px;background:#edf6f1;color:#17543e}
+
+/* The shared filter dialog moves the existing form outside the map workspace. */
+#pilot-filters{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 12px;border:1px solid #cadbd4;border-radius:10px;background:#edf6f1;color:#176248;font-weight:700}
+#pilot-filters svg{width:19px;height:19px;flex:none}
+.hn-filter-dialog .search-panel{padding:0;margin:0;box-shadow:none;border:0;background:transparent}
+.hn-filter-dialog .search-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hn-filter-dialog .search-grid label[hidden]{display:none}
+.hn-filter-dialog #clear{grid-column:1/-1}
+.hn-filter-dialog .discovery-bar{flex-wrap:wrap}
+.hn-filter-dialog .search-grid select{min-width:0;width:100%}

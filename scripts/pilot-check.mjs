@@ -89,7 +89,7 @@ async function check(mobile){
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')
       await $('.hn-grip').press('ArrowDown')
     }
-    await $('#pilot-filters > summary').click()
+    await $('#pilot-filters').click()
     await $('#type').selectOption('national');await count(49)
     await $('#type').selectOption('public');await count(139)
     await $('#type').selectOption('private');await count(18)
@@ -105,7 +105,7 @@ async function check(mobile){
     await $('#locate').click();await count(18)
     assert.equal(await $('.hn-row').first().getAttribute('data-id'),'national:101')
     await $('#clear-location').click();await count(217)
-    await $('#pilot-filters > summary').click()
+    await $('.hn-filter-done').click()
     for(const view of ['rows','compact','cards']){
       await $('.hn-views [data-view='+view+']').click()
       assert.equal(await $('[data-hannun-map]').getAttribute('data-view'),view)
@@ -188,9 +188,9 @@ async function check(mobile){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     // Simulate an account round trip without any real login or identity data.
     await $('#query').fill('');await count(217)
-    await $('#pilot-filters > summary').click()
+    await $('#pilot-filters').click()
     await $('#type').selectOption('national');await count(49)
-    await $('#pilot-filters > summary').click()
+    await $('.hn-filter-done').click()
     await $('.hn-segment [data-mode=list]').click()
     await $('.hn-views [data-view=compact]').click()
     await $('.hn-list').evaluate(e=>e.scrollTop=430)
@@ -232,7 +232,7 @@ async function check(mobile){
     assert.match(await $('#data-status').textContent(),/오프라인/)
     assert.equal(await $('#compare-count').textContent(),'2')
     if(mobile)await $('.hn-float button').first().click()
-    await $('#pilot-filters > summary').click()
+    await $('#pilot-filters').click()
     await $('#favorites-only').check();await count(1)
     assert.equal(await $('.hn-row').getAttribute('data-id'),'national:101')
     assert.deepEqual(errors,[])
