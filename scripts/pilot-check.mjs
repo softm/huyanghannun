@@ -112,6 +112,14 @@ async function check(mobile){
     await $('#clear').click();await count(217)
     await $('#locate').click();await count(18)
     assert.equal(await $('.hn-row').first().getAttribute('data-id'),'national:101')
+    if(mobile){
+      await $('.hn-filter-done').click()
+      await page.setViewportSize({width:568,height:320})
+      await page.waitForFunction(()=>document.querySelector('#map').clientHeight>=140&&document.querySelector('#map').clientWidth<400)
+      assert.equal(await $('#pilot-filters').getAttribute('data-filter-count'),'1')
+      await page.setViewportSize({width:390,height:844})
+      await $('#pilot-filters').click()
+    }
     await $('.map-viewport').dispatchEvent('wheel',{deltaY:-120})
     await page.waitForFunction(()=>document.querySelector('#area-status').textContent.includes('지도 영역'))
     assert.equal(await $('#radius').inputValue(),'0')
