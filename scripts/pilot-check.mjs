@@ -297,6 +297,27 @@ async function checkDiscovery(){
   try{
     await page.goto(url)
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217)
+    await context.route('**/data/rooms/search.json',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
+      schema:1,dataset:config.dataset.version,sites:{'0101':[
+        ['G1','숲속의집','가',4,5,[50000,90000,100000,120000],'2026-12-24'],
+        ['G2','휴양관','나',3,4,[30000,50000,80000,90000],'2026-12-24']
+      ]}
+    }}))
+    await menu('객실 찾기 · 가격 비교')
+    const stay=$('.forest-stays')
+    await stay.locator('article').first().waitFor()
+    assert.equal(await stay.locator('article').count(),2)
+    await stay.locator('[name=people]').fill('5')
+    await stay.locator('[name=budget]').fill('50000')
+    await stay.locator('[name=kind]').selectOption('숲속의집')
+    await stay.locator('[type=submit]').click()
+    assert.equal(await stay.locator('article').count(),1)
+    await stay.getByText('비교 담기').click()
+    await stay.getByText('조건 초기화').click()
+    await stay.getByText('비교 담기').click()
+    assert.equal(await stay.locator('thead th').count(),3)
+    assert.match(await stay.locator('table').innerText(),/120,000원/)
+    await stay.locator('header button').click()
     await $('#pilot-filters').click()
     await $('#region').selectOption('경기도')
     await $('#district').selectOption('가평군')

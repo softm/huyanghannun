@@ -51,6 +51,16 @@ try{
       assert.ok(await page.locator('[data-naver-marker="cluster"]').count()>0);
       await shot('initial');
       if(mobile){await page.locator('.hn-toggle').click();await shot('menu');assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);await page.locator('.hn-float button').first().click()}
+      await page.locator('#stay-search').click();
+      const search=page.locator('.forest-stays');
+      await search.locator('article').first().waitFor();
+      console.log('Live stay search',mobile,await search.locator('p[role=status]').last().innerText());
+      await search.locator('[name=keyword]').fill('유명산');
+      await search.locator('button[type=submit]').click();
+      await search.locator('[data-room]').first().click();
+      await search.locator('[data-room]').nth(1).click();
+      assert.equal(await search.locator('thead th').count(),3);
+      await search.locator('header button').click();
       await page.locator('#pilot-filters').click();
       await page.locator('#locate').click();
       await page.locator('.hn-user-location').waitFor();

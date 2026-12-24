@@ -228,10 +228,10 @@ $('locate').onclick=()=>{
    if(request!==locationRequest)return;done();
    const point={latitude:coords.latitude,longitude:coords.longitude};
    if(!validPoint(point)){locationStatus('유효한 위치를 확인할 수 없습니다.');return;}
-   pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('','');
+   pilot?.setDenied(false);pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('','');
    addressLabel='';locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
- },error=>{if(request!==locationRequest)return;done();locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+ },error=>{if(request!==locationRequest)return;done();pilot?.setDenied(error.code===1);locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 };
 $('clear-location').onclick=()=>{clearLocation();render();};
 radius.onchange=()=>{if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
@@ -344,7 +344,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.15'){
+  if(document.documentElement.dataset.pilot==='0.4.17'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -358,7 +358,7 @@ async function main(){
       const b=document.createElement('button');b.type='button';b.id=id;b.append(commonExplore.mapIcon(document,icon),document.createTextNode(' '+label));b.onclick=run;compareActions.insertBefore(b,$('compare-close'));
     }
     const {mountForestPilot}=await import('./forest-pilot.mjs');
-    pilot=mountForestPilot({
+    pilot=mountForestPilot({getRows:()=>rows,
       map,detail,query,favorites,comparison,reorderSaved,routeReport:()=>visitPlan&&commonExplore.openVisitRouteReport(document,visitPlan),comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState:()=>({collection:sharedCollection,plan:visitPlan}),shareShared:()=>{if(sharedCollection)collectionShare.open(sharedCollection.kind,sharedCollection.ids)},routeShared:()=>{if(sharedCollection)planSaved(sharedCollection.kind,sharedCollection.ids)},compareShared:()=>{if(sharedCollection)showSharedComparison(sharedCollection)},closeSupplement,clearSharedView,openSavedSync:()=>savedSync.open(),closeSavedSync:()=>{if(!savedSync.isOpen)return false;savedSync.close();return true;},
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
