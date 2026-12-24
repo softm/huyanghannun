@@ -1,4 +1,7 @@
 import {createNaverAdapter} from './shared/naver.mjs'
+import {facilityMarkerStyle} from './shared/markers.mjs'
+import {currentLocationView} from './shared/explore.mjs'
+import {classify,forestMarkerPalette} from './forest-state.mjs'
 import {clusterRows,nationwideView} from './forest-map-geometry.mjs'
 
 // Forest-specific clustering and interactions remain local; common adapter owns
@@ -12,8 +15,10 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     icon(g){
       const id=g.ids.length===1?encodeURIComponent(g.ids[0]):'cluster'
       const single=g.ids.length===1
-      const label=single&&g.selected?'<span class="forest-selected-label">'+String(g.rows[0]?.name??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))+'</span>':''
-      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" class="naver-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'">'+(single?'●':g.ids.length)+label+'</span>'
+      const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))
+      const visual=g.visual
+      const label=visual.label?'<span class="hn-facility-label">'+esc(visual.label)+'</span>':''
+      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+(single?'aria-label="'+esc(g.rows[0]?.name)+'"':'')+'>'+esc(single?visual.symbol:g.ids.length)+label+'</span>'
       return {content,anchor:new maps.Point(single?14:18,single?14:18)}
     }
   })
@@ -21,14 +26,17 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
   function draw(){
     if(disposed)return
     const next=new Map(),add=[],update=[],remove=[]
-    for(const g of clusterRows(rows,common.instance.getZoom())){
+    const zoom=common.instance.getZoom(),nationwideZoom=nationwideView(host.clientWidth,host.clientHeight).zoom
+    for(const g of clusterRows(rows,zoom)){
       const ids=g.rows.map(r=>r.forestId)
       const key=JSON.stringify([...ids].sort())
-      const item={key,ids,point:point(g),selected:ids.includes(selected),rows:g.rows}
+      const categories=new Set(g.rows.map(classify)),category=categories.size===1?[...categories][0]:''
+      const visual=facilityMarkerStyle({category,name:g.rows[0]?.name,zoom,nationwideZoom,selected:ids.includes(selected),single:ids.length===1,palette:forestMarkerPalette})
+      const item={key,ids,point:point(g),selected:ids.includes(selected),rows:g.rows,visual}
       next.set(key,item)
       const before=groups.get(key)
       if(!before)add.push(item)
-      else if(before.selected!==item.selected||before.point.lat!==item.point.lat||before.point.lng!==item.point.lng)update.push(item)
+      else if(before.selected!==item.selected||JSON.stringify(before.visual)!==JSON.stringify(item.visual)||before.point.lat!==item.point.lat||before.point.lng!==item.point.lng)update.push(item)
     }
     for(const key of groups.keys())if(!next.has(key))remove.push(key)
     groups=next
@@ -64,7 +72,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     },
     setLocation(p){
       common.setLocation(p?point(p):null)
-      if(p&&p.latitude>=32&&p.latitude<=40&&p.longitude>=123&&p.longitude<=133)common.setView({center:point(p),zoom:8})
+      if(p&&p.latitude>=32&&p.latitude<=40&&p.longitude>=123&&p.longitude<=133){const target=currentLocationView(point(p),common.instance.getZoom());if(target)common.setView(target)}
     },
     resize:common.resize,
     reset(){const v=nationwideView(host.clientWidth,host.clientHeight);common.setView({center:point(v.center),zoom:v.zoom})},

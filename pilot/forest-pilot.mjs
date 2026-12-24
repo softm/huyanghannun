@@ -194,6 +194,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
+    focusCurrentLocation(){ui.closeDetail();ui.setMode('map')},
     finishInitialization(ok){ui.syncMapType();finishInitialization(ok)},
     select:id=>ui.controller.select(id,'marker'),
     restoreShared(state){if(!state)return;ui.syncMapType();ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
