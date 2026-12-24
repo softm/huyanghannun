@@ -26,3 +26,10 @@ test('reject off-domain data, accept verified updates for the current dataset on
  assert.equal(await refreshPhotos('test',fetcher),true)
  assert.equal(forestPhotos(f)[0].label,'확인')
 })
+test('room cover keeps facility, room source and name isolation',()=>{
+ const row={forestId:'standard:041904ae94d8959245ff68c9',name:'옥전자연휴양림'}
+ const [p]=forestPhotos(row)
+ assert.match(p.source,/selectFcltsArmpDtlView.*goodsId=G/)
+ assert.match(p.label,/객실 (외부|내부) · ./)
+ assert.deepEqual(forestPhotos({...row,name:'다른 휴양림'}),[])
+})

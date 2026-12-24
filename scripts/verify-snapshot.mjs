@@ -28,6 +28,8 @@ console.log(JSON.stringify({count:rows.length,sha256:manifest.dataVersion,manife
 
 // Check the gallery against the locked dataset, independent of the latest live snapshot.
 const {forestPhotos}=await import('../forest-photos.mjs');
+const {catalogFor}=await import('../forest-rooms.mjs');
+const roomSites=new Set(),roomUrls=new Set(),supplemented=new Set(),original=new Set()
 const mapped=rows.filter(r=>forestPhotos(r).length),urls=new Set(),codes=new Set();
 for(const r of mapped){
   const photos=forestPhotos(r);
@@ -37,10 +39,23 @@ for(const r of mapped){
     assert.equal(src.origin,'https://www.foresttrip.go.kr');
     assert.equal(new URL(p.url).origin,'https://image.foresttrip.go.kr');
     assert.ok(p.label.trim());
+    if(src.searchParams.has('goodsId')){
+      const site=src.searchParams.get('insttId')
+      assert.equal(src.pathname,'/pot/rm/fa/selectFcltsArmpDtlView.do')
+      assert.equal(site,new URL(catalogFor(r).source).searchParams.get('hmpgId'))
+      assert.ok(src.searchParams.get('goodsId').startsWith('G'+site))
+      assert.match(new URL(p.url).pathname,/^\/ino\/(goods|null)\//)
+      roomSites.add(site);roomUrls.add(p.url);supplemented.add(r.forestId)
+      continue
+    }
+    original.add(r.forestId)
     if(nationalCode(r))assert.equal(code,String(nationalCode(r)).padStart(4,'0'));
     else assert.equal(code,new URL(r.officialUrl).searchParams.get('hmpgId'));
     urls.add(p.url);codes.add(code);
   }
 }
-assert.deepEqual([mapped.length,codes.size,urls.size],[122,111,546]);
+assert.deepEqual([original.size,codes.size,urls.size],[122,111,546]);
+assert.deepEqual([supplemented.size,roomSites.size,roomUrls.size],[28,25,75])
+assert.equal(mapped.length,148)
+assert.ok(mapped.every(r=>forestPhotos(r).some(p=>!p.label.includes('배치도'))))
 console.log('Official gallery verified',mapped.length,codes.size,urls.size);

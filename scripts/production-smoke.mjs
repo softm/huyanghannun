@@ -135,6 +135,20 @@ try{
       await page.waitForFunction(()=>document.querySelector('#area-status').textContent.includes('지도 영역'));
       assert.equal(await page.locator('#radius').inputValue(),'0');
       console.log('GPS zoom viewport synced',mobile);
+      // Disposable browser only. Reproduce existing comparison storage without favorites.
+      if(mobile)await page.setViewportSize({width:390,height:844})
+      await page.evaluate(()=>localStorage.setItem('huyang-compare-v1',JSON.stringify(['national:102','national:101'])))
+      await page.reload({waitUntil:'domcontentloaded'})
+      await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length>149)
+      await page.locator(mobile?'.hn-bottomnav button':'.hn-result-nav button').nth(1).click()
+      await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===2)
+      assert.deepEqual(await page.locator('.hn-row').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),['national:102','national:101'])
+      await shot('saved')
+      await page.locator('.hn-saved-workspace:visible').getByText('비교표 2곳').click()
+      await page.locator('#compare-report').click()
+      assert.equal(await page.locator('.hn-report thead th').count(),3)
+      console.log('Live saved comparison and report verified',mobile)
+
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({mobile,count,tiles,authenticated:true,geolocation:'emulated',markerDetail:true,listDetail:true,reservationLink:true,version:await page.locator('body').getAttribute('data-data-version')}));
     }catch(e){await shot('failure').catch(()=>{});throw e}finally{await context.close()}
