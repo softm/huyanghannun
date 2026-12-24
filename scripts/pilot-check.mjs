@@ -263,6 +263,7 @@ async function check(mobile){
     }
     await $('.hn-report').getByText('닫기').click()
     await $('.hn-saved-dock').getByText('비교하기').click()
+    assert.equal(await $('#compare-table .hn-compare-rank').first().textContent(),'1')
     const diff=$('#compare-table .hn-diff-bar button')
     await diff.click()
     assert.ok(await $('#compare-table tbody tr[hidden]').count()>0)
