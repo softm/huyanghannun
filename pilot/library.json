@@ -1,7 +1,7 @@
 {
   "version": "0.4.3",
   "tag": "v0.4.3",
-  "commit": "378bc57db232f0f0bfc069ac6f1885c7fc4a3ee9",
+  "commit": "e30aea7af85a3fbf2596ad221825dde8ada7e9c5",
   "files": {
     "package.json": "62d2602beaea9b2c96b17b230f08ffcfd7dc021a",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",

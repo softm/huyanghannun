@@ -24,12 +24,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: 378bc57db232f0f0bfc069ac6f1885c7fc4a3ee9
+          ref: e30aea7af85a3fbf2596ad221825dde8ada7e9c5
           path: .map-web
           persist-credentials: false
           sparse-checkout: |
             src
             release
+      - name: Verify checked-out release commit against immutable lock
+        run: |
+          expected="$(node -p "require('./pilot/library.json').commit")"
+          actual="$(git -C .map-web rev-parse HEAD)"
+          test "$actual" = "$expected"
+          echo "Pinned library commit verified: $actual"
       - name: Build pilot and verify offline shell
         run: |
           node scripts/build-pilot.mjs
