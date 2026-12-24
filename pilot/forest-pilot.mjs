@@ -18,7 +18,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -101,6 +101,10 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     }
     fragment.append(metrics)
     const tags=doc.createElement('small');tags.className='hn-row-tags'
+    const cover=forestPhotos(r)[0]
+    if(cover?.source.includes('goodsId=')){
+      const tag=doc.createElement('i');tag.textContent='객실 사진';tags.append(tag)
+    }
     for(const text of facilityLabels(r)){const tag=doc.createElement('i');tag.textContent=text;tags.append(tag)}
     fragment.append(tags)
     return fragment
@@ -122,7 +126,17 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     }
   })
   const pwa=mountPwaGuide(document,{registration,notify:text=>ui.toast(text)})
+  function enterSaved(app,kind='comparison'){
+    app.closeDetail()
+    if(app.root.dataset.workspace==='saved')app.setMode('list')
+    selectSaved(kind)
+    app.setWorkspace('saved')
+  }
   const ui=mountMapUI(host,{
+    savedLabel:'담은휴양림',openSaved:enterSaved,
+    mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
+      label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
+    })),
     interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     workspaceLayout:{header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
@@ -143,6 +157,9 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     onSearch:()=>query.dispatchEvent(new Event('input')),
     onWorkspace(next,app,previous){
       if(next!=='search'&&previous.workspace==='search')searchSnapshot=previous
+      // Changing mode cancels in-flight searches. Switch before filtering, after capturing the old mode.
+      if(next==='saved'&&savedKind()==='comparison')app.setMode('list')
+      if(next==='shared')app.setMode('map')
       workspaceChange(next)
       refreshSavedWorkspace()
       if(next==='search'&&searchSnapshot){
@@ -158,7 +175,7 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
       
       research:()=>{$('research').click()}
     },
-    bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{app.setWorkspace('search');app.setMode('map')}},{icon:'saved',label:'담은휴양림',run:app=>{app.setWorkspace('saved');app.setMode('list')}},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
+    bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},{icon:'saved',label:'담은휴양림',run:enterSaved},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(395px,30vw,610px)'},
     menu:[
@@ -166,7 +183,7 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
       {icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
-      {icon:'saved',label:'즐겨찾기 / 검색 결과',run(app){app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')}},
+      {icon:'saved',label:'즐겨찾기 / 검색 결과',run(app){if(app.root.dataset.workspace==='saved')app.setWorkspace('search');else{selectSaved('favorites');app.setWorkspace('saved')}}},
       {icon:'refresh',label:'계정 자료 동기화',run(){openSavedSync()}},
       {icon:'filter',label:'검색 필터 열기',run(){filterPopup.open()}},
       {icon:'share',label:'즐겨찾기 공유',run(){shareSaved('favorites')}},
@@ -185,9 +202,9 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     // the canonical forest rows and applies bounds only on explicit research.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
-    cardPhoto:({forest})=>forestPhotos(forest).find(p=>!p.label.includes("배치도"))?.url,
-    savedEmptyText:'즐겨찾기에 담은 휴양림이 없습니다. 전체 검색에서 휴양림을 담아 주세요.',
-    savedOrder:{move:(a,b)=>{const saved=reorderSaved('favorites',a,b);ui.toast(saved?'담은 순서를 저장했습니다.':'순서 저장 실패 · 현재 화면에서만 유지')}},
+    cardPhoto:({forest})=>forestPhotos(forest).filter(p=>!p.label.includes("배치도")).map(p=>p.url),
+    savedEmptyText:'표시할 휴양림이 없습니다. 검색 조건이나 담은 목록을 확인하세요.',
+    savedOrder:{move:(a,b)=>{const saved=reorderSaved(savedKind(),a,b);ui.toast(saved?'담은 순서를 저장했습니다.':'순서 저장 실패 · 현재 화면에서만 유지')}},
     favoriteAction:{selected:({forest})=>favorites.has(forest.forestId),toggle:({forest})=>{const result=changeFavorite(forest);ui.toast(result.message)}},
     rowAction:{selected:({forest})=>comparison.has(forest.forestId),toggle:({forest})=>{const result=changeComparison(forest);ui.toast(result.message)}},
     detail({forest}){
@@ -241,7 +258,7 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     type:field('type','휴양림 구분'),sort:field('sort','결과 정렬'),
     actions:[
       {workspace:'search',icon:'search',label:'휴양림찾기',run:()=>ui.setWorkspace('search')},
-      {workspace:'saved',icon:'saved',label:'담은휴양림',run:()=>{ui.setWorkspace('saved');ui.setMode('list')}},
+      {workspace:'saved',icon:'saved',label:'담은휴양림',run:()=>enterSaved(ui)},
       {icon:'filter',label:'맞춤찾기',run:()=>stays.open()}
     ],
     toggle:{label:'숙박 가능',checked:()=>$('stay').value==='yes',run:()=>{
@@ -249,7 +266,7 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
     }},
     comparison:{label:()=>'담은 비교함 '+comparison.size+'곳 보기',count:()=>comparison.size,run:()=>$('compare-open').click()},
     locate:{icon:'locate',label:'내 위치로 찾기',run:()=>$('locate').click()},
-    share:()=>root.dataset.workspace==='saved'?shareSaved('favorites'):ui.share(),
+    share:()=>root.dataset.workspace==='saved'?shareSaved(savedKind()):ui.share(),
     columns:['휴양림명 · 주소','숙박','수용 인원','구분','거리','담기']
   })
   const login=navButton('user','한눈계정 로그인',()=>document.querySelector('softm-site-account')?.shadowRoot?.querySelector('#profile')?.click())
@@ -261,11 +278,22 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
   overlay.root.classList.add('forest-map-chips')
   tray=mountCompareTray(root,{onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
   tray.update(comparisonItems())
-  savedWorkspace=mountSavedWorkspace(controls,{label:'담은 휴양림',onFind:()=>{ui.setWorkspace('search')},onCompare:()=>$('compare-open').click(),onSync:openSavedSync,onShare:()=>shareSaved('favorites'),onRoute:()=>planSaved('favorites'),empty:'즐겨찾기에 담은 휴양림이 없습니다.'})
+  savedWorkspace=mountSavedWorkspace(controls,{
+    label:'담은휴양림',
+    collections:[{key:'comparison',label:'비교함'},{key:'favorites',label:'즐겨찾기'}],
+    onCollection:kind=>enterSaved(ui,kind),
+    onFind:()=>ui.setWorkspace('search'),onCompare:()=>$('compare-open').click(),
+    onReport:comparisonReport,onSync:openSavedSync,onShare:()=>shareSaved(savedKind()),onRoute:()=>planSaved(savedKind())
+  })
   sharedWorkspace=mountSavedWorkspace(controls,{label:'선택 휴양림',onFind:()=>ui.setWorkspace('search'),onCompare:compareShared,onShare:shareShared,onRoute:routeShared,empty:'확인할 휴양림이 없습니다.'})
   routeBanner=document.createElement('div');routeBanner.className='hn-route-banner';routeBanner.hidden=true;const routeLabel=document.createElement('span'),routeEdit=document.createElement('button'),back=document.createElement('button');routeEdit.type=back.type='button';routeEdit.textContent='방문 순서';routeEdit.onclick=routeShared;back.textContent='검색 복귀';back.onclick=clearSharedView;const routePdf=document.createElement('button');routePdf.type='button';routePdf.className='forest-route-report';routePdf.textContent='경로 보고서';routePdf.onclick=routeReport;routeBanner.append(routeLabel,routeEdit,routePdf,back);root.querySelector('.hn-stage').append(routeBanner)
   function refreshSavedWorkspace(){
-    savedWorkspace?.update({active:root.dataset.workspace==='saved',savedCount:favorites.size,compareCount:comparison.size})
+    const selected=savedKind(),counts={comparison:comparisonItems().length,favorites:favorites.size}
+    savedWorkspace?.update({active:root.dataset.workspace==='saved',selected,counts,
+      savedCount:counts[selected],compareCount:counts.comparison,
+      emptyText:selected==='comparison'?'검색 결과의 + 버튼으로 비교할 휴양림을 담아 주세요.':'상세에서 별표로 즐겨찾기에 추가하세요.'})
+    const savedNav=root.querySelector('.hn-result-nav button:nth-child(2)')
+    if(savedNav)savedNav.dataset.count=String(counts.comparison)
     const state=sharedState(),active=root.dataset.workspace==='shared',ids=state.collection?.ids??[];
     sharedWorkspace?.update({active,savedCount:ids.length,compareCount:state.collection?.kind==='comparison'?ids.length:0})
     if(routeBanner){routeBanner.hidden=!active;routeLabel.textContent=state.plan?'방문 '+state.plan.stops.length+'곳 · '+visitRouteSummary(state.plan):'공유 목록 '+ids.length+'곳';routeEdit.hidden=ids.length<2;routeBanner.querySelector('.forest-route-report').hidden=!state.plan}

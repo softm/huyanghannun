@@ -53,6 +53,11 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    if(mobile){
+      await $('.hn-mobile-filter').first().click()
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'region')
+      await $('.hn-filter-done').click()
+    }
     if(!mobile){
       const quick=$('.hn-result-type')
       await quick.selectOption('national');await count(49)
@@ -225,6 +230,30 @@ async function check(mobile){
     await $('#clear-area').click();await count(217)
     await $('.hn-row[data-id="national:102"]').click()
     await $('#compare-toggle').click();await $('.hn-close').click()
+    const savedEntry=mobile?$('.hn-bottomnav button').nth(1):$('.hn-result-nav button').nth(1)
+    await savedEntry.click();await count(2)
+    const saved=$('.hn-saved-workspace:visible')
+    assert.deepEqual(await $('.hn-row').evaluateAll(rows=>rows.map(r=>r.dataset.id)),['national:101','national:102'])
+    await saved.locator('[data-collection=favorites]').click();await count(1)
+    await saved.locator('[data-collection=comparison]').click();await count(2)
+    await shot('saved')
+    await saved.getByText('비교 보고서').click()
+    assert.match(await $('.hn-report thead').innerText(),/용대/)
+    if(!mobile){
+      const download=page.waitForEvent('download')
+      await $('.hn-report').getByText('PDF 다운로드').click()
+      const pdf=await download
+      assert.equal(await pdf.failure(),null)
+      assert.equal((await readFile(await pdf.path())).subarray(0,5).toString(),'%PDF-')
+    }
+    await $('.hn-report').getByText('닫기').click()
+    await saved.getByText('비교표 2곳').click()
+    await $('#compare-report').click()
+    assert.equal(await $('.hn-report thead th').count(),3)
+    await $('.hn-report').getByText('닫기').click()
+    await $('#compare-close').click()
+    await saved.getByText('전체 검색').click();await count(217)
+    await $('.hn-segment [data-mode=map]').click()
     await $('#compare-open').click()
     assert.equal(await $('#compare-table thead th').count(),3)
     assert.match(await $('#compare-table').textContent(),/용대/)
