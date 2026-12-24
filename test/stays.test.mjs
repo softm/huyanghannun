@@ -33,3 +33,8 @@ test('grouped marker respects submitted season, unique matches, unknown rates an
  assert.equal(metric(['f2']).value,'요금 미확인')
  assert.equal(metric([]),null)
 })
+test('marker only shows an image from a cheapest matching room',()=>{
+ const items=rows.map((r,i)=>({...r,id:r.name,image:i===0?'A.jpg':null,forest:{forestId:'f'}}))
+ assert.equal(roomMetricFor(items,0)(['f']).image,null)
+ assert.equal(roomMetricFor(items.slice(0,1),0)(['f']).image,'A.jpg')
+})

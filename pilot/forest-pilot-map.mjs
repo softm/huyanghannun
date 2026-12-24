@@ -1,10 +1,10 @@
 import {createMarkerMetric,savedMarkerBadge} from './shared/saved-order.mjs'
 import {createNaverVisitOverlay} from './shared/visit-route.mjs'
 import {createNaverAdapter} from './shared/naver.mjs'
-import {facilityMarkerStyle} from './shared/markers.mjs'
+import {facilityMarkerStyle,placeMarkerMetrics} from './shared/markers.mjs'
 import {currentLocationView} from './shared/explore.mjs'
 import {classify,forestMarkerPalette} from './forest-state.mjs'
-import {clusterRows,nationwideView} from './forest-map-geometry.mjs'
+import {clusterRows,nationwideView,worldPoint} from './forest-map-geometry.mjs'
 
 // Forest-specific clustering and interactions remain local; common adapter owns
 // SDK surface, resize, tile lifecycle, diffed marker handles and location style.
@@ -21,7 +21,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       const visual=g.visual
       const label=visual.label?'<span class="hn-facility-label">'+esc(visual.label)+'</span>':''
       const badge=visual.badge?.text?'<span class="hn-saved-marker-badge" title="'+esc(visual.badge.label)+'">'+esc(visual.badge.text)+'</span>':''
-      const metric=visual.metric?createMarkerMetric(document,visual.metric).outerHTML:''
+      const metric=visual.metric?.placement?createMarkerMetric(document,visual.metric).outerHTML:''
       const title=[single?g.rows[0]?.name:g.ids.length+'개 휴양림',visual.metric?.label].filter(Boolean).join(' · ')
       const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+('aria-label="'+esc(title)+'"')+'>'+esc(single?visual.symbol:g.ids.length) +label+badge+metric+'</span>'
       return {content,anchor:new maps.Point(single?14:18,single?14:18)}
@@ -42,6 +42,26 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       visual.badge=savedMarkerBadge({saved:ids.filter(id=>saved.favorites.has(id)).length,compared:ids.filter(id=>saved.comparison.has(id)).length})
       const item={key,ids,point:point(g),selected:ids.includes(selected),rows:g.rows,visual}
       next.set(key,item)
+    }
+    if(saved.roomMetric){
+      const pins=[]
+      for(const item of next.values()){
+        let offset
+        try{offset=common.project(item.point)}catch{/* Projection may not be ready until idle. */}
+        if(!Number.isFinite(offset?.x)||!Number.isFinite(offset?.y)){
+          const {center,width,height}=common.view()
+          const origin=worldPoint(center.lat,center.lng,zoom),p=worldPoint(item.point.lat,item.point.lng,zoom)
+          offset={x:p.x-origin.x+width/2,y:p.y-origin.y+height/2}
+        }
+        pins.push({key:item.key,x:offset.x,y:offset.y,selected:item.selected,image:item.visual.metric?.image})
+      }
+      const layout=placeMarkerMetrics(pins,{width:host.clientWidth,height:host.clientHeight})
+      for(const {key,visual} of next.values()){
+        if(visual.metric)visual.metric.placement=layout.get(key)
+        if(pins.length>1||visual.metric?.placement?.top<0)visual.label=''
+      }
+    }
+    for(const [key,item] of next){
       const before=groups.get(key)
       if(!before)add.push(item)
       else if(before.selected!==item.selected||JSON.stringify(before.visual)!==JSON.stringify(item.visual)||before.point.lat!==item.point.lat||before.point.lng!==item.point.lng)update.push(item)
