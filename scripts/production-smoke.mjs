@@ -57,6 +57,14 @@ try{
       console.log('Live stay search',mobile,await search.locator('p[role=status]').last().innerText());
       await search.locator('[name=keyword]').fill('유명산');
       await search.locator('button[type=submit]').click();
+      await search.locator('.hn-media-open').first().click()
+      const viewer=page.locator('.hn-photo-viewer[open]')
+      await viewer.waitFor()
+      await viewer.getByRole('button',{name:'사진 확대',exact:true}).click()
+      assert.equal(await viewer.getByRole('button',{name:'원래 크기'}).textContent(),'150%')
+      console.log('Live room viewer',mobile,await viewer.locator('select option').allTextContents())
+      await viewer.getByRole('button',{name:'닫기',exact:true}).click()
+      await viewer.waitFor({state:'detached'})
       await search.locator('[data-room]').first().click();
       await search.locator('[data-room]').nth(1).click();
       assert.equal(await search.locator('thead th').count(),3);

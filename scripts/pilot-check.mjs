@@ -143,8 +143,24 @@ async function check(mobile){
     const first=await opener.getAttribute('src')
     await page.keyboard.press('ArrowRight')
     assert.notEqual(await opener.getAttribute('src'),first)
-    if(mobile)assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true)
-    else await page.keyboard.press('Escape')
+    if(mobile){
+      const client=await context.newCDPSession(page)
+      const b=await viewer.locator('.hn-photo-stage').boundingBox()
+      const touch=(type,...xs)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:xs.map((x,id)=>({x,y:b.y+b.height/2,id}))})
+      await touch('touchStart',120,210)
+      await touch('touchMove',80,250)
+      await touch('touchEnd')
+      await page.waitForFunction(()=>parseInt(document.querySelector('.hn-photo-zoom button[aria-label="원래 크기"]').textContent)>100)
+      await viewer.getByRole('button',{name:'원래 크기'}).click()
+      await touch('touchStart',75)
+      await touch('touchMove',165)
+      await touch('touchMove',260)
+      await touch('touchEnd')
+      await page.waitForFunction(url=>document.querySelector('.hn-photo-stage img')?.src===url,first,{timeout:4000})
+      await page.keyboard.press('ArrowRight')
+      await client.detach()
+      assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true)
+    }else await page.keyboard.press('Escape')
     await $('.hn-photo-viewer').waitFor({state:'detached'})
     assert.ok(await $('.hn-detail[open]').isVisible())
     await opener.press('ArrowLeft')
@@ -309,6 +325,11 @@ async function checkDiscovery(){
   try{
     await page.goto(url)
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217)
+    await context.route('**/data/rooms/0101.json',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
+      schema:1,code:'0101',rooms:{G1:{kind:'숲속의집',name:'가',detail:{photos:[
+        ['goods/test.jpg','내부'],['goods/b.jpg','외부'],['goods/c.jpg','내부'],['goods/d.jpg','사진']
+      ]}}}
+    }}))
     await context.route('**/data/rooms/search.json',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
       schema:1,dataset:config.dataset.version,sites:{'0101':[
         ['G1','숲속의집','가',4,5,[50000,90000,100000,120000],'2026-12-24','goods/test.jpg'],
@@ -325,6 +346,30 @@ async function checkDiscovery(){
     await stay.locator('[type=submit]').click()
     assert.equal(await stay.locator('article').count(),1)
     assert.match(await stay.locator('.hn-media-cover img').getAttribute('src'),/goods\/test.jpg$/)
+    await stay.locator('.hn-media-open').click()
+    const gallery=page.locator('.hn-photo-viewer[open]')
+    await gallery.waitFor()
+    assert.ok(await gallery.evaluate(d=>Math.abs(d.clientHeight-innerHeight)<2))
+    assert.match(await gallery.locator('select').innerText(),/미분류 1/)
+    await gallery.locator('select').selectOption('객실 내부')
+    await gallery.getByRole('button',{name:'사진 확대',exact:true}).click()
+    assert.equal(await gallery.getByText('150%').count(),1)
+    const stage=await gallery.locator('.hn-photo-stage').boundingBox()
+    const swipe=async()=>{
+      await page.mouse.move(stage.x+stage.width*.75,stage.y+stage.height/2)
+      await page.mouse.down()
+      await page.mouse.move(stage.x+stage.width*.25,stage.y+stage.height/2,{steps:8})
+      await page.mouse.up()
+    }
+    await swipe()
+    assert.match(await gallery.locator('img').getAttribute('src'),/test.jpg$/)
+    await gallery.getByRole('button',{name:'원래 크기'}).click()
+    await swipe()
+    assert.match(await gallery.locator('img').getAttribute('src'),/c.jpg$/)
+    assert.ok(await gallery.getByText('다음',{exact:true}).isDisabled())
+    assert.ok(await page.evaluate(()=>hannunMapHost.handleBack()))
+    await gallery.waitFor({state:'detached'})
+    assert.ok(await stay.isVisible())
     await stay.locator('[data-favorite-room]').click()
     await stay.getByText(/검색 내 즐겨찾기 공유/).click()
     assert.equal(await $('.hn-collection-dialog .hn-thumb img').count(),1)

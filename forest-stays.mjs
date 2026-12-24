@@ -1,6 +1,7 @@
 import {loadFavorites,saveFavorites} from './forest-discovery.mjs'
-import {normalizeSavedData,mountCollectionShare,mountFilterSummary,createMediaCard,mountFieldDialog,renderComparisonTable} from './shared/index.mjs'
-import {roomRows,findRooms,money,seasons} from './forest-rooms.mjs'
+import {openPhotoViewer,photoCategory,normalizeSavedData,mountCollectionShare,mountFilterSummary,createMediaCard,mountFieldDialog,renderComparisonTable} from './shared/index.mjs'
+import {classifyRoomPhoto} from './forest-categories.mjs'
+import {catalogFor,roomRows,findRooms,money,seasons} from './forest-rooms.mjs'
 
 export function mountStays(getRows,createSync,apply){
  const key='huyang:favorite-rooms:v1'
@@ -25,7 +26,25 @@ export function mountStays(getRows,createSync,apply){
  dialog.onkeydown=e=>{if(e.key==='Escape')e.stopPropagation()}
  const status=el('p'),list=el('div'),table=el('div'),selection=el('div'),notice=el('p')
  status.setAttribute('role','status');notice.setAttribute('role','status')
- const chosen=new Map()
+ const chosen=new Map(),albums=new Map()
+ let photoRequest=0,viewer
+ async function viewRoom(r,opener){
+   const token=++photoRequest
+   const catalog=catalogFor(r.forest,undefined,label=>classifyRoomPhoto(label,photoCategory))
+   const name=r.forest.name+' · '+r.name
+   opener.setAttribute('aria-busy','true')
+   let photos
+   try{
+     if(!albums.has(r.code))albums.set(r.code,catalog.load().catch(error=>{albums.delete(r.code);throw error}))
+     photos=(await albums.get(r.code)).items.find(item=>item.id===r.id)?.photos
+   }catch{/* A known cover can still be opened when the detailed feed is offline. */}
+   finally{opener.removeAttribute('aria-busy')}
+   if(token!==photoRequest||!dialog.open||!opener.isConnected)return
+   if(!photos?.length)photos=[{url:r.image,label:'대표 사진 · 상세 사진 미확인',category:'대표 사진',source:catalog?.source}]
+   else if(photos.some(p=>p.url===r.image))photos=[...photos.filter(p=>p.url===r.image),...photos.filter(p=>p.url!==r.image)]
+   viewer=openPhotoViewer(dialog,{name,photos,opener})
+ }
+ dialog.addEventListener('close',()=>{photoRequest++;viewer?.close()})
  let rows,results=[],params={},limit
  const reset=button('조건 초기화',()=>{only=false;submit.form.reset();submit.form.requestSubmit()})
  const compare=button('비교표 보기',()=>table.scrollIntoView({block:'nearest'}))
@@ -134,7 +153,7 @@ export function mountStays(getRows,createSync,apply){
        try{await navigator.clipboard.writeText(text);copy.textContent='복사 완료'}catch{window.prompt('검색 조건을 복사하세요.',text)}
      })
      list.append(createMediaCard(document,{title:r.forest.name+' · '+r.name,
-       image:r.image,alt:r.name+' 객실 사진',fallback:'등록된 객실 사진 없음',
+       image:r.image,onImage:opener=>viewRoom(r,opener),alt:r.name+' 객실 사진',fallback:'등록된 객실 사진 없음',
        subtitle:r.kind+' · 기준 '+r.standard+'명 / 최대 '+r.max+'명 · '+r.checked+' 수집',
        value:money(r.fees[params.season]),actions:[favorite,toggle,locate,copy,official]}))
    }
@@ -165,6 +184,7 @@ export function mountStays(getRows,createSync,apply){
    else if(!submit.disabled||!retry.hidden)load()
  }
  return {open,receive(ids){incoming=ids;open()},close(){
+   if(viewer?.open){viewer.close();return true}
    if(sync?.isOpen){sync.close();return true}
    if(share.isOpen){share.close();return true}
    return panel.close()

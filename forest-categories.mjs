@@ -8,3 +8,14 @@ const rules=[
   ['주변 풍경',s=>/계곡|설경|전경|풍경|산책|숲길|폭포/.test(s)]
 ]
 export const classifyForestPhoto=(label,category)=>category(label,rules,'일반 사진')
+
+const roomRules=[
+ ['욕실',s=>/욕실|화장실|샤워실/.test(s)],
+ ['주방',s=>/주방|부엌|취사/.test(s)],
+ ['침실',s=>/침실|침대/.test(s)],
+ ['거실',s=>/거실/.test(s)],
+ ['객실 외부',s=>/외부|외관|야외/.test(s)],
+ ['객실 내부',s=>/내부|실내/.test(s)],
+ ['대표 사진',s=>/대표/.test(s)]
+]
+export const classifyRoomPhoto=(label,category)=>category(label,roomRules,'미분류')
