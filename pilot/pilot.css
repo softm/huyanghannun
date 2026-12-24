@@ -329,3 +329,15 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot [data-view=rows] .hn-list .hn-row{border-radius:10px;padding:10px 12px;margin-bottom:5px;gap:4px}
 #forest-pilot [data-view=compact] .hn-list .hn-row{border-radius:8px;padding:8px 12px;margin-bottom:4px}
 #forest-pilot .hn-row[aria-current=true]{border-color:#004541;box-shadow:inset 3px 0 #004541}
+
+#compare-dialog.hn-comparison-dialog[open]{width:min(1320px,96vw);max-width:96vw;max-height:94dvh;padding:0}
+#compare-dialog.hn-comparison-dialog #compare-table{padding:0;flex:1;min-height:0;max-height:none}
+#compare-dialog.hn-comparison-dialog .hn-comparison-table th:first-child{min-width:116px;max-width:132px}
+#compare-dialog.hn-comparison-dialog #compare-report svg{width:18px;height:18px;vertical-align:middle}
+#compare-dialog.hn-comparison-dialog #compare-clear{min-height:42px;padding:8px 12px;font-weight:700}
+.pilot-controls .hn-saved-workspace{width:100%;flex-basis:100%}
+#forest-pilot [data-workspace=saved] #pilot-filters{display:none}
+@media(max-width:640px){
+ #compare-dialog.hn-comparison-dialog[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+ #compare-dialog.hn-comparison-dialog .hn-comparison-table th:first-child{min-width:82px;max-width:96px}
+}

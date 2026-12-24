@@ -1,5 +1,5 @@
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
-import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink,loadComparison,saveComparison,toggleComparison,comparisonRows,COMPARE_LIMIT,facilityLabels} from './forest-discovery.mjs';
+import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink,loadComparison,saveComparison,toggleComparison,comparisonRows,COMPARE_LIMIT,facilityLabels,FAVORITES_KEY,COMPARE_KEY} from './forest-discovery.mjs';
 import {loadSnapshot} from './forest-data.mjs';
 import {loadSdk,createForestMap} from './forest-map.mjs';
 import {createPreviewMap} from './forest-preview-map.mjs';
@@ -8,7 +8,7 @@ import {config} from './forest-config.mjs';
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
-let pilot, searchWorkspace, commonExplore, pendingRegionFit=false;
+let pilot, searchWorkspace, commonExplore, savedSync, pendingRegionFit=false;
 let locationPoint=null,locationRequest=0;
 let storage;try{storage=globalThis.localStorage}catch{}
 const favorites=loadFavorites(storage),comparison=loadComparison(storage);
@@ -41,8 +41,13 @@ function reportFor(items,comparisonReport=false){
  return commonExplore?.openMapReport(document,{title:comparisonReport?'휴양림 비교 보고서':items[0]?.name+' 상세 보고서',items,fields:reportFields(),comparison:comparisonReport,note:'휴양림한눈 공개 데이터 기준. 실시간 예약 가능 여부 및 미확인 시설 정보는 공식 사이트에서 확인하세요.'});
 }
 function showComparison(){
- const items=comparisonRows(rows,comparison),host=$('compare-table');host.replaceChildren();if($('compare-report'))$('compare-report').disabled=!items.length;
- $('compare-note').textContent=items.length+'개 / 최대 '+COMPARE_LIMIT+'개 · 공개 정보 기준이며 예약 가능 여부는 제공하지 않습니다.';
+ const items=comparisonRows(rows,comparison),host=$('compare-table');if(!commonExplore?.renderComparisonTable)host.replaceChildren();if($('compare-report'))$('compare-report').disabled=!items.length;
+ $('compare-note').textContent=items.length+'개 / 최대 '+COMPARE_LIMIT+'개 · 공개 정보 기준이며 예약 가능 여부는 제공하지 않습니다.'+(comparison.size>items.length?' · 현재 자료에서 확인되지 않는 '+(comparison.size-items.length)+'곳의 저장 ID는 유지합니다.':'');
+ if(commonExplore?.renderComparisonTable){
+   const fields=[['구분',r=>typeLabel(r)],['지역',r=>r.region],['주소',r=>r.address],['숙박',r=>stayLabel(r)],['시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity],['관리기관',r=>r.operator],['전화',r=>r.phone],...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['공식 예약',r=>reservationLink(r)]].map(([label,value])=>({label,value,...(label==='공식 예약'?{render(v,r,doc){const a=doc.createElement('a');a.href=v.href;a.textContent=v.label;a.target='_blank';a.rel='noopener noreferrer';return a}}:{})}))
+   commonExplore.renderComparisonTable(host,{items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
+   return;
+ }
  if(!items.length){host.append(text('p','비교할 휴양림을 상세 화면에서 담아 주세요.','empty'));return;}
  const table=document.createElement('table'),head=document.createElement('thead'),tr=document.createElement('tr');
  const first=text('th','항목');first.scope='col';tr.append(first);
@@ -58,7 +63,8 @@ $('compare-open').onclick=()=>{showComparison();if(!compareDialog.open)compareDi
 $('compare-close').onclick=()=>compareDialog.close();
 $('compare-clear').onclick=()=>{comparison.clear();saveComparison(storage,comparison);updateComparison();showComparison();render();};
 updateComparison();
-function updateFavoriteCount(){$('favorite-count').textContent=String(favorites.size);}
+function updateFavoriteCount(){$('favorite-count').textContent=String(favorites.size);pilot?.refreshSavedWorkspace();}
+function changeFavorite(r){if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);const saved=saveFavorites(storage,favorites);updateFavoriteCount();render();return {saved,message:saved?(favorites.has(r.forestId)?'즐겨찾기에 담았습니다.':'즐겨찾기에서 뺐습니다.'):'브라우저 저장 불가 · 현재 화면에서만 유지'};}
 updateFavoriteCount();
 const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+' km (직선)':'';
 const countText=n=>n.toLocaleString('ko-KR')+'건';
@@ -176,10 +182,7 @@ function showDetail(r){
 
   const fave=$('favorite-toggle');const update=()=>{const on=favorites.has(r.forestId);fave.setAttribute('aria-pressed',String(on));fave.textContent=on?'★ 즐겨찾기 해제':'☆ 즐겨찾기 추가';};
   $('favorite-status').hidden=true;update();
-  fave.onclick=()=>{if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);
-    const saved=saveFavorites(storage,favorites);update();updateFavoriteCount();
-    $('favorite-status').hidden=saved;$('favorite-status').textContent=saved?'':'브라우저 저장 불가 · 현재 화면에서만 유지됩니다.';
-    render();};
+  fave.onclick=()=>{const result=changeFavorite(r);update();$('favorite-status').hidden=result.saved;$('favorite-status').textContent=result.saved?'':result.message;};
   if(!pilot&&!detail.open)detail.showModal();
 }
 function select(r,focus){
@@ -256,13 +259,49 @@ async function initializeMap(){
   }
   preview('preview','지도 미리보기 (OSM)');
 }
+function readDeviceSaved(){
+ if(!storage)throw Error('이 브라우저에서 기기 저장소를 사용할 수 없습니다.');
+ const parse=key=>JSON.parse(storage.getItem(key)??'[]');
+ return commonExplore.normalizeSavedData({schema:1,favorites:parse(FAVORITES_KEY),comparison:parse(COMPARE_KEY)},{compareLimit:COMPARE_LIMIT});
+}
+function writeDeviceSaved(next,expected){
+ const current=readDeviceSaved();
+ if(JSON.stringify(current)!==JSON.stringify(expected))throw Error('기기 자료가 변경되었습니다. 다시 확인해 주세요.');
+ const oldFavorites=storage.getItem(FAVORITES_KEY),oldComparison=storage.getItem(COMPARE_KEY);
+ // The user explicitly confirmed the replacement. Back up both exact original values first.
+ const backupKey='huyang-saved-backup-v1:'+Date.now()+':'+crypto.randomUUID();
+ storage.setItem(backupKey,JSON.stringify({favorites:oldFavorites,comparison:oldComparison}));
+ try{
+   storage.setItem(FAVORITES_KEY,JSON.stringify(next.favorites));
+   storage.setItem(COMPARE_KEY,JSON.stringify(next.comparison));
+ }catch(error){
+   try{for(const [key,raw] of [[FAVORITES_KEY,oldFavorites],[COMPARE_KEY,oldComparison]])raw===null?storage.removeItem(key):storage.setItem(key,raw)}catch{}
+   throw Error('기기 저장에 실패했습니다. 기존 자료 백업을 보존했습니다.');
+ }
+ favorites.clear();next.favorites.forEach(id=>favorites.add(id));
+ comparison.clear();next.comparison.forEach(id=>comparison.add(id));
+ updateFavoriteCount();updateComparison();render();
+}
+function createForestSavedSync(){
+ const account=()=>window.SoftmAccounts?.get('huyanghannun');
+ const getSession=()=>{const client=account();return {uid:client?.currentUser?.uid,client};};
+ async function verifiedClient(session){const client=await session.client.ready();if(account()!==session.client||client.currentUser?.uid!==session.uid)throw Error('로그인 상태가 변경되었습니다. 다시 확인해 주세요.');return client;}
+ const itemId='map-saved-v1';
+ return commonExplore.mountSavedSync(document,{getSession,readLocal:readDeviceSaved,writeLocal:writeDeviceSaved,compareLimit:COMPARE_LIMIT,
+   async readRemote(session,password){const client=await verifiedClient(session);return client.get(itemId,{password})},
+   async writeRemote(session,data,password,revision){const client=await verifiedClient(session);return client.put(itemId,data,{password,expectedRevision:revision})}
+ });
+}
+
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.7'){
+  if(document.documentElement.dataset.pilot==='0.4.8'){
     commonExplore=await import('./shared/index.mjs');
-    const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.textContent='비교함 보고서';compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);$('compare-clear').before(compareReport);
+    const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.append(commonExplore.mapIcon(document,'report'),document.createTextNode(' 비교함 보고서'));compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);
+    compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);
+    savedSync=createForestSavedSync();
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({
-      map,detail,query,favorites,comparison,comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,reportFor,
+      map,detail,query,favorites,comparison,comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,openSavedSync:()=>savedSync.open(),closeSavedSync:()=>{if(!savedSync.isOpen)return false;savedSync.close();return true;},
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
       workspaceChange,shareFilters:publicFilters,
@@ -281,7 +320,7 @@ async function main(){
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.
   const mapTask=initializeMap().catch(e=>{map.textContent='지도 연결 실패 · 목록으로 검색할 수 있습니다';console.warn(e);});
   try{
-    const data=await loadSnapshot(config.dataset);rows=data.rows;ready=true;for(const id of [...comparison])if(!rows.some(r=>r.forestId===id))comparison.delete(id);updateComparison();
+    const data=await loadSnapshot(config.dataset);rows=data.rows;ready=true;updateComparison();updateFavoriteCount();
     dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);
     dataStatus.title='Worker '+data.manifest.dataVersion+' · '+data.manifest.generatedAt;
     document.body.dataset.dataVersion=data.manifest.dataVersion;
