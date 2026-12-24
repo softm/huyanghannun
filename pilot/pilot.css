@@ -321,3 +321,11 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 .hn-filter-dialog #clear{grid-column:1/-1}
 .hn-filter-dialog .discovery-bar{flex-wrap:wrap}
 .hn-filter-dialog .search-grid select{min-width:0;width:100%}
+
+/* Care-style list hierarchy; only real forest fields are displayed. */
+#forest-pilot .hn-tools{gap:6px;padding-block:5px}
+#forest-pilot .hn-list .hn-row{border-color:#dce7e3;background:#fff}
+#forest-pilot [data-view=cards] .hn-list .hn-row{border-radius:12px;gap:7px;margin-bottom:9px}
+#forest-pilot [data-view=rows] .hn-list .hn-row{border-radius:10px;padding:10px 12px;margin-bottom:5px;gap:4px}
+#forest-pilot [data-view=compact] .hn-list .hn-row{border-radius:8px;padding:8px 12px;margin-bottom:4px}
+#forest-pilot .hn-row[aria-current=true]{border-color:#004541;box-shadow:inset 3px 0 #004541}

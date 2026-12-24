@@ -1,4 +1,5 @@
 import {mountMapUI} from './shared/ui.mjs'
+import {mountCompareTray} from './shared/compare-tray.mjs'
 import {mountFilterPopup} from './shared/filter-popup.mjs'
 import {navigationLinks} from './shared/navigation.mjs'
 import {mapIcon} from './shared/icons.mjs'
@@ -8,7 +9,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({map,detail,query,favorites,comparison,distanceLabel,showDetail,changeComparison,reportFor,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({map,detail,query,favorites,comparison,comparisonItems,distanceLabel,showDetail,changeComparison,reportFor,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -54,7 +55,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   const mapInfo=document.createElement('div');mapInfo.className='forest-map-info'
   const mapTitle=document.createElement('strong');mapTitle.textContent='전국 자연휴양림 지도'
   mapInfo.append(mapTitle,$('map-provider'))
-  let catalog=[], storage, searchSnapshot, restoringAccount=false
+  let catalog=[], storage, searchSnapshot, restoringAccount=false, tray
   let finishInitialization, initialized=new Promise(resolve=>finishInitialization=resolve)
   try { storage=sessionStorage } catch {}
   const returnStore=storage?createReturnStore({storage,key:"huyanghannun:host"}):null
@@ -98,6 +99,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
       const report=document.querySelector('.hn-report[open]');if(report){report.close();return true}
       for(const id of ['compare-dialog','group-detail']){const d=$(id);if(d?.open){d.close();return true}}
       if(filterPopup.isOpen){filterPopup.close();return true}
+      if(tray?.isExpanded){tray.collapse();return true}
       return false
     },
     shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','type','stay','facility'],
@@ -121,7 +123,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     },
     bottomNav:[{icon:'search',label:'휴양림 찾기',run:app=>{app.setWorkspace('search');app.setMode('map')}},{icon:'saved',label:'즐겨찾기',run:app=>app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
-    theme:{primary:'#176248',accent:'#b64c26',sidebar:'clamp(340px,27vw,560px)'},
+    theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(340px,27vw,560px)'},
     menu:[
       {icon:'saved',label:'즐겨찾기 / 검색 결과',run(app){app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')}},
       {icon:'filter',label:'검색 필터 열기',run(){filterPopup.open()}},
@@ -168,6 +170,8 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   workspace.hidden=true
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
+  tray=mountCompareTray(root,{onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
+  tray.update(comparisonItems())
   // Native host calls this synchronously and only falls back to goBack if false.
   window.hannunMapHost=Object.freeze({
     handleBack:()=>ui.handleBack(),
@@ -188,6 +192,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
+    refreshCompareTray:()=>tray.update(comparisonItems()),
     focusCurrentLocation(){ui.closeDetail();ui.setMode('map')},
     finishInitialization(ok){ui.syncMapType();finishInitialization(ok)},
     select:id=>ui.controller.select(id,'marker'),
@@ -195,6 +200,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     sync(rows){
       const same=rows.length===catalog.length && rows.every((r,i)=>r.forestId===catalog[i].forestId)
       catalog=rows
+      tray.update(comparisonItems())
       ui.refreshRowActions()
       if(restoringAccount)return
       // Updating a saved flag must preserve the open detail and its return target.

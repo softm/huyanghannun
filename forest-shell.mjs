@@ -19,7 +19,7 @@ for(const [key,label] of facilities){
  const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',render);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
 }
 const facilitySelections=()=>[...$('facility-chips').querySelectorAll('input:checked')].map(e=>e.value);
-function updateComparison(){ $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size; }
+function updateComparison(){ $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
 function compareButton(r){
  const b=$('compare-toggle'),on=comparison.has(r.forestId);b.setAttribute('aria-pressed',String(on));b.textContent=on?'비교함에서 빼기':'비교함에 담기';
 }
@@ -257,12 +257,12 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.6'){
+  if(document.documentElement.dataset.pilot==='0.4.7'){
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.textContent='비교함 보고서';compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);$('compare-clear').before(compareReport);
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({
-      map,detail,query,favorites,comparison,distanceLabel,showDetail,changeComparison,reportFor,
+      map,detail,query,favorites,comparison,comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,reportFor,
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
       workspaceChange,shareFilters:publicFilters,
