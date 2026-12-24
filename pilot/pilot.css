@@ -222,7 +222,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot{min-height:0;border:0;border-radius:0}
  #forest-pilot .hn-header{padding:6px 14px}
  #forest-pilot .hn-brand{display:block;font-size:22px;padding-left:36px;background:url('./icon.svg') left center/29px 29px no-repeat}
- #forest-pilot .hn-header .header-actions{margin:auto;display:flex;flex-direction:row;gap:14px;align-items:center}
+ #forest-pilot .hn-header .header-actions{margin:0;display:flex;flex-direction:row;gap:14px;align-items:center}
  #forest-pilot .hn-sidebar-controls .pilot-controls{display:grid;gap:6px;padding:0}
  #forest-pilot .hn-sidebar-controls .results-bar{display:grid;gap:6px;margin:0}
  #forest-pilot .hn-sidebar-controls .view-actions{margin:0;justify-content:space-between;flex-wrap:wrap}
@@ -247,18 +247,14 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot .forest-actions svg{width:17px;height:17px}
 #forest-pilot .hn-detail-actions .forest-actions{margin:0}
 #forest-pilot .hn-card-metrics .hn-metric{opacity:1}
-#forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:12px;display:block}
+:where(#forest-pilot) .hn-row .hn-card-metrics .hn-metric small{font-size:12px;display:block}
 @media(max-width:1000px) and (orientation:landscape) and (max-height:600px){#forest-pilot .hn-detail-actions .forest-actions button{min-height:32px;font-size:12px;padding:3px}}
 
-.forest-header-nav{display:none}
 #forest-pilot .forest-detail-metrics{margin:10px 0}
 #forest-pilot .forest-detail-metrics .hn-metric b{font-size:16px}
 #map .naver-single{position:relative}
 #map .forest-selected-label{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);width:max-content;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:2px solid #176248;border-radius:8px;padding:5px 9px;background:#fff;color:#173f35;font-size:13px;box-shadow:0 2px 6px #0003}
 @media(min-width:1001px){
- #forest-pilot .forest-header-nav{display:flex;gap:5px;align-items:center}
- #forest-pilot .forest-header-nav button{border:0;white-space:nowrap;font-size:14px}
- #forest-pilot .forest-header-nav [aria-pressed=true]{background:var(--hn-tint);color:var(--hn-primary)}
  #forest-pilot .hn-tools{justify-content:flex-end}
  #forest-pilot .hn-count{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 }
@@ -275,12 +271,11 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot .naver-single.selected-marker{outline:3px solid #2e6ba9}
 @media(min-width:1001px){
  #forest-pilot .hn-header .header-actions{gap:16px}
- #forest-pilot .forest-header-nav button{min-height:44px;font-size:15px;padding:8px 12px}
  #forest-pilot .forest-quick-filters select,#forest-pilot .hn-sidebar-controls .hn-search input{font-size:15px;min-height:48px}
  #forest-pilot .forest-quick-filters label{font-size:13px}
  #forest-pilot [data-view=cards] .hn-list .hn-row{padding:14px;gap:6px;margin-bottom:9px}
  #forest-pilot .hn-row .hn-card-metrics{gap:8px}
- #forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:13px}
+ :where(#forest-pilot) .hn-row .hn-card-metrics .hn-metric small{font-size:13px}
  #forest-pilot .hn-content :is(dt,dd){padding:10px 0;font-size:15px}
  #forest-pilot .hn-content .forest-detail-body{line-height:1.55}
 }
@@ -302,7 +297,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .forest-quick-filters select{min-height:42px;padding-block:5px}
  #forest-pilot .hn-sidebar-controls .hn-search{min-height:44px}
  #forest-pilot .hn-sidebar-controls .hn-search input{min-height:44px}
- #forest-pilot .hn-row .hn-card-metrics .hn-metric small{display:flex}
+ :where(#forest-pilot) .hn-row .hn-card-metrics .hn-metric small{display:flex}
 }
 #forest-pilot .forest-actions a{gap:4px}
 #forest-pilot .forest-detail-metrics .hn-metric small{display:flex}
@@ -326,8 +321,8 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot .hn-tools{gap:6px;padding-block:5px}
 #forest-pilot .hn-list .hn-row{border-color:#dce7e3;background:#fff}
 #forest-pilot [data-view=cards] .hn-list .hn-row{border-radius:12px;gap:7px;margin-bottom:9px}
-#forest-pilot [data-view=rows] .hn-list .hn-row{border-radius:10px;padding:10px 12px;margin-bottom:5px;gap:4px}
-#forest-pilot [data-view=compact] .hn-list .hn-row{border-radius:8px;padding:8px 12px;margin-bottom:4px}
+#forest-pilot [data-view=rows] .hn-list .hn-row{border-radius:10px;margin-bottom:5px;gap:4px}
+#forest-pilot [data-view=compact] .hn-list .hn-row{border-radius:8px;margin-bottom:4px}
 #forest-pilot .hn-row[aria-current=true]{border-color:#004541;box-shadow:inset 3px 0 #004541}
 
 #compare-dialog.hn-comparison-dialog[open]{width:min(1320px,96vw);max-width:96vw;max-height:94dvh;padding:0}
@@ -412,3 +407,28 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 }
 #map .naver-cluster{position:relative}
 .forest-stays .hn-media-open[aria-busy=true]{opacity:.6;cursor:progress}
+#forest-pilot .forest-account-login{display:none}
+@media(min-width:1001px){
+ #forest-pilot .hn-header:has(softm-site-account[data-auth-state=guest]) .forest-account-login{display:flex;align-items:center;white-space:nowrap;font-size:13px}
+ #forest-pilot .forest-account-login svg{display:none}
+ #forest-pilot .hn-header #data-status:not([data-state=error]),#forest-pilot .results-bar #status{display:none}
+ #forest-pilot [data-mode=list] .view-actions:has(#clear-area[hidden]){display:none}
+ #forest-pilot .hn-sidebar-controls #pilot-filters{background:#a5ece4;color:#004541;border-radius:24px}
+}
+@media(min-width:1001px){
+ #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .pilot-controls{display:contents}
+ #forest-pilot [data-mode=map] .hn-sidebar-controls #pilot-filters{min-width:76px}
+ #forest-pilot [data-mode=map] .hn-sidebar-controls #stay-search{justify-self:start;min-height:32px}
+ #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .results-bar{grid-row:3;justify-self:end;max-width:calc(100% - 104px)}
+ #forest-pilot [data-mode=map][data-workspace=search] #stay-search{grid-row:3;align-self:start}
+ #forest-pilot [data-mode=map] .hn-sidebar-controls .hn-search{min-width:0}
+ #forest-pilot .hn-header:has(softm-site-account) .header-actions{margin:0}
+}
+@media(min-width:1001px) and (max-width:1199px){
+ #forest-pilot .hn-header:has(softm-site-account) .forest-account-login{display:none}
+ #forest-pilot .hn-header:has(softm-site-account) .hn-result-type{width:75px}
+}
+@media(min-width:1001px){
+ #forest-pilot [data-mode=map] .results-bar>div:first-child:not(:has(#area-status:not(:empty))){display:none}
+ #forest-pilot [data-mode=map] .hn-sidebar-controls #pilot-filters{min-height:42px}
+}

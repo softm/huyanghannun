@@ -370,7 +370,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.23'){
+  if(document.documentElement.dataset.pilot==='0.4.24'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -458,7 +458,7 @@ async function main(){
     if(config.dataset.latest)void refreshRooms(data.manifest.dataVersion);
     populateFilters();render();
   }catch(e){
-    dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
+    dataStatus.dataset.state='error';dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
     $('data-error').hidden=false;$('data-error').textContent=e.message;
   }
   await mapTask;

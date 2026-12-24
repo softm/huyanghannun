@@ -53,6 +53,22 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    if(!mobile){
+      const quick=$('.hn-result-type')
+      await quick.selectOption('national');await count(49)
+      assert.equal(await $('#type').inputValue(),'national')
+      await quick.selectOption('');await count(217)
+      const staySwitch=$('.hn-result-strip [role=switch]')
+      await staySwitch.click()
+      assert.equal(await $('#stay').inputValue(),'yes')
+      assert.equal(await staySwitch.getAttribute('aria-checked'),'true')
+      await staySwitch.click();await count(217)
+      await $('.hn-result-nav button').nth(1).click()
+      await page.waitForSelector('[data-workspace=saved][data-mode=list]')
+      await $('.hn-result-nav button').first().click()
+      await page.waitForSelector('[data-workspace=search]')
+      await $('.hn-segment [data-mode=map]').click();await count(217)
+    }
     if(mobile){
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus')
       assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),false)
@@ -336,7 +352,7 @@ async function checkDiscovery(){
         ['G2','휴양관','나',3,4,[30000,50000,80000,90000],'2026-12-24']
       ]}
     }}))
-    await menu('객실 찾기 · 가격 비교')
+    await $('.hn-result-nav button').filter({hasText:'맞춤찾기'}).click()
     const stay=$('.forest-stays')
     await stay.locator('article').first().waitFor()
     assert.equal(await stay.locator('article').count(),2)

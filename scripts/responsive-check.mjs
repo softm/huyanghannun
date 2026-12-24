@@ -30,6 +30,7 @@ async function check(width,height){
     geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']})
   for(const [uri,body] of [[config.dataset.manifestUrl,manifest],[gzipUrl,gzip]])await context.route(uri,r=>r.fulfill({body,headers:{'Access-Control-Allow-Origin':'*'}}))
   await context.route('https://tile.openstreetmap.org/**',r=>r.abort())
+  await context.route("https://image.foresttrip.go.kr/**",r=>r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"><rect width="400" height="200" fill="#d6e6e0"/></svg>'}))
   const page=await context.newPage()
   page.setDefaultTimeout(7000)
   const $=s=>page.locator(s)
@@ -66,11 +67,13 @@ async function check(width,height){
     }
     await $('.hn-segment [data-mode=list]').click()
     await shot('list')
+    if(width>1000){assert.equal(await $('.hn-result-nav button').allTextContents().then(labels=>labels.map(s=>s.trim()).join(',')),'휴양림찾기,담은휴양림,맞춤찾기');assert.equal(await $('.hn-regions select').count(),2);assert.equal(await $('.hn-stats b').count(),4)}
     assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
     assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))
     for(const view of ['rows','compact','cards']){
       await $('.hn-views [data-view='+view+']').click()
       assert.equal(await $('[data-hannun-map]').getAttribute('data-view'),view)
+      if(width>1000){await shot(view);assert.equal(await $('.hn-result-columns').isVisible(),view!=='cards');assert.equal(await $('.hn-card-photo').first().isVisible(),view!=='compact')}
     }
     await $('#query').fill('유명산');await count(1)
     await $('.hn-row').click()
