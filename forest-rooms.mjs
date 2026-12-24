@@ -16,7 +16,7 @@ export async function refreshRooms(dataset){
 }
 export const seasons=['비수기 평일','비수기 주말','성수기 평일','성수기 주말']
 export const money=n=>Number.isSafeInteger(n)&&n>0?n.toLocaleString('ko-KR')+'원':'공식 안내 확인'
-export function catalogFor(forest,fetchSite=read){
+export function catalogFor(forest,fetchSite=read,classify=label=>label){
  const ref=index.items[forest.forestId]
  if(!Array.isArray(ref)||ref[0]!==forest.name||!/^(ID\d{8}|\d{4})$/.test(ref[1]))return null
  const code=ref[1]
@@ -33,7 +33,7 @@ export function catalogFor(forest,fetchSite=read){
      if(d.checked)fields.push(['상세 수집일',d.checked])
      const images=d.photos?.length?d.photos:[[r.thumb,'대표 사진']]
      const photos=images.filter(([path])=>/^(goods|null)\/[\w/-]+\.(jpe?g|png|webp)$/i.test(path)).map(([path,category])=>({
-       url:'https://image.foresttrip.go.kr/ino/'+path,label:r.name+' · '+category,category,source
+       url:'https://image.foresttrip.go.kr/ino/'+path,label:r.name+' · '+category,category:classify(category),source
      }))
      if(!photos.length)fields.push(['사진','등록 정보 없음'])
      return {id:code+"-"+gid,label:r.kind+' · '+r.name+' · '+r.size,fields,photos}

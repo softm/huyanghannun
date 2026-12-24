@@ -411,3 +411,4 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  .pilot-controls .hn-active-filters button{font-size:12px;padding:4px 7px;min-height:32px}
 }
 #map .naver-cluster{position:relative}
+.forest-stays .hn-media-open[aria-busy=true]{opacity:.6;cursor:progress}

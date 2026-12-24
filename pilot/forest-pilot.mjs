@@ -1,7 +1,7 @@
 import {mountStays} from './forest-stays.mjs'
 import {catalogFor} from './forest-rooms.mjs'
 import {mountLocationHelp,mountSearchTools,mountPwaGuide,photoCategory} from './shared/discovery-tools.mjs'
-import {classifyForestPhoto} from './forest-categories.mjs'
+import {classifyForestPhoto,classifyRoomPhoto} from './forest-categories.mjs'
 import {forestPhotos} from './forest-photos.mjs'
 import {mountDetailTools,mountDetailCatalog} from './shared/detail-tools.mjs'
 import {createMapShareUrl} from './shared/session.mjs'
@@ -196,7 +196,7 @@ export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,
       // The library detaches the slot before navigating to the next item.
       detail.append(body)
       showDetail(forest)
-      const catalog=catalogFor(forest)
+      const catalog=catalogFor(forest,undefined,label=>classifyRoomPhoto(label,photoCategory))
       rooms.replaceChildren()
       if(catalog){
         const ids=matches?.get(forest.forestId)
