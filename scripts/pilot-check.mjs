@@ -28,6 +28,12 @@ async function check(mobile){
   const context=await browser.newContext({viewport:{width,height:mobile?844:900},isMobile:mobile,hasTouch:mobile,
     geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']})
   for(const [uri,body] of [[config.dataset.manifestUrl,manifest],[gzipUrl,gzip]])await context.route(uri,r=>r.fulfill({body,headers:{'Access-Control-Allow-Origin':'*'}}))
+  await context.route('**/data/rooms/0101.json',route=>route.fulfill({headers:{'Access-Control-Allow-Origin':'*'},json:{
+    schema:1,code:'0101',listed:'2026-12-24',rooms:{
+      G1:{kind:'숲속의집',name:'가',size:'5인실',detail:{capacity:[4,5],fees:[10000,20000,30000,40000],photos:[['goods/test.jpg','내부']]}},
+      G2:{kind:'휴양관',name:'나',size:'2인실'}
+    }
+  }}))
   await context.route('https://tile.openstreetmap.org/**',r=>r.abort())
   // Offline gallery navigation fixture. The source URL and credit are checked independently.
   await context.route("https://image.foresttrip.go.kr/**",r=>r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
@@ -142,6 +148,15 @@ async function check(mobile){
     await $('#compare-toggle').click()
     await $('#favorite-toggle').click()
     await shot('detail')
+    const catalog=$('.hn-detail-catalog')
+    await catalog.locator('summary').click()
+    await catalog.locator('select').waitFor()
+    assert.match(await catalog.innerText(),/40,000원/)
+    assert.equal(await catalog.locator('img').getAttribute('src'),'https://image.foresttrip.go.kr/ino/goods/test.jpg')
+    await catalog.locator('select').selectOption({index:1})
+    assert.match(await catalog.innerText(),/숲나들e에서 확인/)
+    assert.equal(await catalog.locator('img').count(),0)
+    await catalog.locator('summary').click()
     await $('.hn-close').click()
     await $('[data-marker="national:101"]').click()
     await $('.hn-close').click()

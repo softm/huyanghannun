@@ -67,6 +67,11 @@ try{
       await page.waitForFunction(()=>!history.state?.['hn-huyanghannun']&&!document.querySelector('.hn-detail').open);
       await page.locator('[data-naver-marker="national%3A101"]').click();
       assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
+      const rooms=page.locator('.hn-detail-catalog');
+      await rooms.locator('summary').click();
+      await rooms.locator('select').waitFor();
+      console.log('Live rooms',mobile,await rooms.locator('option').count(),await rooms.locator('dd').allTextContents());
+      await rooms.locator('summary').click();
       if(mobile){
         await page.setViewportSize({width:568,height:320});await tileCoverage();
         assert.ok(await page.evaluate(()=>{const r=document.querySelector('.hn-detail .hn-foot').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=30}));
