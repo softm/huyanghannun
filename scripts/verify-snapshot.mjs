@@ -91,6 +91,6 @@ for(const r of mapped){
 }
 assert.deepEqual([original.size,codes.size,urls.size],[122,111,546]);
 assert.deepEqual([supplemented.size,roomSites.size,roomUrls.size],[28,25,75])
-assert.deepEqual([added.size,linked.size,mapped.length],[59,4,211])
+assert.deepEqual([added.size,linked.size,mapped.length],[61,4,213])
 assert.ok(mapped.every(r=>forestPhotos(r).some(p=>!p.label.includes('배치도'))))
 console.log('Official gallery verified',mapped.length,codes.size,urls.size);

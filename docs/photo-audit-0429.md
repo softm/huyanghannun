@@ -1,19 +1,17 @@
 # 휴양림 사진 추가 점검 · 2026-12-25
 
-이번에 입화산·간월·구름산·양을산 4곳의 공식 JPEG를 확인했다. 간월은 임시 미운영 표시를 유지한다.
+입화산·간월·구름산·양을산·국망봉과 심천치유자연휴양림야영장 등 공식 JPEG 6개를 추가 확인했다. 간월의 임시 미운영 표시는 유지한다. 국망봉은 늠바위길 207-28 주소를 확인했다. 심천은 한국관광공사가 같은 휴양림 이름으로 소개한 부속 야영장(신동길 239-123) 외부 사진이다. 휴양림 본관이나 객실로 표시하지 않는다.
 
-기존 대표 후보 148개에 공식 출처 59개 기록과 동일 시설의 별칭 4개 기록을 추가했다. 전국 데이터의 217개 ID 중 211개에 후보가 있다. 중복 표기가 있어 실제 고유 시설 수와 다르다. 이미지 바이너리를 재배포하지 않고 출처와 외부 주소만 연결했다. 외부 서버 응답이나 표시 허용 여부는 바뀔 수 있다.
+기존 대표 후보 148개에 공식 출처 61개 기록과 동일 시설의 별칭 4개 기록을 추가했다. 전국 데이터의 217개 ID 중 213개에 후보가 있다. 중복 표기가 있어 실제 고유 시설 수와 다르다. 이미지 바이너리를 재배포하지 않고 출처와 외부 주소만 연결했다. 외부 서버 응답이나 표시 허용 여부는 바뀔 수 있다.
 
-## 남은 시설 6개
+## 남은 시설 4개
 
 이름, 주소, 이미지가 일치하는 공식 자료를 확인하기 전까지 비워 둔다. 특히 국립방장산 기록의 추암로 주소와 숲나들e 방장산의 방장로 주소가 다르다. 소선암의 기존 데이터 URL은 소백산으로 연결돼 사진에는 별도로 확인한 소선암 공식 페이지를 사용했다.
 
-- 심천치유자연휴양림 · standard:2de347dc44ef280f7594dc11
 - 국립방장산자연휴양림 · standard:412ee17fb4eac6f96f964949
 - 서대산약용자연휴양림 · standard:7b0f6831d25c8d07640fcf71
 - 진산자연휴양림 · standard:de2706f29902f6702adc3f7c
 - 용궐산자연휴양림 · standard:eae4f40ca29c7bc6a6377a31
-- 국망봉자연휴양림 · standard:f4ef17eadb701a6d40c83157
 
 ## 객실 5실
 
@@ -41,6 +39,7 @@
 | 동강전망자연휴양림 | standard:242f113b0584ef65d00cee29 | [공식 페이지](https://access.visitkorea.or.kr/ms/detail.do?cotId=81e6fef0-f206-4c80-ba55-67a97ee5f3a2) · [사진](https://access.visitkorea.or.kr/bfvk_img/call?cmd=VIEW&id=aa68e20c-f215-486b-ac78-cefee112ec07&v=18225801) |
 | 용인자연휴양림 | standard:269b73c0be5f7ce34285ef88 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030031) · [사진](https://image.foresttrip.go.kr/frip/3ba3aba9-e18e-4c3e-864a-4b468e51de4d.jpg) |
 | 유치자연휴양림 | standard:2d331fea27a0bb1d037aae7e | [공식 페이지](https://gocamping.or.kr/bsite/camp/info/read.do?c_no=2521) · [사진](https://gocamping.or.kr/upload/camp/2521/thumb/thumb_720_5436QQGcP59KSHNGgT07rKl4.jpg) |
+| 심천치유자연휴양림 | standard:2de347dc44ef280f7594dc11 | [공식 페이지](https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=100257&viewType=read01) · [사진](https://www.gocamping.or.kr/upload/camp/100257/thumb/thumb_720_0811vXus1m8ylXKYFOzXZnmP.jpg) |
 | 금봉자연휴양림 | standard:36d6357e6bb763c7b002c081 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030075) · [사진](https://image.foresttrip.go.kr/frip/0ed67710-7cf1-41ad-b695-b95dc9818510.jpg) |
 | 좌구산자연휴양림 | standard:3bca324b65cccad7005ccae3 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030089) · [사진](https://image.foresttrip.go.kr/frip/b3cd5fd7-3579-47a3-b10d-5338bda4454e.jpg) |
 | 안면도자연휴양림 | standard:3d0f254756976f5460f6d32e | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030086) · [사진](https://image.foresttrip.go.kr/frip/cf66aa66-a82e-4800-b36b-601e8d76bfc1.jpg) |
@@ -87,5 +86,6 @@
 | 흥부골자연휴양림 | standard:f2e12a9dd5eddca810bca4a0 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030101) · [사진](https://image.foresttrip.go.kr/frip/e6c8fb5c-c278-4528-a769-fe93024fda2c.jpg) |
 | 장항송림자연휴양림 | standard:f2fac1fc50440bdfbdce4396 | [공식 페이지](https://access.visitkorea.or.kr/ms/detail.do?cotId=eb4cac5b-a705-4362-acf3-936e483a7f79) · [사진](https://access.visitkorea.or.kr/bfvk_img/call?cmd=VIEW&id=f165207b-36d2-4c12-a5d3-98342f9871e4&v=18192538) |
 | 팔공산금화자연휴양림 | standard:f317cc51e2186bdd58d24dc1 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030006) · [사진](https://image.foresttrip.go.kr/frip/bbc22dab-fe7e-4f05-a37b-eb5d9bb9ff62.jpg) |
+| 국망봉자연휴양림 | standard:f4ef17eadb701a6d40c83157 | [공식 페이지](https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=97677) · [사진](https://tong.visitkorea.or.kr/cms/resource/09/3580909_image2_1.jpg) |
 | 대봉캠핑랜드 | standard:fb87ac420c1ee2d056d7cace | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030117) · [사진](https://image.foresttrip.go.kr/frip/538e16f6-c5a1-4eaf-bef1-83ae0c18b2fb.jpg) |
 | 태학산자연휴양림 | standard:fee00f4d37ee6bb0407029e3 | [공식 페이지](https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030040) · [사진](https://image.foresttrip.go.kr/frip/ebaca330-4e93-4cd9-b9c6-7fbc3e6f3ac6.jpg) |

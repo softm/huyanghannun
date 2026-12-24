@@ -125,6 +125,12 @@ const verifiedCovers={
     "source": "https://gocamping.or.kr/bsite/camp/info/read.do?c_no=2521",
     "label": "유치 자연휴양림 캠핑장"
   },
+  "standard:2de347dc44ef280f7594dc11": {
+    "name": "심천치유자연휴양림",
+    "url": "https://www.gocamping.or.kr/upload/camp/100257/thumb/thumb_720_0811vXus1m8ylXKYFOzXZnmP.jpg",
+    "source": "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=100257&viewType=read01",
+    "label": "심천치유자연휴양림야영장 외부 · 신동길 239-123"
+  },
   "standard:36d6357e6bb763c7b002c081": {
     "name": "금봉자연휴양림",
     "url": "https://image.foresttrip.go.kr/frip/0ed67710-7cf1-41ad-b695-b95dc9818510.jpg",
@@ -421,6 +427,12 @@ const verifiedCovers={
     "url": "https://image.foresttrip.go.kr/frip/bbc22dab-fe7e-4f05-a37b-eb5d9bb9ff62.jpg",
     "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030006",
     "label": "방문자센터"
+  },
+  "standard:f4ef17eadb701a6d40c83157": {
+    "name": "국망봉자연휴양림",
+    "url": "https://tong.visitkorea.or.kr/cms/resource/09/3580909_image2_1.jpg",
+    "source": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=97677",
+    "label": "포천 국망봉자연휴양림"
   },
   "standard:fb87ac420c1ee2d056d7cace": {
     "name": "대봉캠핑랜드",
