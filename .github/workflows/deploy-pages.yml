@@ -2,19 +2,50 @@ name: Deploy Huyanghannun Pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths: ['scripts/seo*.mjs', 'scripts/build-production.mjs', 'tests/seo.test.mjs', '.github/workflows/deploy-pages.yml']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: huyanghannun-pages
+  group: huyanghannun-pages${{ github.event_name == 'pull_request' && github.ref || '' }}
   cancel-in-progress: false
 jobs:
+  seo-check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out hannun-seo-geo v1.0.0
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-seo-geo
+          ref: 6b5299c6a51e825acd0cfc103ba07c3ff0dc574a
+          path: .seo-geo
+          persist-credentials: false
+          sparse-checkout: index.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test && node scripts/build-shell.mjs --check
+      - run: node --check scripts/build-production.mjs && node --check pilot/forest-pilot.mjs
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Check out hannun-seo-geo v1.0.0
+        uses: actions/checkout@v4
+        with:
+          repository: softm/hannun-seo-geo
+          ref: 6b5299c6a51e825acd0cfc103ba07c3ff0dc574a
+          path: .seo-geo
+          persist-credentials: false
+          sparse-checkout: index.mjs
+          sparse-checkout-cone-mode: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -44,7 +75,7 @@ jobs:
           node scripts/build-production.mjs
       - name: Verify latest main manifest and gzip before publishing
         run: |
-          node --input-type=module -e 'import {config} from "./.production/forest-config.mjs";import {loadSnapshot} from "./.production/forest-data.mjs";const {rows,manifest}=await loadSnapshot(config.dataset,{cacheStorage:null});console.log(JSON.stringify({count:rows.length,version:manifest.dataVersion,regions:new Set(rows.map(r=>r.region)).size}));if(new Set(rows.map(r=>r.region)).size<10)throw Error("Incomplete coverage");'
+          node --input-type=module -e 'import {config} from "./.production/forest-config.mjs";import {loadSnapshot} from "./.production/forest-data.mjs";const {rows,manifest}=await loadSnapshot(config.dataset,{cacheStorage:null});console.log(JSON.stringify({count:rows.length,version:manifest.dataVersion,regions:new Set(rows.map(r=>r.region)).size}));if(new Set(rows.map(r=>r.region)).size<10)throw Error("Incomplete coverage");import {buildSeo} from "./scripts/seo.mjs";await buildSeo(".production",rows,manifest.dataVersion);'
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .production

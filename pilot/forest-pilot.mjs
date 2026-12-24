@@ -180,6 +180,10 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(395px,30vw,610px)'},
     menu:[
+      ...(document.querySelector('link[rel="canonical"]') ? [
+        {icon:'locate',label:'지역별 자연휴양림',run:()=>location.assign('./region/')},
+        {icon:'filter',label:'휴양림 이용 FAQ',run:()=>location.assign('./guide/')}
+      ] : []),
       {icon:'bed',label:'맞춤찾기 · 객실 찾기 · 가격 비교',run:()=>stays.open()},
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
