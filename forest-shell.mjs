@@ -57,7 +57,7 @@ function forestBriefing(items){
  const questions=['방문일에 운영하나요? 휴장 구간과 주차 요금은 어떻게 되나요?']
  if(stays||unknown)questions.push('해당 날짜에 예약할 수 있는 객실과 기준·최대 인원, 추가 요금은 어떻게 되나요?')
  if(items.some(r=>!r.admissionFee))questions.push('입장료와 별도 시설 이용료가 있나요?')
- return {title:'휴양림 비교 브리핑 · 공개정보와 방문 전 질문',sections:[
+ return {title:'휴양림 비교 브리핑',subtitle:'공개정보 요약 · 방문 전 질문',sections:[
    {title:'공개정보 요약',lines:summary},{title:'휴양림별 확인 정보',lines:facts},
    {title:'방문 전 질문',lines:questions},{title:'자료 해석',lines:['시설 수용 인원은 객실 정원과 다릅니다. 숙박 가능 표시는 실시간 잔여 객실을 뜻하지 않습니다.']}]}
 }
@@ -394,7 +394,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.30'){
+  if(document.documentElement.dataset.pilot==='0.4.31'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
