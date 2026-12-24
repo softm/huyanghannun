@@ -52,7 +52,7 @@ export function mountStays(getRows,createSync,apply){
  })
  const share=mountCollectionShare(document,{site:'huyang-rooms',itemLabel:'객실',unit:'실',
    href:()=>location.origin+location.pathname,
-   rows:()=>rows.map(r=>({id:r.id,name:r.forest.name+' · '+r.name,address:r.kind+' · 최대 '+r.max+'명'})),
+   rows:()=>rows.map(r=>({image:r.image,id:r.id,name:r.forest.name+' · '+r.name,address:r.kind+' · 최대 '+r.max+'명'})),
    onView:data=>{
      const ids=new Set(data.ids)
      dirty=false;panel.close();apply(rows.filter(r=>ids.has(r.id)),params.season)
@@ -98,7 +98,7 @@ export function mountStays(getRows,createSync,apply){
    compare.textContent='비교표 보기 ('+chosen.size+'/4)'
    compare.disabled=!chosen.size
    table.hidden=!chosen.size
-   if(chosen.size)renderComparisonTable(table,{items:[...chosen.values()],name:r=>r.name,badge:r=>r.forest.name,
+   if(chosen.size)renderComparisonTable(table,{items:[...chosen.values()],image:r=>r.image,name:r=>r.name,badge:r=>r.forest.name,
      fields:[{label:'유형',value:r=>r.kind},{label:'기준 / 최대',value:r=>r.standard+'명 / '+r.max+'명'},
        ...seasons.map((label,i)=>({label,value:r=>money(r.fees[i])})),{label:'수집일',value:r=>r.checked}],
      onRemove:id=>{chosen.delete(id);render()}})

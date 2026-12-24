@@ -63,6 +63,11 @@ try{
       assert.ok(await search.locator('.hn-media-cover img').count()>0);
       await search.getByText(/지도·목록 보기/).click();
       await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===1&&document.querySelector('.hn-row').dataset.id==='national:101');
+      const metric=page.locator('[data-naver-marker="national%3A101"] .hn-metric-placed')
+      await metric.waitFor({state:'visible'})
+      assert.match(await metric.innerText(),/원~.*실/)
+      console.log('Live stay metric',mobile,await metric.innerText(),await metric.locator('img').count())
+      await shot('room-metric')
       console.log('Room list synced',mobile);
       await page.locator('.pilot-controls .hn-active-filters button[aria-label*=객실]').click();
       await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217);

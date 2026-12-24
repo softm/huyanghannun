@@ -5,7 +5,7 @@ import {loadSnapshot} from './forest-data.mjs';
 import {loadSdk,createForestMap} from './forest-map.mjs';
 import {createPreviewMap} from './forest-preview-map.mjs';
 import {config} from './forest-config.mjs';
-import {refreshPhotos} from "./forest-photos.mjs";
+import {refreshPhotos,forestPhotos} from "./forest-photos.mjs";
 
 const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
@@ -53,7 +53,7 @@ function showComparison(){
  $('compare-note').textContent=items.length+'개 / 최대 '+COMPARE_LIMIT+'개 · 공개 정보 기준이며 예약 가능 여부는 제공하지 않습니다.'+(comparison.size>items.length?' · 현재 자료에서 확인되지 않는 '+(comparison.size-items.length)+'곳의 저장 ID는 유지합니다.':'');
  if(commonExplore?.renderComparisonTable){
    const fields=[['구분',r=>typeLabel(r)],['지역',r=>r.region],['주소',r=>r.address],['숙박',r=>stayLabel(r)],['시설',r=>r.facilities],['입장료',r=>r.admissionFee],['수용 인원',r=>r.capacity],['관리기관',r=>r.operator],['전화',r=>r.phone],...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['공식 예약',r=>reservationLink(r)]].map(([label,value])=>({label,value,...(label==='공식 예약'?{render(v,r,doc){const a=doc.createElement('a');a.href=v.href;a.textContent=v.label;a.target='_blank';a.rel='noopener noreferrer';return a}}:{})}))
-   commonExplore.renderComparisonTable(host,{items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
+   commonExplore.renderComparisonTable(host,{items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
    return;
  }
  if(!items.length){host.append(text('p','비교할 휴양림을 상세 화면에서 담아 주세요.','empty'));return;}
@@ -341,7 +341,7 @@ function createForestSavedSync(itemId='map-saved-v1',options={}){
  });
 }
 
-const publicRow=r=>({id:r.forestId,name:r.name,address:r.address,point:{lat:r.latitude,lng:r.longitude}});
+const publicRow=r=>({image:forestPhotos(r)[0]?.url,id:r.forestId,name:r.name,address:r.address,point:{lat:r.latitude,lng:r.longitude}});
 function publicRows(ids){return comparisonRows(rows,new Set(ids)).map(publicRow)}
 function selectedIds(kind){return kind==='comparison'?[...comparison]:[...favorites]}
 function shareSaved(kind){collectionShare.open(kind,selectedIds(kind))}
@@ -363,14 +363,14 @@ function showSharedComparison(incoming){
  const head=document.createElement('div');head.className='dialog-heading';const h=text('h2','공유받은 휴양림 비교표');const actions=document.createElement('div');actions.className='hn-comparison-actions';
  const items=comparisonRows(rows,new Set(incoming.ids));const report=text('button','비교 보고서'),close=text('button','닫기');report.type=close.type='button';report.onclick=()=>reportFor(items,true);close.onclick=()=>d.close();actions.append(report,close);head.append(h,actions);
  const note=text('p','공유받은 읽기 전용 비교표입니다. 내 기기 비교함은 변경되지 않습니다.','detail-note'),host=document.createElement('div');
- d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,valueText:value});
+ d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value});
  d.addEventListener('close',()=>{if(sharedCompare===d)sharedCompare=null;d.remove()},{once:true});d.showModal();
 }
 function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();return true}if(visitPlanner?.isOpen){visitPlanner.close();return true}if(sharedCompare?.open){sharedCompare.close();return true}return false}
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.21'){
+  if(document.documentElement.dataset.pilot==='0.4.22'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
