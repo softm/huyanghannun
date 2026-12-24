@@ -1,11 +1,12 @@
 {
-  "version": "0.4.8",
-  "tag": "v0.4.8",
-  "commit": "0329ad134b8a8de960d0e220add6c59af00debb7",
+  "version": "0.4.9",
+  "tag": "v0.4.9",
+  "commit": "cd04a79276f8eb99f4cbc55de81a5821d46ff5af",
   "files": {
-    "package.json": "26d292ad7e20e6d3cf78b334b01f1f421e9f604a",
+    "package.json": "fd4bf316f72bd0fd8d2de8b4be7bcd8f01bdf32d",
+    "src/collection-share.mjs": "38e990b00efa7e3324161da8a2eae2b1b2e6b795",
     "src/compare-tray.mjs": "f0ec210925586734bf38d4dd83e449acbd1eea96",
-    "src/comparison-workspace.mjs": "81d1ff8b82d0cb1b6c01a0e569ed812ede625b04",
+    "src/comparison-workspace.mjs": "a43e697dd9bbc8c3c50346ea7dca9c422ede4b09",
     "src/controller.mjs": "fb902a194be1bd1cab602391ee2b0047984b6396",
     "src/data.mjs": "4d2b42f483b72f3354a12e24a9be49c432621ffa",
     "src/explore.mjs": "605c997d1322de13d27f05615b4ee2c5918e2d8d",
@@ -13,7 +14,7 @@
     "src/geo.mjs": "05d4c82749e82cc3b2c09259be1862e5f422a694",
     "src/geocoder.mjs": "2070338ec9da50e0aea414c2dca192bb2685f5cd",
     "src/icons.mjs": "0a4d15c4de2f90ee9725fbd503c850d69f71362b",
-    "src/index.mjs": "122c71a26332e4d18ccdc46d83eca096a0482e56",
+    "src/index.mjs": "6b4e38efba65edb554e222e4b8dc4bdb11a43e77",
     "src/interaction.mjs": "0ae0d9609cea7508a703839dc6e58daa4202e02c",
     "src/location.mjs": "31bd599dac483e3a036eff051e4cf3b4cff07be6",
     "src/markers.mjs": "f0bef70a1da8a17291f6f2dc3246f962a6089576",
@@ -30,13 +31,15 @@
     "src/sdk.mjs": "bda8fce1ae5d4b4e5717f5669b4cad63c57ffd3a",
     "src/session.mjs": "d0fd716b8899642289a0be14c460af2cf46e194a",
     "src/sheet.mjs": "0da8302dfba18fa491b0b0beac9a16b954b62fc8",
-    "src/ui.css": "c26fff46b6e2e04588508890bf28153e1aca6c8e",
-    "src/ui.mjs": "1a0157162991f393a950d8694bcfb0eeace65df0"
+    "src/ui.css": "1cbbc3459b3176b3ebf72ea83aaa012e643b6d88",
+    "src/ui.mjs": "2edd56fe646b31cc5e9add1144fe5bba8f616455",
+    "src/visit-route.mjs": "f38c7aec42459da63a0785958dff1b27b96d9bde"
   },
   "sha256": {
-    "package.json": "fd0c48316597958cac11573a07ef3d6d9776fdb99ebe5b7d9bb51c25446ef8f8",
+    "package.json": "5e38c08a030769971178f0ec7846fc07a6d257482dedc737927b0531fb28f806",
+    "src/collection-share.mjs": "1f1d307d259e877e39dd4603a0c262059e29572dc5ef8b48c53e25e789263cdd",
     "src/compare-tray.mjs": "80da531f41934cae8c504864aeaba5569fc45b3f6f861a7c3db180fd63caedc7",
-    "src/comparison-workspace.mjs": "86888b0d867168c0745cf2ed23bbe5dc49c9d42668d3ac91480927ecfe83e46b",
+    "src/comparison-workspace.mjs": "20c2ea9d24f03cd52c25516640421ddae8a9f804ee73cb8b3fceece9fc447c9a",
     "src/controller.mjs": "733834ef2169bb82826c5c19d4e34783bbc0fdea8e862e67947b36040c37d5f5",
     "src/data.mjs": "ceab7652bc2c2b6b5549cd70438fc8b46cb6099dddcd5f8c190378d117891935",
     "src/explore.mjs": "6e0bdfd7cace4dd40d7a9fa2a21b95c4ccbb5b597405151b41e3bf91872a3a98",
@@ -44,7 +47,7 @@
     "src/geo.mjs": "8f144e6642c25bf2b42fc18b6f72c811f6a7255026591e542fd33059fe23e117",
     "src/geocoder.mjs": "bc0cbc2fde6df55987262ea60996f326d5037108b656ced5f380d52b467e6451",
     "src/icons.mjs": "c74794b719ffe76296b751f1dbdc02701b45b0cb2e11c8bfaa89a5f706374b7c",
-    "src/index.mjs": "82e6f8fee32e283890ccc030e2014fa40d502950733ccc08aeb31410da483798",
+    "src/index.mjs": "cb5ba7dbeadc830f39887a6ae63698ed49df7054a786d040e08c4602e7f45666",
     "src/interaction.mjs": "4d3f6ebbd5a206fa03a5f06155ca2154aee12798dc93819fbc859f9ba1e1481e",
     "src/location.mjs": "ba3176880c46e9e11d8fcc1cc1f261644e57e03a198eaafb32582f468cde6c63",
     "src/markers.mjs": "996c87253b9b3ff432abd06ea71c1b9e8c01bddbebbb673a02c2bbc8677de728",
@@ -61,13 +64,15 @@
     "src/sdk.mjs": "21d1de1460f05a6ff2d5987b6e6dfdd9ac9f08584794eecc6d8a3318722f3121",
     "src/session.mjs": "f6dd3771dc5d90705a5f73ca1ba12e98bd26694dc53bf597de5f4738cd613ef4",
     "src/sheet.mjs": "3313dbf0a12f84b32a0c7f06213022da3899f62eda2f10207ef768e8fea89ff2",
-    "src/ui.css": "696452c0a8ad3973a47ebeaec9ce14a12e322914992626a3ecba59ef583f7e13",
-    "src/ui.mjs": "97ae66d78b561063b344c815c346f433bc1469edeb297ce0a499f2835b3d6b18"
+    "src/ui.css": "bc048fb6533bda039f1b8669fc98e38092f06ff93d5787b9bf6e4d27cac430a1",
+    "src/ui.mjs": "56bab04cea9d586f200b2fcb73c851c0b575f96687dd3220e3be98f937246678",
+    "src/visit-route.mjs": "934a8416f6c02ea3587ee829d66a7990417ea1469aa370b0ef088fe436676cbe"
   },
   "bytes": {
     "package.json": 558,
+    "src/collection-share.mjs": 6528,
     "src/compare-tray.mjs": 3867,
-    "src/comparison-workspace.mjs": 3778,
+    "src/comparison-workspace.mjs": 3993,
     "src/controller.mjs": 6367,
     "src/data.mjs": 1019,
     "src/explore.mjs": 1769,
@@ -75,7 +80,7 @@
     "src/geo.mjs": 1303,
     "src/geocoder.mjs": 7003,
     "src/icons.mjs": 2292,
-    "src/index.mjs": 1088,
+    "src/index.mjs": 1368,
     "src/interaction.mjs": 1169,
     "src/location.mjs": 5130,
     "src/markers.mjs": 4700,
@@ -92,7 +97,8 @@
     "src/sdk.mjs": 2162,
     "src/session.mjs": 2578,
     "src/sheet.mjs": 705,
-    "src/ui.css": 48486,
-    "src/ui.mjs": 38268
+    "src/ui.css": 51390,
+    "src/ui.mjs": 38468,
+    "src/visit-route.mjs": 9558
   }
 }

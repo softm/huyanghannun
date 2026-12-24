@@ -341,3 +341,11 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #compare-dialog.hn-comparison-dialog[open]{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
  #compare-dialog.hn-comparison-dialog .hn-comparison-table th:first-child{min-width:82px;max-width:96px}
 }
+
+#forest-pilot [data-workspace=shared] #pilot-filters{display:none}
+#forest-pilot [data-workspace=shared] .hn-search{visibility:hidden}
+#forest-pilot .hn-stage>.hn-route-banner{position:absolute;left:50%;transform:translateX(-50%);bottom:68px;z-index:8;max-width:calc(100% - 130px);box-shadow:0 2px 9px #25303b33}
+#forest-pilot .hn-stage>.hn-route-banner span{white-space:normal}
+#compare-dialog.hn-comparison-dialog .hn-comparison-actions svg{width:18px;height:18px;vertical-align:middle}
+@media(max-width:1000px){#forest-pilot .hn-stage>.hn-route-banner{bottom:136px;max-width:calc(100% - 96px);width:max-content}}
+@media(max-height:520px) and (orientation:landscape){#forest-pilot .hn-stage>.hn-route-banner{bottom:68px}}

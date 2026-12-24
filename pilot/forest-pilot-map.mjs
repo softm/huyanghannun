@@ -1,3 +1,4 @@
+import {createNaverVisitOverlay} from './shared/visit-route.mjs'
 import {createNaverAdapter} from './shared/naver.mjs'
 import {facilityMarkerStyle} from './shared/markers.mjs'
 import {currentLocationView} from './shared/explore.mjs'
@@ -22,6 +23,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       return {content,anchor:new maps.Point(single?14:18,single?14:18)}
     }
   })
+  const route=createNaverVisitOverlay({maps,map:common.instance})
   let rows=[],selected=null,groups=new Map(),disposed=false
   function draw(){
     if(disposed)return
@@ -59,6 +61,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
   })
   return {
     releaseFocus:()=>common.releaseFocus(),ready:common.ready,view:common.view,setView:common.setView,zoomBy:common.zoomBy,getMapType:common.getMapType,setMapType:common.setMapType,
+    setVisitRoute:route.draw,
     render(next,id){rows=next;selected=id;draw()},
     select(r,{focus=true,preserveZoom=false,markerRect}={}){
       selected=r.forestId
@@ -76,6 +79,6 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     },
     resize:common.resize,
     reset(){const v=nationwideView(host.clientWidth,host.clientHeight);common.setView({center:point(v.center),zoom:v.zoom})},
-    destroy(){if(disposed)return;disposed=true;common.destroy();groups.clear()}
+    destroy(){if(disposed)return;disposed=true;route.clear();common.destroy();groups.clear()}
   }
 }
