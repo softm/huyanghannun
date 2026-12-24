@@ -319,7 +319,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 
 /* Care-style list hierarchy; only real forest fields are displayed. */
 #forest-pilot .hn-tools{gap:6px;padding-block:5px}
-#forest-pilot .hn-list .hn-row{border-color:#dce7e3;background:#fff}
+#forest-pilot :not([data-workspace=saved])[data-hannun-map] .hn-list .hn-row{border-color:#dce7e3;background:#fff}
 #forest-pilot [data-view=cards] .hn-list .hn-row{border-radius:12px;gap:7px;margin-bottom:9px}
 #forest-pilot [data-view=rows] .hn-list .hn-row{border-radius:10px;margin-bottom:5px;gap:4px}
 #forest-pilot [data-view=compact] .hn-list .hn-row{border-radius:8px;margin-bottom:4px}
@@ -438,4 +438,14 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  main:has(#forest-pilot [data-workspace=saved]) .pilot-controls :is(.forest-filter-bar,.results-bar),
  #forest-pilot [data-workspace=saved][data-mode=list] :is(.hn-compare-restore,.hn-compare-tray){display:none}
  main:has(#forest-pilot [data-workspace=saved]) .pilot-controls{min-width:0;max-width:100%}
+}
+#forest-pilot [data-workspace=saved] .pilot-controls .results-bar{display:none}
+/* On phones the service relocates pilot-controls outside the map panel. */
+@media(max-width:1000px){
+ .pilot-controls .hn-saved-workspace:has(.hn-saved-tabs):not([hidden]){grid-template-columns:minmax(0,1fr) auto}
+ .pilot-controls .hn-saved-workspace:has(.hn-saved-tabs) .hn-saved-heading{display:flex;grid-area:1/2}
+ .pilot-controls .hn-saved-heading :is(strong,span){display:none}
+ .pilot-controls .hn-saved-heading button{width:38px;height:40px;background:white;border:1px solid #c7dfd6;border-radius:9px;color:#145c4b}
+ .pilot-controls .hn-saved-heading svg{width:18px;height:18px}
+ .pilot-controls .hn-saved-workspace .hn-saved-actions,.pilot-controls .hn-saved-empty{grid-column:1/-1}
 }

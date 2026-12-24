@@ -52,6 +52,12 @@ function primaryPhotos(forest){
 }
 // Additional verified sources, grouped by dataset ID and matching name.
 const verifiedCovers={
+  "standard:039519b387955acd5e426c9b": {
+    "name": "입화산 자연휴양림",
+    "url": "https://camping.junggu.ulsan.kr/camping/images/contents/lodge01_1.jpg",
+    "source": "https://camping.junggu.ulsan.kr/camping/pageCont.do?menuNo=2040100",
+    "label": "입화산 산림휴양관 전경"
+  },
   "standard:063af6287ecbe8f4a17fc575": {
     "name": "향로산 자연휴양림",
     "url": "https://image.foresttrip.go.kr/frip/87f73302-764d-4a36-ba87-8a25330e5b23.jpg",
@@ -88,6 +94,12 @@ const verifiedCovers={
       "standard:00332e3b9c8ffcb8f949ada7",
       "도래재자연휴양림(밀양)"
     ]
+  },
+  "standard:1721b303fe1cf61384ed3f0c": {
+    "name": "간월자연휴양림(임시 미운영)",
+    "url": "https://tong.visitkorea.or.kr/cms/resource/99/609199_image2_1.jpg",
+    "source": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=81533",
+    "label": "간월산 자연휴양림 · 임시 미운영"
   },
   "standard:1d34f10189662a291e52256a": {
     "name": "강화군 석모도자연휴양림",
@@ -130,6 +142,12 @@ const verifiedCovers={
     "url": "https://image.foresttrip.go.kr/frip/cf66aa66-a82e-4800-b36b-601e8d76bfc1.jpg",
     "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030086",
     "label": "공식 대표 사진"
+  },
+  "standard:4326c71cda66a0b8f72d724a": {
+    "name": "구름산산림욕장",
+    "url": "https://tong.visitkorea.or.kr/cms/resource/14/2774014_image2_1.jpg",
+    "source": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?vcontsId=184037",
+    "label": "구름산 산림욕장"
   },
   "standard:44ec4363c6d819730e606c23": {
     "name": "남원자연휴양림",
@@ -337,6 +355,12 @@ const verifiedCovers={
     "url": "https://image.foresttrip.go.kr/frip/a9903e08-29b1-488d-9559-fb23d87f20ea.jpeg",
     "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030122",
     "label": "전경1"
+  },
+  "standard:d4ecb9d3118e86a51577868b": {
+    "name": "양을산산림욕장",
+    "url": "https://tourjp.mokpo.go.kr/tour/build/images/1517/15173010/1517301023.jpg/1200x1x85/1200x1_1517301023.jpg",
+    "source": "https://tourjp.mokpo.go.kr/tour/attraction/area?idx=7475&mode=view",
+    "label": "양을산 산림욕장"
   },
   "standard:da0f44675f3e44fd1b27ce67": {
     "name": "팔영산자연휴양림",
