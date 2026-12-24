@@ -3,7 +3,7 @@ let sdkTask;
 export function sdkUrl(key){
   if(typeof key!=='string'||! /^[A-Za-z0-9_-]{1,128}$/.test(key.trim()))throw Error('지도 Client ID 설정 오류');
   const url=new URL('https://oapi.map.naver.com/openapi/v3/maps.js');
-  url.searchParams.set('ncpKeyId',key.trim());url.searchParams.set('callback','huyangNaverSdkReady');
+  url.searchParams.set('ncpKeyId',key.trim());url.searchParams.set('submodules','geocoder');url.searchParams.set('callback','huyangNaverSdkReady');
   return url.href;
 }
 export function loadSdk(key,{onAuthFailure=()=>{}}={}){

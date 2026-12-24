@@ -72,6 +72,15 @@ try{
         assert.ok(await page.evaluate(()=>{const r=document.querySelector('.hn-detail .hn-foot').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=30}));
         await shot('landscape-detail');
       }
+      if(!mobile){
+        const geocode=await page.evaluate(async()=>{
+          const {createPlaceSearch}=await import('./shared/discovery-tools.mjs');
+          const find=createPlaceSearch({getMaps:()=>globalThis.naver?.maps});
+          const result=await find('경기도 가평군 설악면 유명산길 79-53');
+          return {offline:result.offline,count:result.items.length};
+        });
+        console.log('Live geocoding probe',JSON.stringify(geocode));
+      }
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({mobile,count,tiles,authenticated:true,geolocation:'emulated',markerDetail:true,listDetail:true,reservationLink:true,version:await page.locator('body').getAttribute('data-data-version')}));
     }catch(e){await shot('failure').catch(()=>{});throw e}finally{await context.close()}

@@ -260,4 +260,75 @@ async function check(mobile){
     throw e
   }finally{await context.close()}
 }
-try{for(const mobile of [false,true]){try{await check(mobile)}catch(error){console.error(error);process.exitCode=1}}}finally{await browser.close();server.close()}
+async function checkDiscovery(){
+  const context=await browser.newContext({viewport:{width:1360,height:860}})
+  for(const [uri,body] of [[config.dataset.manifestUrl,manifest],[gzipUrl,gzip]])await context.route(uri,r=>r.fulfill({body,headers:{'Access-Control-Allow-Origin':'*'}}))
+  await context.route('https://tile.openstreetmap.org/**',r=>r.abort())
+  await context.route('https://image.foresttrip.go.kr/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
+  const page=await context.newPage(),errors=[]
+  page.setDefaultTimeout(6500)
+  page.on('pageerror',e=>errors.push(e.message))
+  const $=s=>page.locator(s)
+  async function menu(name){
+    await $('.hn-toggle').click()
+    await $('.hn-menu').getByText(name,{exact:true}).click()
+  }
+  await page.addInitScript(()=>{
+    window.SpeechRecognition=class {
+      start(){window.mockLang=this.lang;this.onresult({results:[[{transcript:'대야산'}]]})}
+      abort(){}
+    }
+  })
+  try{
+    await page.goto(url)
+    await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217)
+    await $('#pilot-filters').click()
+    await $('#region').selectOption('경기도')
+    await $('#district').selectOption('가평군')
+    await $('.hn-filter-done').click()
+    await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length<22)
+    const list=await $('.hn-row').allTextContents()
+    assert.ok(list.length>0&&list.every(t=>t.includes('가평군')))
+    await $('#pilot-filters').click()
+    await $('#region').selectOption('충청남도')
+    assert.equal(await $('#district').inputValue(),'')
+    await $('#clear').click();await $('.hn-filter-done').click()
+    await menu('주소로 주변 찾기')
+    await $('.hn-discovery[open] input').fill('유명산길')
+    await $('.hn-discovery[open] input').press('Enter')
+    await $('.hn-place-results button').first().click()
+    await page.waitForFunction(()=>document.querySelector('.hn-row')?.dataset.id==='national:101')
+    assert.match(await $('#area-status').textContent(),/검색 주소/)
+    await $('#pilot-filters').click();await $('#clear').click();await $('.hn-filter-done').click()
+    await menu('음성으로 검색')
+    await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===1)
+    assert.equal(await page.evaluate(()=>window.mockLang),'ko-KR')
+    assert.equal(await $('#query').inputValue(),'대야산')
+    await $('.hn-row').click();await $('.hn-photo-all').click()
+    await $('.hn-photo-choices button').filter({hasText:'객실 내부'}).click()
+    assert.equal(await $('.hn-photo-grid button').count(),2)
+    await $('.hn-photo-grid button').filter({hasText:'601호'}).click()
+    assert.match(await $('.hn-photo-viewer .hn-photo-gallery span').textContent(),/601호/)
+    assert.ok(await page.evaluate(()=>hannunMapHost.handleBack()))
+    await $('.hn-photo-viewer').waitFor({state:'detached'})
+    assert.ok(await $('.hn-photo-album').isVisible())
+    assert.ok(await page.evaluate(()=>hannunMapHost.handleBack()))
+    await $('.hn-close').click()
+    await page.evaluate(()=>{
+      const e=new Event('beforeinstallprompt',{cancelable:true})
+      e.prompt=async()=>{window.installRequested=true}
+      e.userChoice=Promise.resolve({outcome:'dismissed'})
+      dispatchEvent(e)
+    })
+    await menu('앱 설치 및 업데이트')
+    await $('.hn-discovery[open]').getByText('앱 설치',{exact:true}).click()
+    assert.ok(await page.evaluate(()=>window.installRequested))
+    assert.match(await $('.hn-discovery[open]').textContent(),/설치를 취소/)
+    await $('.hn-discovery[open]').getByText('웹 업데이트 확인').click()
+    await page.waitForFunction(()=>document.querySelector('.hn-discovery[open]').textContent.includes('최신 버전'))
+    assert.deepEqual(errors,[])
+    console.log('District cascade, registered address, speech fixture, room album, install fixture and update check passed')
+  }catch(e){await page.screenshot({path:'.screenshots/discovery-failure.png'});throw e}
+  finally{await context.close()}
+}
+try{await checkDiscovery();for(const mobile of [false,true]){try{await check(mobile)}catch(error){console.error(error);process.exitCode=1}}}finally{await browser.close();server.close()}

@@ -1,5 +1,5 @@
-const CACHE='huyang-shell-a14641b9686c162c';
-const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg'];
+const CACHE='huyang-shell-9efacb32c64bea21';
+const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-categories.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('huyang-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',e=>{
@@ -11,4 +11,10 @@ self.addEventListener('fetch',e=>{
   // Dataset caches are independently populated only after checksum validation in forest-data.mjs.
   // External tile requests and API responses are never intercepted.
   e.respondWith(caches.open(CACHE).then(async c=>(await c.match(new URL(file,self.registration.scope).href))||fetch(e.request)));
+});
+
+// Only the explicit action in the update guide activates a waiting revision.
+self.addEventListener('message',event=>{
+  if(event.data?.type==='HN_ACTIVATE_UPDATE'&&event.source?.url&&new URL(event.source.url).origin===self.location.origin)
+    event.waitUntil(self.skipWaiting());
 });
