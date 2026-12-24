@@ -221,7 +221,7 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.2'){
+  if(document.documentElement.dataset.pilot==='0.4.3'){
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({
       map,detail,query,favorites,comparison,distanceLabel,showDetail,

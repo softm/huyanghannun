@@ -9,7 +9,7 @@ const root=resolve('.pilot')
 const manifest=await readFile('.snapshot/manifest.json')
 const gzip=await readFile('.snapshot/forests.json.gz')
 const gzipUrl=new URL(JSON.parse(manifest).files.forests.path,config.dataset.manifestUrl).href
-const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'}
+const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'}
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname
@@ -24,7 +24,7 @@ const url='http://127.0.0.1:'+server.address().port
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined})
 await mkdir('.screenshots',{recursive:true})
 
-const sizes=[[320,568],[568,320],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550]]
+const sizes=[[320,568],[568,320],[360,640],[844,390],[667,375],[768,1024],[1024,600],[1360,550],[2048,1071]]
 async function check(width,height){
   const context=await browser.newContext({viewport:{width,height},isMobile:width<=1000,hasTouch:width<=1000,
     geolocation:{latitude:37.593195,longitude:127.49145051},permissions:['geolocation']})
@@ -43,6 +43,7 @@ async function check(width,height){
   })
   try{
     await page.goto(url);await count(217)
+    assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')}))
     if(width<=1000){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
     await shot('map')
     async function checkMap(){
@@ -56,6 +57,7 @@ async function check(width,height){
       if(w<=1000 && w>h && h<=600)assert.ok(Math.abs(g.panel.x+g.panel.w-g.map.x)<2,JSON.stringify(g))
     }
     await checkMap()
+    if(width>1000)assert.ok(await page.evaluate(()=>{const root=document.querySelector('[data-layout=workspace]').getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect(), panel=document.querySelector('.hn-panel').getBoundingClientRect(), header=document.querySelector('.hn-header').getBoundingClientRect();return root.width===innerWidth&&root.height===innerHeight&&map.right===innerWidth&&map.bottom===innerHeight&&panel.left===0&&map.top===header.bottom&&document.querySelector('.hn-panel').contains(document.querySelector('#query'))}))
     if(width<=1000 && width>height){
       await page.setViewportSize({width:height,height:width})
       await checkMap()
@@ -109,6 +111,7 @@ async function check(width,height){
     await $('.hn-segment [data-mode=map]').click()
     await page.evaluate(()=>scrollTo(0,0))
     await checkMap()
+    if(width>1000)assert.ok(await page.evaluate(()=>{const root=document.querySelector('[data-layout=workspace]').getBoundingClientRect(), map=document.querySelector('#map').getBoundingClientRect(), panel=document.querySelector('.hn-panel').getBoundingClientRect(), header=document.querySelector('.hn-header').getBoundingClientRect();return root.width===innerWidth&&root.height===innerHeight&&map.right===innerWidth&&map.bottom===innerHeight&&panel.left===0&&map.top===header.bottom&&document.querySelector('.hn-panel').contains(document.querySelector('#query'))}))
     if(width<=1000){
       await $('.hn-grip').press('ArrowUp')
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')

@@ -8,12 +8,13 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
   const maps=globalThis.naver.maps
   host.replaceChildren()
   const initial=nationwideView(host.clientWidth,host.clientHeight)
-  const common=createNaverAdapter({maps,host,center:point(initial.center),zoom:initial.zoom,
+  const common=createNaverAdapter({maps,host,center:point(initial.center),zoom:initial.zoom,options:maps.MapTypeId?{mapTypeId:maps.MapTypeId.HYBRID}: {},
     icon(g){
       const id=g.ids.length===1?encodeURIComponent(g.ids[0]):'cluster'
       const single=g.ids.length===1
-      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" class="naver-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'">'+(single?'●':g.ids.length)+'</span>'
-      return {content,anchor:new maps.Point(18,18)}
+      const label=single&&g.selected?'<span class="forest-selected-label">'+String(g.rows[0]?.name??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]))+'</span>':''
+      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" class="naver-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'">'+(single?'●':g.ids.length)+label+'</span>'
+      return {content,anchor:new maps.Point(single?14:18,single?14:18)}
     }
   })
   let rows=[],selected=null,groups=new Map(),disposed=false

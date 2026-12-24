@@ -19,7 +19,7 @@ const locationMarker=pilot?'.hn-user-location,[data-user-location]':'[data-user-
 const root=pilot?resolve('.pilot'):process.cwd(), snapshot=resolve('.snapshot');
 const manifestBytes=await readFile(resolve(snapshot,'manifest.json')),gzipBytes=await readFile(resolve(snapshot,'forests.json.gz'));
 const manifest=JSON.parse(manifestBytes),gzipUrl=new URL(manifest.files.forests.path,config.dataset.manifestUrl).href;
-const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   try{
     const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
       const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
     }
-    if(!(pilot && /^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
+    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
       const source=bytes.toString('utf8');
@@ -51,11 +51,11 @@ const mockSdk=`
  const listeners=new WeakMap();
  const Event={addListener(o,n,cb){let m=listeners.get(o);if(!m)listeners.set(o,m=new globalThis.Map());if(!m.has(n))m.set(n,[]);m.get(n).push(cb);return {o,n,cb};},removeListener({o,n,cb}){const a=listeners.get(o)?.get(n);if(a){const i=a.indexOf(cb);if(i>=0)a.splice(i,1);}},clearInstanceListeners(o){listeners.delete(o);},trigger(o,n){for(const cb of listeners.get(o)?.get(n)||[])cb();}};
  class LatLng {constructor(lat,lng){this.a=lat;this.b=lng;}lat(){return this.a;}lng(){return this.b;}}
- class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getCenter(){return this.center;}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(size){this.host.style.width=size.x+'px';this.host.style.height=size.y+'px';}destroy(){this.host.replaceChildren();}}
+ class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;this.mapType=opts.mapTypeId||"normal";setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getMapTypeId(){return this.mapType;}setMapTypeId(t){this.mapType=t;Event.trigger(this,"tilesloaded");}getCenter(){return this.center;}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(size){this.host.style.width=size.x+'px';this.host.style.height=size.y+'px';}destroy(){this.host.replaceChildren();}}
  class Marker {constructor(opts){this.map=opts.map;this.el=document.createElement('div');this.el.innerHTML=opts.icon.content;this.el.style.cssText='display:inline-block;position:relative;left:60px;top:72px;';this.el.onclick=()=>Event.trigger(this,'click');this.map.host.append(this.el);}setOptions(opts){this.el.innerHTML=opts.icon.content;}setMap(m){if(!m)this.el.remove();}}
  class Pair {constructor(x,y){this.x=x;this.y=y;}}
  globalThis.huyangNaverSdkReady();
- setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};},80);
+ setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event,MapTypeId:{NORMAL:"normal",HYBRID:"hybrid"}}};},80);
 })()
 `;
 // Independent official-style SDK load: no app adapter, no callback parameter.
@@ -87,7 +87,7 @@ async function probe(candidate){
  finally{await context.close();}
 }
 async function run({mobile=false,deny=false,pinchOnly=false}={}){
- const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1360,height:900},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
+ const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:2048,height:1071},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',geolocation:{latitude:37.593195,longitude:127.49145051,accuracy:20},permissions:['geolocation']});
  try{
   await context.route(config.dataset.manifestUrl,r=>r.fulfill({body:manifestBytes,contentType:'application/json',headers:{'Access-Control-Allow-Origin':'*'}}));
   await context.route(gzipUrl,r=>r.fulfill({body:gzipBytes,contentType:'application/octet-stream',headers:{'Access-Control-Allow-Origin':'*'}}));
@@ -107,6 +107,10 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   await page.goto(origin);
   if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters > summary').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
+  if(pilot){
+    assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('[data-layout=workspace]')).fontFamily.includes('Hannun Pretendard')}));
+    console.log('Pinned local Pretendard Korean font loaded');
+  }
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
     assert.ok(await page.locator('[data-marker="cluster"]').count());assert.deepEqual(errors,[]);return;
@@ -119,6 +123,10 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   }
   assert.equal(state,'naver-ready','Naver authentication and first tile load must succeed');
   assert.ok(await page.locator('[data-naver-marker="cluster"]').count());
+  if(pilot){
+    await page.waitForFunction(()=>document.querySelector('[data-layout=workspace]')?.dataset.mapType==='hybrid');
+    assert.equal(await page.locator('[data-action=layers]').getAttribute('aria-pressed'),'true');
+  }
   // Real SDK may virtualize offscreen marker DOM; all 217 are checked in the mock adapter.
   if(mock)await page.waitForFunction(()=>[...document.querySelectorAll('[data-naver-marker]')].reduce((sum,m)=>sum+Number(m.dataset.count||0),0)===217);
   const shot=async name=>{
@@ -170,6 +178,11 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       assert.ok(view.map.height>=140&&view.map.bottom<=view.viewport[1],JSON.stringify(view));
     }
     await shot(name);
+    if(pilot&&['detail','focus-detail','scroll-detail','full-map','nearby'].includes(name)){
+      const geometry=await page.evaluate(()=>{const rect=s=>{const e=document.querySelector(s),r=e?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height,font:getComputedStyle(e).fontSize}:null};return {mapType:document.querySelector('[data-layout=workspace]')?.dataset.mapType,header:rect('.hn-header'),list:rect('.hn-list'),detail:rect('.hn-detail[open]'),row:rect('.hn-row'),control:rect('.hn-hud button'),dock:rect('.hn-detail[open] .hn-detail-actions')}});
+      assert.equal(geometry.mapType,'hybrid');
+      console.log('Forest visual comparison',mobile?'390x844':'2048x1071',name,JSON.stringify(geometry));
+    }
     console.log(JSON.stringify({mode:'live-view',mobile,name,providerImages,...view}));
   }
   if(mock&&pilot){
@@ -180,7 +193,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
     await sync();
     await page.setViewportSize(mobile?{width:844,height:390}:{width:1024,height:600});
     await sync();
-    await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+    await page.setViewportSize(mobile?{width:390,height:844}:{width:2048,height:1071});
     await sync();
   }
   if(!mock){
@@ -227,7 +240,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       const target=mobile?{width:844,height:390}:{width:1024,height:600};
       await page.setViewportSize(target);
       await liveView('resized');
-      await page.setViewportSize(mobile?{width:390,height:844}:{width:1360,height:900});
+      await page.setViewportSize(mobile?{width:390,height:844}:{width:2048,height:1071});
       await liveView('restored');
       await page.locator('#pilot-filters > summary').click();
     }
@@ -254,6 +267,8 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       assert.ok((await page.locator('.hn-row[aria-current=true]').textContent()).includes(title));
       await page.waitForFunction(()=>!!document.querySelector('[data-naver-marker].selected-marker'));
       await liveView('scroll-detail');
+      // Each selected marker must be on the visible, decoded map, not just a successful tile request.
+      assert.ok(await page.evaluate(()=>{const pin=document.querySelector('.selected-marker');if(!pin)return false;const r=pin.getBoundingClientRect(),m=document.querySelector('#map').getBoundingClientRect(),d=document.querySelector('.hn-detail').getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return x>=m.left&&x<=m.right&&y>=m.top&&y<=m.bottom&&!(x>=d.left&&x<=d.right&&y>=d.top&&y<=d.bottom)}),'Selected marker obscured after list scroll');
       console.log('Live desktop list scroll/detail/marker synchronized',initial,current);
       await page.locator('.hn-close').click();
     }

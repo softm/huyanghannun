@@ -85,3 +85,19 @@ CI 및 라이브 타일 검증 결과를 별도로 확인하기 전에는 배포
 
 ### 정식 운영 전환
 앞선 시범 전용/비배포 기술은 검수 단계의 기록이다. 운영 전환에서는 검증된 공통 UI 빌드와 동일한 자산을 정식 운영에 포함한다. 최신 Worker 데이터·지도 인증·noindex 제거·PWA 및 배포 후 실지도 검수는 docs/production.md 참고.
+
+### 0.4.3 동일 상태 시각 비교 (이전 후보 기록)
+- 라이브러리 draft 고정 SHA `5cc5d87e8122fd830d7efc2919ed7b1df996a96a`; 21개 런타임 파일 검증.
+- 실제 SDK가 제공하는 HYBRID를 시범판 처음 지도 유형으로 사용하고 공유 링크 및 계정 복원의 명시 설정은 우선한다. 지도 유형 버튼은 SDK 초기화/교체 후 실제 상태를 반영한다.
+- 2048×1071 및 390×844 지도/상세 캡처, 49점 decoded tile 표본 검증, 실제 SDK 유형, 패널 및 조작 버튼 크기를 로그로 남긴다.
+- 돌봄한눈은 공개 공유 좌표를 사용해 GPS 권한을 요청하지 않는다. 외부 참조 실패는 별도 근거 JSON 및 incomplete PNG로 표시하며, 휴양림 실지도 검사 실패를 우회하지 않는다.
+- 시설별 실제 정보만 카드에 표시한다. 임의 사진, 돌봄 업무 규칙 또는 실제 로그인은 추가하지 않는다.
+- 이 변경은 기존 Draft PR 전용이며 운영 배포하지 않는다.
+
+
+### 0.4.3 정식 릴리스 고정 (Draft PR #3)
+- [정식 Release v0.4.3](https://github.com/softm/hannun-map-web/releases/tag/v0.4.3), SHA `e30aea7af85a3fbf2596ad221825dde8ada7e9c5`; 검증 후보 `378bc57db232f0f0bfc069ac6f1885c7fc4a3ee9`와 파일 차이 0개.
+- 런타임 23개 파일(폰트 및 라이선스 포함), Git blob/SHA-256/크기 및 실제 checkout SHA를 검증한다. PWA 39개 자산, 공개 API 42개 유지.
+- 이전 [실지도 및 화면 비교 증빙](https://github.com/softm/huyanghannun/actions/runs/51475996300/artifacts/17723427521)은 비교 기준으로 보존한다. 새 고정 SHA에서 실제 지도, 글꼴, PC/모바일 지도·목록·상세 및 돌봄한눈 참조 캡처를 PR CI로 재실행한다. 실기 Android/OAuth는 별도 검증.
+- 운영 main 및 Pages·Worker는 변경하지 않는다. 정식 pin 철회 시 이 PR의 이전 정상 head로 revert하고 다시 검증한다.
+- PR 브라우저 CI는 해시 검증한 로컬 Pretendard를 시스템 fallback으로 등록하고 휴·양·림·한·눈 글리프를 fontconfig로 확인한다. 웹폰트 face 검사는 그대로 유지하며 대형 외부 Ubuntu 글꼴 패키지 다운로드는 제거한다.

@@ -101,9 +101,9 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  #forest-pilot .map-controls {top:6px;right:6px}
 }
 
-/* Use the local platform Korean font; no external font network request. */
-html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-#forest-pilot [data-hannun-map] {--hn-font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+/* Font is supplied by the pinned common library, not an external CDN. */
+html[data-pilot] {font-family:"Hannun Pretendard","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+#forest-pilot [data-hannun-map] {--hn-font:"Hannun Pretendard","Noto Sans CJK KR","Malgun Gothic",sans-serif}
 
 /* Shared icon controls replace preview's duplicate controls. */
 /* Provider controls are omitted from pilot DOM by createPreviewMap. */
@@ -213,3 +213,97 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .hn-tools{padding-block:1px}
  #forest-pilot .hn-grip{min-height:23px}
 }
+
+/* Desktop shell is now owned by the shared workspace, not the legacy page. */
+@media(min-width:1001px){
+ html[data-pilot] body{overflow:hidden;background:#fff}
+ html[data-pilot] main{max-width:none;margin:0;padding:0;flex:1;min-height:0}
+ html[data-pilot] .site-header{display:none}
+ #forest-pilot{min-height:0;border:0;border-radius:0}
+ #forest-pilot .hn-header{padding:6px 14px}
+ #forest-pilot .hn-brand{display:block;font-size:22px;padding-left:36px;background:url('./icon.svg') left center/29px 29px no-repeat}
+ #forest-pilot .hn-header .header-actions{margin:auto;display:flex;flex-direction:row;gap:14px;align-items:center}
+ #forest-pilot .hn-sidebar-controls .pilot-controls{display:grid;gap:6px;padding:0}
+ #forest-pilot .hn-sidebar-controls .results-bar{display:grid;gap:6px;margin:0}
+ #forest-pilot .hn-sidebar-controls .view-actions{margin:0;justify-content:space-between;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .map-toolbar{flex:1}
+ #forest-pilot .hn-sidebar-controls #research{background:var(--hn-tint);color:var(--hn-primary)}
+ #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:8px 4px}
+ #forest-pilot .hn-sidebar-controls .search-panel{padding:8px}
+ #forest-pilot .hn-sidebar-controls .search-grid{display:flex;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .search-grid label[hidden]{display:none}
+ #forest-pilot .hn-sidebar-controls .discovery-bar{display:flex;flex-wrap:wrap}
+ #forest-pilot .hn-sidebar-controls .filter-note{font-size:11px}
+ #forest-pilot .hn-search input,.forest-quick-filters select{background:#eff4f2;border:1px solid #dce7e0;border-radius:9px;font:inherit;min-height:46px;color:inherit;padding:8px}
+ .forest-quick-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ .forest-quick-filters label{display:grid;gap:2px;font-size:12px;font-weight:650}
+ #forest-pilot .hn-row .hn-metric{opacity:1}
+ #forest-pilot .hn-detail .forest-detail-body{margin:0}
+}
+@media(max-width:1000px){.forest-quick-filters{display:none}}
+#forest-pilot .forest-map-info{display:grid;gap:4px}
+#forest-pilot .forest-actions{width:100%;flex-wrap:nowrap;gap:5px}
+#forest-pilot .forest-actions button{flex:1;min-width:0;padding:5px;font-size:13px;white-space:normal}
+#forest-pilot .forest-actions svg{width:17px;height:17px}
+#forest-pilot .hn-detail-actions .forest-actions{margin:0}
+#forest-pilot .hn-card-metrics .hn-metric{opacity:1}
+#forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:12px;display:block}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){#forest-pilot .hn-detail-actions .forest-actions button{min-height:32px;font-size:12px;padding:3px}}
+
+.forest-header-nav{display:none}
+#forest-pilot .forest-detail-metrics{margin:10px 0}
+#forest-pilot .forest-detail-metrics .hn-metric b{font-size:16px}
+#map .naver-single{position:relative}
+#map .forest-selected-label{position:absolute;bottom:calc(100% + 7px);left:50%;transform:translateX(-50%);width:max-content;max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:2px solid #176248;border-radius:8px;padding:5px 9px;background:#fff;color:#173f35;font-size:13px;box-shadow:0 2px 6px #0003}
+@media(min-width:1001px){
+ #forest-pilot .forest-header-nav{display:flex;gap:5px;align-items:center}
+ #forest-pilot .forest-header-nav button{border:0;white-space:nowrap;font-size:14px}
+ #forest-pilot .forest-header-nav [aria-pressed=true]{background:var(--hn-tint);color:var(--hn-primary)}
+ #forest-pilot .hn-tools{justify-content:flex-end}
+ #forest-pilot .hn-count{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+}
+
+/* Same-state hybrid-map review. Keep the forest identity and actual data;
+   match typography, hit targets and useful information density rather than
+   inventing photos or care-specific fields. */
+#forest-pilot .forest-detail-body .detail-address{font-size:15px;line-height:1.55;color:#516864}
+#forest-pilot .forest-detail-metrics{gap:8px;margin:14px 0}
+#forest-pilot .forest-detail-metrics .hn-metric b{font-size:18px}
+#forest-pilot .hn-row .type-chip{font-size:12px;padding:3px 7px}
+#forest-pilot .forest-actions button,#forest-pilot .forest-actions a{font-size:14px;font-weight:750}
+#forest-pilot .forest-selected-label{border-color:#235d97;color:#174e86;font-size:14px;box-shadow:0 2px 8px #0006}
+#forest-pilot .naver-single.selected-marker{outline:3px solid #2e6ba9}
+@media(min-width:1001px){
+ #forest-pilot .hn-header .header-actions{gap:16px}
+ #forest-pilot .forest-header-nav button{min-height:44px;font-size:15px;padding:8px 12px}
+ #forest-pilot .forest-quick-filters select,#forest-pilot .hn-sidebar-controls .hn-search input{font-size:15px;min-height:48px}
+ #forest-pilot .forest-quick-filters label{font-size:13px}
+ #forest-pilot [data-view=cards] .hn-list .hn-row{padding:14px;gap:6px;margin-bottom:9px}
+ #forest-pilot .hn-row .hn-card-metrics{gap:8px}
+ #forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:13px}
+ #forest-pilot .hn-content :is(dt,dd){padding:10px 0;font-size:15px}
+ #forest-pilot .hn-content .forest-detail-body{line-height:1.55}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot .forest-actions button,#forest-pilot .forest-actions a{font-size:12px}
+}
+
+
+/* Compact desktop controls: keep all actions reachable, eliminate duplicate
+   spacing between filter, results and map actions. */
+@media(min-width:1001px){
+ #forest-pilot .hn-sidebar-controls .pilot-controls{gap:2px;grid-template-columns:minmax(0,1fr)}
+ #forest-pilot .hn-sidebar-controls .results-bar{gap:3px}
+ #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:4px 2px;min-height:28px}
+ #forest-pilot .hn-sidebar-controls .view-actions{gap:4px}
+ #forest-pilot .hn-sidebar-controls .view-actions button{min-height:36px;padding:4px 8px}
+ #forest-pilot .forest-quick-filters{gap:6px}
+ #forest-pilot .forest-quick-filters label{gap:1px}
+ #forest-pilot .forest-quick-filters select{min-height:42px;padding-block:5px}
+ #forest-pilot .hn-sidebar-controls .hn-search{min-height:44px}
+ #forest-pilot .hn-sidebar-controls .hn-search input{min-height:44px}
+ #forest-pilot .hn-row .hn-card-metrics .hn-metric small{display:flex}
+}
+#forest-pilot .forest-actions a{gap:4px}
+#forest-pilot .forest-detail-metrics .hn-metric small{display:flex}
+#forest-pilot .forest-detail-body .detail-reservation{margin-block:8px}

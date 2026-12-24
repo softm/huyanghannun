@@ -24,7 +24,8 @@ async function published(){
 let ready=false;
 for(let i=0;i<15&&!ready;i++){try{ready=await published()}catch{}if(!ready)await sleep(6000)}
 assert.ok(ready,'Published shared UI/version/hash mismatch');
-console.log('Public domain: 20/20 browser assets SHA-256/size match');
+const browserAssets=Object.keys(lock.sha256).filter(path=>path!=='package.json').length;
+console.log('Public domain: '+browserAssets+'/'+browserAssets+' browser assets SHA-256/size match');
 await mkdir('.production-screenshots',{recursive:true});
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox']});
 try{

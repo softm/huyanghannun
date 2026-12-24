@@ -24,12 +24,18 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: softm/hannun-map-web
-          ref: 6a765feffed59fc8ce03b59dd4c9361976a47f7d
+          ref: e30aea7af85a3fbf2596ad221825dde8ada7e9c5
           path: .map-web
           persist-credentials: false
           sparse-checkout: |
             src
             release
+      - name: Verify checked-out release commit against immutable lock
+        run: |
+          expected="$(node -p "require('./pilot/library.json').commit")"
+          actual="$(git -C .map-web rev-parse HEAD)"
+          test "$actual" = "$expected"
+          echo "Pinned library commit verified: $actual"
       - name: Build pilot and verify offline shell
         run: |
           node scripts/build-pilot.mjs
@@ -42,9 +48,13 @@ jobs:
         run: node scripts/verify-snapshot.mjs
       - name: Install browser test runner
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          fc-match -f '%{family}\n' 'sans-serif:lang=ko' | grep -i Noto
+          # The release hash check above has already verified this local font.
+          # Use it for platform fallback too; no large Ubuntu font download.
+          install -D -m 0644 .map-web/src/pretendard-variable.woff2 "$HOME/.local/share/fonts/hannun/pretendard-variable.woff2"
+          fc-cache -f "$HOME/.local/share/fonts/hannun"
+          for cp in d734 c591 b9bc d55c b208; do
+            fc-list ":charset=$cp" family | grep -F 'Pretendard Variable'
+          done
           npm install --no-save --package-lock=false playwright@1.62.1
           if command -v google-chrome >/dev/null; then
             echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
@@ -81,7 +91,7 @@ jobs:
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs
       - name: Live Naver pilot authentication, tiles and responsive interactions
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-040-pilot'
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-043-workspace'
         env:
           HUYANG_NAVER_CLIENT_ID: ${{ vars.HUYANG_NAVER_CLIENT_ID }}
         run: |
@@ -91,6 +101,10 @@ jobs:
           fi
           echo "::add-mask::$HUYANG_NAVER_CLIENT_ID"
           node scripts/naver-check.mjs --pilot
+      - name: Read-only Dolbom live reference screenshots (separate evidence)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feature/hannun-map-web-043-workspace'
+        continue-on-error: true
+        run: node scripts/reference-check.mjs
       - name: Build isolated static preview (no deployment)
         run: node scripts/build-preview.mjs
       - uses: actions/upload-artifact@v4
