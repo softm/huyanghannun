@@ -39,7 +39,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
     for(const [key,tile] of tiles)if(!wanted.has(key)){tile.remove();tiles.delete(key);}
     updateStatus();
   }
-  function draw({tilesChanged=true,notify=true}={}){
+  function draw({user=false,tilesChanged=true,notify=true}={}){
     const {width,height}=size();if(!width||!height)return;
     const p=worldPoint(center.latitude,center.longitude,zoom),left=p.x-width/2,top=p.y-height/2;
     if(tilesChanged)updateTiles(left,top,width,height);
@@ -66,10 +66,10 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
       const pos=worldPoint(userPoint.latitude,userPoint.longitude,zoom);
       const pin=make('span','user-location-marker');pin.style.left=(pos.x-left)+'px';pin.style.top=(pos.y-top)+'px';pin.title='현재 위치';pin.setAttribute('aria-label','현재 위치');pin.dataset.userLocation='true';markerLayer.append(pin);
     }
-    if(notify)onBounds(viewportBounds(center,zoom,width,height));
+    if(notify)onBounds(viewportBounds(center,zoom,width,height),user);
   }
-  function changeZoom(delta){zoom+=delta;clamp();draw();}
-  function pan(dx,dy){const p=worldPoint(center.latitude,center.longitude,zoom);center=geoPoint(p.x-dx,p.y-dy,zoom);clamp();draw();}
+  function changeZoom(delta){zoom+=delta;clamp();draw({user:true});}
+  function pan(dx,dy){const p=worldPoint(center.latitude,center.longitude,zoom);center=geoPoint(p.x-dx,p.y-dy,zoom);clamp();draw({user:true});}
   for(const [label,delta] of [['+',1],['−',-1]]){const b=make('button','zoom-button',label);b.type='button';b.setAttribute('aria-label',delta>0?'지도 확대':'지도 축소');b.onclick=()=>changeZoom(delta);controls.append(b);}
   function resetView(){const v=nationwideView(viewport.clientWidth,viewport.clientHeight);center=v.center;zoom=v.zoom;draw();}
   const reset=make('button','zoom-button map-reset','전국');reset.type='button';reset.onclick=resetView;controls.append(reset);
@@ -103,7 +103,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
       const p=pair(),r=viewport.getBoundingClientRect();
       zoom=Math.max(5,Math.min(17,pinch.zoom+Math.round(Math.log2(Math.max(4,p.d)/pinch.d))));
       const a=worldPoint(pinch.anchor.latitude,pinch.anchor.longitude,zoom);
-      center=geoPoint(a.x-(p.x-r.left-r.width/2),a.y-(p.y-r.top-r.height/2),zoom);clamp();draw();
+      center=geoPoint(a.x-(p.x-r.left-r.width/2),a.y-(p.y-r.top-r.height/2),zoom);clamp();draw({user:true});
     }else if(drag?.id===e.pointerId&&pointers.size===1){
       if(!drag.armed&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8)return;
       drag.armed=true;capture(e.pointerId);viewport.classList.add('dragging');
@@ -121,6 +121,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
   viewport.addEventListener('pointerup',end);viewport.addEventListener('pointercancel',end);
   viewport.addEventListener('lostpointercapture',e=>{if(!viewport.hasPointerCapture(e.pointerId))end(e)});
   viewport.addEventListener('click',e=>{if(e.detail!==0&&performance.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+  viewport.addEventListener('wheel',e=>{if(e.deltaY){e.preventDefault();changeZoom(e.deltaY<0?1:-1)}},{passive:false});
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   resetView();

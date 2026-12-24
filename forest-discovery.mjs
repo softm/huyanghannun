@@ -32,11 +32,11 @@ export function discover(rows,{location=null,radius=0,sort='',stay='',facility='
  if(sort==='region')selected.sort((a,b)=>a.region.localeCompare(b.region,'ko')||a.name.localeCompare(b.name,'ko')||a.forestId.localeCompare(b.forestId));
  return selected;
 }
-export function loadFavorites(storage){
- try{const parsed=JSON.parse(storage.getItem(FAVORITES_KEY)||'[]');return new Set(Array.isArray(parsed)?parsed.filter(x=>typeof x==='string'&&x.length<=200):[]);}
+export function loadFavorites(storage,key=FAVORITES_KEY){
+ try{const parsed=JSON.parse(storage.getItem(key)||'[]');return new Set(Array.isArray(parsed)?parsed.filter(x=>typeof x==='string'&&x.length<=200):[]);}
  catch{return new Set();}
 }
-export function saveFavorites(storage,ids){try{storage.setItem(FAVORITES_KEY,JSON.stringify([...ids]));return true;}catch{return false;}}
+export function saveFavorites(storage,ids,key=FAVORITES_KEY){try{storage.setItem(key,JSON.stringify([...ids]));return true;}catch{return false;}}
 export function reservationLink(row){
  // Only canonical Foresttrip-hosted identity or verified national roster determines a facility ID.
  const code=nationalCode(row);

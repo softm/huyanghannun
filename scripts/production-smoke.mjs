@@ -60,7 +60,12 @@ try{
       await search.locator('[data-room]').first().click();
       await search.locator('[data-room]').nth(1).click();
       assert.equal(await search.locator('thead th').count(),3);
-      await search.locator('header button').click();
+      assert.ok(await search.locator('.hn-media-cover img').count()>0);
+      await search.getByText(/지도·목록 보기/).click();
+      await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===1&&document.querySelector('.hn-row').dataset.id==='national:101');
+      console.log('Room list synced',mobile);
+      await page.locator('.pilot-controls .hn-active-filters button[aria-label*=객실]').click();
+      await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217);
       await page.locator('#pilot-filters').click();
       await page.locator('#locate').click();
       await page.locator('.hn-user-location').waitFor();
@@ -96,6 +101,11 @@ try{
         });
         console.log('Live geocoding probe',JSON.stringify(geocode));
       }
+      await page.locator('.hn-close').click();
+      await page.locator('[data-action="plus"]').first().click();
+      await page.waitForFunction(()=>document.querySelector('#area-status').textContent.includes('지도 영역'));
+      assert.equal(await page.locator('#radius').inputValue(),'0');
+      console.log('GPS zoom viewport synced',mobile);
       assert.deepEqual(errors,[]);
       console.log(JSON.stringify({mobile,count,tiles,authenticated:true,geolocation:'emulated',markerDetail:true,listDetail:true,reservationLink:true,version:await page.locator('body').getAttribute('data-data-version')}));
     }catch(e){await shot('failure').catch(()=>{});throw e}finally{await context.close()}
