@@ -1,5 +1,6 @@
+import {mountStays} from './forest-stays.mjs'
 import {catalogFor} from './forest-rooms.mjs'
-import {mountSearchTools,mountPwaGuide,photoCategory} from './shared/discovery-tools.mjs'
+import {mountLocationHelp,mountSearchTools,mountPwaGuide,photoCategory} from './shared/discovery-tools.mjs'
 import {classifyForestPhoto} from './forest-categories.mjs'
 import {forestPhotos} from './forest-photos.mjs'
 import {mountDetailTools,mountDetailCatalog} from './shared/detail-tools.mjs'
@@ -17,7 +18,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -34,7 +35,12 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
   filters.type='button';filters.id='pilot-filters';filters.className='forest-filter-trigger'
   filters.append(mapIcon(document,'filter'),document.createTextNode(' 지역·숙박·시설·거리 필터'))
   filters.setAttribute('aria-haspopup','dialog')
-  controls.append(filters,results)
+  const stays=mountStays(getRows)
+  const stayButton=navButton('bed','객실·가격',()=>stays.open())
+  stayButton.id='stay-search'
+  const filterBar=document.createElement('div')
+  filterBar.className='forest-filter-bar';filterBar.append(filters,stayButton)
+  controls.append(filterBar,results)
   const panel=document.querySelector('.search-panel')
   const filterPopup=mountFilterPopup({content:panel,title:'휴양림 검색 필터'})
   filters.onclick=()=>filterPopup.open(filters)
@@ -120,7 +126,7 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
     searchInput:query,history:true,returnKey:'huyanghannun',
     sharedWorkspace:true,shareShared,
     onBack(){
-      if(tools.close()||pwa.close())return true
+      if(stays.close()||locationHelp.close()||tools.close()||pwa.close())return true
       const report=document.querySelector('.hn-report[open]');if(report){report.close();return true}
       if(closeSupplement?.())return true
       if(closeSavedSync?.())return true
@@ -154,6 +160,7 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(340px,27vw,560px)'},
     menu:[
+      {icon:'bed',label:'객실 찾기 · 가격 비교',run:()=>stays.open()},
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
       {icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
@@ -187,7 +194,10 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
       showDetail(forest)
       const catalog=catalogFor(forest)
       rooms.replaceChildren()
-      if(catalog)mountDetailCatalog(rooms,catalog)
+      if(catalog){
+        mountDetailCatalog(rooms,catalog)
+        rooms.append(navButton('price','이 휴양림 객실 가격 비교',()=>stays.open(forest.name)))
+      }
       mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});try{if(navigator.share){await navigator.share({title:forest.name,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);ui.toast('공유 링크를 복사했습니다.')}catch{window.prompt('공유 링크를 복사하세요.',url)}}})
       detailMetrics.replaceChildren()
       for(const [label,value] of [['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){
@@ -209,6 +219,7 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
       }else if(state.reason==='list')focus(null)
     }
   })
+  const locationHelp=mountLocationHelp(host.querySelector('[data-action="locate"]'),()=>$('locate').click())
   const addressButton=navButton('locate','주소',()=>tools.open(query.value))
   const micButton=navButton('mic','',()=>tools.open('',true))
   for(const [b,label] of [[addressButton,'주소로 주변 찾기'],[micButton,'음성 검색']]){
@@ -250,6 +261,7 @@ export function mountForestPilot({addressSearch,chooseAddress,registration,map,d
   })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
+    setDenied:locationHelp.setDenied,
     refreshCompareTray:()=>{tray.update(comparisonItems());refreshSavedWorkspace()},
     refreshSavedWorkspace,
     openSharedWorkspace(){ui.setWorkspace('shared');ui.setMode('map');ui.setSheet('focus');refreshSavedWorkspace()},

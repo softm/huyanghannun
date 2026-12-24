@@ -1,0 +1,15 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {findRooms} from '../forest-rooms.mjs'
+const rows=[['A',4,[50000,80000,90000,95000]],['B',5,[40000,60000,70000,75000]],['C',6,[null,null,null,null]]].map(([name,max,fees])=>({name,max,fees,kind:name==='A'?'연립동':'휴양관',forest:{name:'가 평',address:'경기'}}))
+const search=o=>findRooms(rows,{season:0,...o}).map(r=>r.name)
+test('inclusive maximum occupancy and per-night limit, ascending rates',()=>{
+ assert.deepEqual(search({people:4,budget:50000}),['B','A'])
+ assert.deepEqual(search({people:5,budget:50000}),['B'])
+ assert.deepEqual(search({people:6,budget:50000}),[])
+})
+test('type, keyword and rate period, no assumed zero rate',()=>{
+ assert.deepEqual(search({keyword:'가평',kind:'휴양관'}),['B','C'])
+ assert.deepEqual(search({season:3,budget:74999}),[])
+ assert.deepEqual(search({season:3,budget:75000}),['B'])
+})
