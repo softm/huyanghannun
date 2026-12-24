@@ -50,6 +50,13 @@ try{
       await tileCoverage();assert.ok(tiles>0);
       assert.ok(await page.locator('[data-naver-marker="cluster"]').count()>0);
       await shot('initial');
+      if(!mobile){
+        const guest=page.locator('.forest-account-login')
+        await guest.click({timeout:20000})
+        await page.locator('softm-account-popover #login').waitFor({state:'visible',timeout:5000})
+        console.log('Live Hannun account login menu visible, no credentials submitted')
+        await page.keyboard.press('Escape')
+      }
       if(mobile){await page.locator('.hn-toggle').click();await shot('menu');assert.equal(await page.evaluate(()=>hannunMapHost.handleBack()),true);await page.locator('.hn-float button').first().click()}
       await page.locator('#stay-search').click();
       const search=page.locator('.forest-stays');
