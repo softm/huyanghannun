@@ -45,3 +45,12 @@ export function regionOptions(rows){
 }
 export function categoryCounts(rows){const out=Object.fromEntries(types.slice(1).map(([k])=>[k,0]));for(const r of rows)out[classify(r)]++;return out;}
 export const safeWebUrl=v=>{try{const u=new URL(v);return ['https:','http:'].includes(u.protocol)?u.href:null;}catch{return null;}};
+
+// Same service palette is used for Naver and fallback maps.
+export const forestMarkerPalette={
+ national:{color:'blue',shape:'circle',symbol:'국'},
+ public:{color:'green',shape:'rounded',symbol:'공'},
+ private:{color:'purple',shape:'square',symbol:'사'},
+ 'other-national':{color:'amber',shape:'rounded',symbol:'기'},
+ unknown:{color:'gray',shape:'circle',symbol:'?'}
+};
