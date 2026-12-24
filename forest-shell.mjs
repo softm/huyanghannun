@@ -328,7 +328,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.10'){
+  if(document.documentElement.dataset.pilot==='0.4.11'){
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.append(commonExplore.mapIcon(document,'report'),document.createTextNode(' 비교함 보고서'));compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);
     compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);

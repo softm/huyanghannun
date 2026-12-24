@@ -25,3 +25,22 @@ assert.ok(rows.every(r=>r.region===normalizedRegion(r.region)));
 await mkdir(dest,{recursive:true});
 for(const [file,bytes] of Object.entries(captured))await writeFile(path.join(dest,file),bytes);
 console.log(JSON.stringify({count:rows.length,sha256:manifest.dataVersion,manifestUrl:pin.manifestUrl,fixture:!!fixture,counts,regions}));
+
+// Check the gallery against the locked dataset, independent of the latest live snapshot.
+const {forestPhotos}=await import('../forest-photos.mjs');
+const mapped=rows.filter(r=>forestPhotos(r).length),urls=new Set(),codes=new Set();
+for(const r of mapped){
+  const photos=forestPhotos(r);
+  assert.equal(new Set(photos.map(p=>p.url)).size,photos.length);
+  for(const p of photos){
+    const src=new URL(p.source),code=src.searchParams.get('hmpgId');
+    assert.equal(src.origin,'https://www.foresttrip.go.kr');
+    assert.equal(new URL(p.url).origin,'https://image.foresttrip.go.kr');
+    assert.ok(p.label.trim());
+    if(nationalCode(r))assert.equal(code,String(nationalCode(r)).padStart(4,'0'));
+    else assert.equal(code,new URL(r.officialUrl).searchParams.get('hmpgId'));
+    urls.add(p.url);codes.add(code);
+  }
+}
+assert.deepEqual([mapped.length,codes.size,urls.size],[118,107,209]);
+console.log('Official gallery verified',mapped.length,codes.size,urls.size);

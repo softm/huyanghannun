@@ -1,3 +1,4 @@
+import {forestPhotos} from './forest-photos.mjs'
 import {mountDetailTools} from './shared/detail-tools.mjs'
 import {createMapShareUrl} from './shared/session.mjs'
 import {visitRouteSummary} from './shared/visit-route.mjs'
@@ -160,7 +161,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,reorderS
       // The library detaches the slot before navigating to the next item.
       detail.append(body)
       showDetail(forest)
-      mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photos:[],onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});try{if(navigator.share){await navigator.share({title:forest.name,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);ui.toast('공유 링크를 복사했습니다.')}catch{window.prompt('공유 링크를 복사하세요.',url)}}})
+      mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photos:forestPhotos(forest),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});try{if(navigator.share){await navigator.share({title:forest.name,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);ui.toast('공유 링크를 복사했습니다.')}catch{window.prompt('공유 링크를 복사하세요.',url)}}})
       detailMetrics.replaceChildren()
       for(const [label,value] of [['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){
         const cell=document.createElement('div');cell.className='hn-metric';const k=document.createElement('small'),v=document.createElement('b');k.append(mapIcon(document,metricIcon(label)),document.createTextNode(label));v.textContent=value;cell.dataset.tone=metricTone(label,value);cell.append(k,v);detailMetrics.append(cell)
