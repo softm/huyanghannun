@@ -13,3 +13,14 @@ test('type, keyword and rate period, no assumed zero rate',()=>{
  assert.deepEqual(search({season:3,budget:74999}),[])
  assert.deepEqual(search({season:3,budget:75000}),['B'])
 })
+
+import {loadFavorites,saveFavorites} from '../forest-discovery.mjs'
+test('room stars persist separately from facility stars',()=>{
+ const data=new Map(),store={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}
+ const key='huyang:favorite-rooms:v1'
+ saveFavorites(store,new Set(['national:101']))
+ saveFavorites(store,new Set(['0101-G1','0101-G2']),key)
+ assert.deepEqual([...loadFavorites(store,key)],['0101-G1','0101-G2'])
+ assert.deepEqual([...loadFavorites(store)],['national:101'])
+ assert.equal(saveFavorites(null,new Set(),key),false)
+})

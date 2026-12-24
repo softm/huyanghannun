@@ -36,7 +36,7 @@ export function catalogFor(forest,fetchSite=read){
        url:'https://image.foresttrip.go.kr/ino/'+path,label:r.name+' · '+category,category,source
      }))
      if(!photos.length)fields.push(['사진','등록 정보 없음'])
-     return {label:r.kind+' · '+r.name+' · '+r.size,fields,photos}
+     return {id:code+"-"+gid,label:r.kind+' · '+r.name+' · '+r.size,fields,photos}
    })
    return {items,note:'숲나들e 목록 '+site.listed+' 기준 · 실제 요금과 예약 가능 여부는 예약 전 확인하세요.'}
  }}
@@ -51,9 +51,10 @@ export async function roomRows(forests){
    if(!ref||ref[0]!==forest.name||seen.has(ref[1])||!/^(ID\d{8}|\d{4})$/.test(ref[1]))continue
    const code=ref[1]
    seen.add(code)
-   for(const [id,kind,name,standard,max,fees,checked] of data.sites[code]||[]){
+   for(const [id,kind,name,standard,max,fees,checked,cover] of data.sites[code]||[]){
      if(!Array.isArray(fees)||fees.length!==4||!Number.isInteger(max)||max<1)continue
-     rows.push({id:code+'-'+id,code,forest,kind,name,standard,max,fees,checked})
+     const image=typeof cover==='string'&&/^(goods|null)\/[\w/-]+\.(jpe?g|png|webp)$/i.test(cover)?'https://image.foresttrip.go.kr/ino/'+cover:null
+     rows.push({image,id:code+'-'+id,code,forest,kind,name,standard,max,fees,checked})
    }
  }
  if(!rows.length)throw Error('no linked rooms')

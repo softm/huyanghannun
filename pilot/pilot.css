@@ -382,11 +382,22 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot :is([data-workspace=saved],[data-workspace=shared]) .forest-filter-bar{display:none}
 .forest-stays[open]{width:min(94vw,690px);box-sizing:border-box;overscroll-behavior:contain}
 .forest-stays .hn-comparison-scroll{max-width:100%;overflow:auto}
-.forest-stays article{border-top:1px solid #d6e5e2;display:grid;gap:6px;padding:15px 0}
 .forest-stays article b{font-size:19px;color:#005749}
 .forest-stays article small{color:#526761}
-.forest-stays article div{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .forest-stays article a{color:#005749;font-size:14px;font-weight:600}
 @media(max-width:420px){#stay-search,.forest-filter-bar #pilot-filters{font-size:12px}#stay-search svg{display:none}.forest-stays[open]{padding:12px}.forest-stays .hn-fields label{font-size:12px}}
 @media(max-width:1000px){.forest-filter-bar{width:auto;flex:1;min-width:0}#stay-search{font-size:12px;white-space:nowrap;padding:3px 6px}.forest-filter-bar #pilot-filters{white-space:nowrap}}
 @media(max-height:600px) and (orientation:landscape){.forest-filter-bar{flex:none}#stay-search svg{display:none}}
+.stay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px}
+.stay-grid .hn-media-actions button{font-size:13px;padding:6px 8px;min-height:38px;flex:1 0 auto}
+.stay-grid .hn-media-actions a{width:100%;text-align:center;padding:6px 0}
+.stay-actions{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.stay-actions button{flex:1 0 auto;font-size:13px}
+.pilot-controls .hn-active-filters{width:100%;flex-basis:100%}
+.forest-map-chips{display:none!important}
+@media(max-width:1000px){
+ #forest-pilot [data-mode=map][data-sheet=focus] .forest-map-chips:not([hidden]){display:flex!important;position:absolute;left:56px;right:8px;top:60px;z-index:4;background:#fffffff2;border-radius:12px;padding:5px;flex-wrap:nowrap;overflow-x:auto;max-width:fit-content}
+ #forest-pilot [data-mode=map][data-sheet=focus][data-search=true] .forest-map-chips:not([hidden]){top:108px}
+ .pilot-controls .hn-active-filters:not([hidden]){flex-wrap:nowrap;overflow-x:auto}
+ #pilot-filters[data-filter-count]:not([data-filter-count="0"]) svg{display:none}
+}
