@@ -1,4 +1,4 @@
-import {savedMarkerBadge} from './shared/saved-order.mjs'
+import {createMarkerMetric,savedMarkerBadge} from './shared/saved-order.mjs'
 import {createNaverVisitOverlay} from './shared/visit-route.mjs'
 import {createNaverAdapter} from './shared/naver.mjs'
 import {facilityMarkerStyle} from './shared/markers.mjs'
@@ -21,7 +21,9 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       const visual=g.visual
       const label=visual.label?'<span class="hn-facility-label">'+esc(visual.label)+'</span>':''
       const badge=visual.badge?.text?'<span class="hn-saved-marker-badge" title="'+esc(visual.badge.label)+'">'+esc(visual.badge.text)+'</span>':''
-      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+(single?'aria-label="'+esc(g.rows[0]?.name)+'"':'')+'>'+esc(single?visual.symbol:g.ids.length)+label+badge+'</span>'
+      const metric=visual.metric?createMarkerMetric(document,visual.metric).outerHTML:''
+      const title=[single?g.rows[0]?.name:g.ids.length+'개 휴양림',visual.metric?.label].filter(Boolean).join(' · ')
+      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+('aria-label="'+esc(title)+'"')+'>'+esc(single?visual.symbol:g.ids.length) +label+badge+metric+'</span>'
       return {content,anchor:new maps.Point(single?14:18,single?14:18)}
     }
   })
@@ -36,6 +38,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       const key=JSON.stringify([...ids].sort())
       const categories=new Set(g.rows.map(classify)),category=categories.size===1?[...categories][0]:''
       const visual=facilityMarkerStyle({category,name:g.rows[0]?.name,zoom,nationwideZoom,selected:ids.includes(selected),single:ids.length===1,palette:forestMarkerPalette})
+      visual.metric=saved.roomMetric?.(ids)
       visual.badge=savedMarkerBadge({saved:ids.filter(id=>saved.favorites.has(id)).length,compared:ids.filter(id=>saved.comparison.has(id)).length})
       const item={key,ids,point:point(g),selected:ids.includes(selected),rows:g.rows,visual}
       next.set(key,item)

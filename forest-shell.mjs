@@ -1,4 +1,4 @@
-import {refreshRooms} from './forest-rooms.mjs'
+import {refreshRooms,roomMetricFor} from './forest-rooms.mjs'
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
 import {discover,facilities,distanceKm,validPoint,loadFavorites,saveFavorites,reservationLink,loadComparison,saveComparison,toggleComparison,comparisonRows,COMPARE_LIMIT,facilityLabels,FAVORITES_KEY,COMPARE_KEY} from './forest-discovery.mjs';
 import {loadSnapshot} from './forest-data.mjs';
@@ -11,7 +11,7 @@ const $=id=>document.getElementById(id);
 const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('type'),status=$('status'),dataStatus=$('data-status'),detail=$('detail'),groupDialog=$('group-detail');
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
 let pilot, searchWorkspace, commonExplore, savedSync, collectionShare, visitPlanner, sharedCompare, pendingRegionFit=false;
-let roomMatches=null,locationViewport,autoArea=false;
+let roomMetric,roomMatches=null,locationViewport,autoArea=false;
 let workspaceMode="search",sharedCollection=null,visitPlan=null,routeKind="comparison";
 let locationPoint=null,locationRequest=0,addressLabel=''
 const district=document.createElement('select')
@@ -195,7 +195,7 @@ function render(){
   $('list-count').textContent=countText(filtered.length);
   $('area-status').textContent=activeBounds?'지도 영역 적용 중':addressLabel?'검색 주소 기준':'';
   $('clear-area').hidden=!activeBounds;
-  adapter?.render(filtered,selectedId,{favorites,comparison});
+  adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
 }
 function addField(dl,label,v){dl.append(text('dt',label),text('dd',value(v)));}
 function link(parent,href,label){const a=text('a',label);a.href=href;if(!href.startsWith('tel:')){a.target='_blank';a.rel='noopener noreferrer';}parent.append(a);}
@@ -230,7 +230,7 @@ function showDetail(r){
 }
 function select(r,focus){
   if(pilot){pilot.select(r.forestId);return;}
-  selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId,{favorites,comparison});syncSelection(true);showDetail(r);
+  selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});syncSelection(true);showDetail(r);
 }
 function cancelArea(){locationViewport?.cancel();if(autoArea)activeBounds=null;autoArea=false}
 function onBounds(b,userMove=false){
@@ -330,12 +330,12 @@ function writeDeviceSaved(next,expected){
  comparison.clear();next.comparison.forEach(id=>comparison.add(id));
  updateFavoriteCount();updateComparison();render();
 }
-function createForestSavedSync(){
+function createForestSavedSync(itemId='map-saved-v1',options={}){
  const account=()=>window.SoftmAccounts?.get('huyanghannun');
  const getSession=()=>{const client=account();return {uid:client?.currentUser?.uid,client};};
  async function verifiedClient(session){const client=await session.client.ready();if(account()!==session.client||client.currentUser?.uid!==session.uid)throw Error('로그인 상태가 변경되었습니다. 다시 확인해 주세요.');return client;}
- const itemId='map-saved-v1';
- return commonExplore.mountSavedSync(document,{getSession,readLocal:readDeviceSaved,writeLocal:writeDeviceSaved,compareLimit:COMPARE_LIMIT,
+
+ return commonExplore.mountSavedSync(document,{getSession,readLocal:readDeviceSaved,writeLocal:writeDeviceSaved,compareLimit:COMPARE_LIMIT,...options,
    async readRemote(session,password){const client=await verifiedClient(session);return client.get(itemId,{password})},
    async writeRemote(session,data,password,revision){const client=await verifiedClient(session);return client.put(itemId,data,{password,expectedRevision:revision})}
  });
@@ -370,7 +370,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.20'){
+  if(document.documentElement.dataset.pilot==='0.4.21'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -397,7 +397,7 @@ async function main(){
         const q=query.value
         $('clear').click();query.value=q;render()
       },
-      applyRooms(items){
+      createForestSavedSync,applyRooms(items,season){
         if(!items){roomMatches=null;render();return}
         const gps=addressLabel?null:locationPoint
         $('clear').click()
@@ -406,6 +406,7 @@ async function main(){
           $('clear-location').hidden=false;adapter?.setLocation?.(gps)
           locationStatus('현재 위치 표시 · 객실 검색 결과')
         }
+        roomMetric=roomMetricFor(items,season)
         roomMatches=new Map()
         for(const item of items){
           const id=item.forest.forestId
@@ -442,7 +443,7 @@ async function main(){
       focus:(r,focus,preserveZoom,markerRect)=>{
         selectedId=r?.forestId??null;
         if(r)adapter?.select(r,{focus,preserveZoom,markerRect});else adapter?.releaseFocus?.();
-        adapter?.render(filtered,selectedId,{favorites,comparison});
+        adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
       }
     });
   }
@@ -477,6 +478,12 @@ async function main(){
   if(locationPoint&&!addressLabel)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();}
   pilot?.finishInitialization(ready);
   if(pilot&&ready){
+    const roomLink=commonExplore.readCollectionShareUrl(location.href,{site:'huyang-rooms'})
+    if(roomLink?.kind==='favorites'){
+      history.replaceState(history.state,'',commonExplore.clearCollectionShareUrl(location.href))
+      pilot.receiveRooms(roomLink.ids)
+      return
+    }
     const incoming=commonExplore.readCollectionShareUrl(location.href,{site:'huyanghannun',validIds:new Set(rows.map(r=>r.forestId))});
     if(incoming){history.replaceState(history.state,'',commonExplore.clearCollectionShareUrl(location.href));collectionShare.receive(incoming)}
   }

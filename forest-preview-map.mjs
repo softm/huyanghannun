@@ -58,7 +58,10 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
         if(visual.label)b.append(make('span','hn-facility-label',visual.label));
         const badge=commonExplore.savedMarkerBadge?.({saved:group.filter(r=>saved.favorites.has(r.forestId)).length,compared:group.filter(r=>saved.comparison.has(r.forestId)).length});if(badge?.text){const mark=make('span','hn-saved-marker-badge',badge.text);mark.title=badge.label;b.append(mark)}
       }
-      b.title=one?group[0].name+' · '+typeLabel(group[0]):group.length+'개 휴양림';b.setAttribute('aria-label',b.title);
+      b.title=one?group[0].name+' · '+typeLabel(group[0]):group.length+'개 휴양림';
+      const metric=saved.roomMetric?.(group.map(r=>r.forestId))
+      if(metric){b.append(commonExplore.createMarkerMetric(document,metric));b.title+=' · '+metric.label}
+      b.setAttribute('aria-label',b.title);
       b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
       markerLayer.append(b);
     }

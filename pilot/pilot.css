@@ -410,3 +410,4 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  .pilot-controls:has(.hn-active-filters:not([hidden])) .results-bar>div:first-child{max-width:105px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  .pilot-controls .hn-active-filters button{font-size:12px;padding:4px 7px;min-height:32px}
 }
+#map .naver-cluster{position:relative}

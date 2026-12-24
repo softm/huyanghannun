@@ -18,7 +18,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -36,9 +36,9 @@ export function mountForestPilot({resetFilters,applyRooms,getRows,addressSearch,
   filters.append(mapIcon(document,'filter'),document.createTextNode(' 지역·숙박·시설·거리 필터'))
   filters.setAttribute('aria-haspopup','dialog')
   let matches=null
-  const stays=mountStays(getRows,items=>{
+  const stays=mountStays(getRows,createForestSavedSync,(items,season)=>{
     ui.setWorkspace('search');ui.closeDetail();ui.setMode('map');ui.setSheet('split')
-    applyRooms(items)
+    applyRooms(items,season)
   })
   const stayButton=navButton('bed','객실·가격',()=>stays.open())
   stayButton.id='stay-search'
@@ -275,6 +275,7 @@ export function mountForestPilot({resetFilters,applyRooms,getRows,addressSearch,
   })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
+    receiveRooms:stays.receive,
     setDenied:locationHelp.setDenied,
     refreshCompareTray:()=>{tray.update(comparisonItems());refreshSavedWorkspace()},
     refreshSavedWorkspace,
