@@ -48,9 +48,13 @@ jobs:
         run: node scripts/verify-snapshot.mjs
       - name: Install browser test runner
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-          fc-match -f '%{family}\n' 'sans-serif:lang=ko' | grep -i Noto
+          # The release hash check above has already verified this local font.
+          # Use it for platform fallback too; no large Ubuntu font download.
+          install -D -m 0644 .map-web/src/pretendard-variable.woff2 "$HOME/.local/share/fonts/hannun/pretendard-variable.woff2"
+          fc-cache -f "$HOME/.local/share/fonts/hannun"
+          for cp in d734 c591 b9bc d55c b208; do
+            fc-list ":charset=$cp" family | grep -F 'Pretendard Variable'
+          done
           npm install --no-save --package-lock=false playwright@1.62.1
           if command -v google-chrome >/dev/null; then
             echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"

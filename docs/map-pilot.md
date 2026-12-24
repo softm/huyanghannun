@@ -100,3 +100,4 @@ CI 및 라이브 타일 검증 결과를 별도로 확인하기 전에는 배포
 - 런타임 23개 파일(폰트 및 라이선스 포함), Git blob/SHA-256/크기 및 실제 checkout SHA를 검증한다. PWA 39개 자산, 공개 API 42개 유지.
 - 이전 [실지도 및 화면 비교 증빙](https://github.com/softm/huyanghannun/actions/runs/51475996300/artifacts/17723427521)은 비교 기준으로 보존한다. 새 고정 SHA에서 실제 지도, 글꼴, PC/모바일 지도·목록·상세 및 돌봄한눈 참조 캡처를 PR CI로 재실행한다. 실기 Android/OAuth는 별도 검증.
 - 운영 main 및 Pages·Worker는 변경하지 않는다. 정식 pin 철회 시 이 PR의 이전 정상 head로 revert하고 다시 검증한다.
+- PR 브라우저 CI는 해시 검증한 로컬 Pretendard를 시스템 fallback으로 등록하고 휴·양·림·한·눈 글리프를 fontconfig로 확인한다. 웹폰트 face 검사는 그대로 유지하며 대형 외부 Ubuntu 글꼴 패키지 다운로드는 제거한다.
