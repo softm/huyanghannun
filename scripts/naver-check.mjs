@@ -105,7 +105,7 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   page.on('requestfinished',finishTile);page.on('requestfailed',finishTile);
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
   await page.goto(origin);
-  if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters > summary').click();}
+  if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
   if(pilot){
     assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('[data-layout=workspace]')).fontFamily.includes('Hannun Pretendard')}));
@@ -242,15 +242,15 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       await liveView('resized');
       await page.setViewportSize(mobile?{width:390,height:844}:{width:2048,height:1071});
       await liveView('restored');
-      await page.locator('#pilot-filters > summary').click();
+      await page.locator('#pilot-filters').click();
     }
   }
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
   assert.ok(await page.locator(locationMarker).count());
   if(pilot)assert.equal(await page.locator('.hn-user-location').count(),1);
+  if(pilot)await page.locator(".hn-filter-done").click();
   if(pilot&&!mock){
-    await page.locator('#pilot-filters > summary').click();
     await liveView('nearby');
     assert.ok(await page.locator(locationMarker).isVisible());
     assert.match(await page.locator(locationMarker).evaluate(el=>getComputedStyle(el).boxShadow),/13px/);
