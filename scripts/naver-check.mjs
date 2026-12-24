@@ -51,11 +51,11 @@ const mockSdk=`
  const listeners=new WeakMap();
  const Event={addListener(o,n,cb){let m=listeners.get(o);if(!m)listeners.set(o,m=new globalThis.Map());if(!m.has(n))m.set(n,[]);m.get(n).push(cb);return {o,n,cb};},removeListener({o,n,cb}){const a=listeners.get(o)?.get(n);if(a){const i=a.indexOf(cb);if(i>=0)a.splice(i,1);}},clearInstanceListeners(o){listeners.delete(o);},trigger(o,n){for(const cb of listeners.get(o)?.get(n)||[])cb();}};
  class LatLng {constructor(lat,lng){this.a=lat;this.b=lng;}lat(){return this.a;}lng(){return this.b;}}
- class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getCenter(){return this.center;}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(size){this.host.style.width=size.x+'px';this.host.style.height=size.y+'px';}destroy(){this.host.replaceChildren();}}
+ class MapMock {constructor(host,opts){this.host=host;this.z=opts.zoom;this.center=opts.center;this.mapType=opts.mapTypeId||"normal";setTimeout(()=>{Event.trigger(this,'tilesloaded');Event.trigger(this,'idle');},30);}getMapTypeId(){return this.mapType;}setMapTypeId(t){this.mapType=t;Event.trigger(this,"tilesloaded");}getCenter(){return this.center;}getZoom(){return this.z;}setZoom(z){this.z=z;Event.trigger(this,'idle');}setCenter(p){this.center=p;Event.trigger(this,'idle');}getBounds(){return {getSW:()=>new LatLng(this.center.lat()-1,this.center.lng()-1),getNE:()=>new LatLng(this.center.lat()+1,this.center.lng()+1)};}setSize(size){this.host.style.width=size.x+'px';this.host.style.height=size.y+'px';}destroy(){this.host.replaceChildren();}}
  class Marker {constructor(opts){this.map=opts.map;this.el=document.createElement('div');this.el.innerHTML=opts.icon.content;this.el.style.cssText='display:inline-block;position:relative;left:60px;top:72px;';this.el.onclick=()=>Event.trigger(this,'click');this.map.host.append(this.el);}setOptions(opts){this.el.innerHTML=opts.icon.content;}setMap(m){if(!m)this.el.remove();}}
  class Pair {constructor(x,y){this.x=x;this.y=y;}}
  globalThis.huyangNaverSdkReady();
- setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event}};},80);
+ setTimeout(()=>{globalThis.naver={maps:{Map:MapMock,Marker,LatLng,Point:Pair,Size:Pair,Event,MapTypeId:{NORMAL:"normal",HYBRID:"hybrid"}}};},80);
 })()
 `;
 // Independent official-style SDK load: no app adapter, no callback parameter.
@@ -119,6 +119,10 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   }
   assert.equal(state,'naver-ready','Naver authentication and first tile load must succeed');
   assert.ok(await page.locator('[data-naver-marker="cluster"]').count());
+  if(pilot){
+    await page.waitForFunction(()=>document.querySelector('[data-layout=workspace]')?.dataset.mapType==='hybrid');
+    assert.equal(await page.locator('[data-action=layers]').getAttribute('aria-pressed'),'true');
+  }
   // Real SDK may virtualize offscreen marker DOM; all 217 are checked in the mock adapter.
   if(mock)await page.waitForFunction(()=>[...document.querySelectorAll('[data-naver-marker]')].reduce((sum,m)=>sum+Number(m.dataset.count||0),0)===217);
   const shot=async name=>{
@@ -170,6 +174,11 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       assert.ok(view.map.height>=140&&view.map.bottom<=view.viewport[1],JSON.stringify(view));
     }
     await shot(name);
+    if(pilot&&['detail','focus-detail','scroll-detail','full-map','nearby'].includes(name)){
+      const geometry=await page.evaluate(()=>{const rect=s=>{const e=document.querySelector(s),r=e?.getBoundingClientRect();return r?{x:r.x,y:r.y,width:r.width,height:r.height,font:getComputedStyle(e).fontSize}:null};return {mapType:document.querySelector('[data-layout=workspace]')?.dataset.mapType,header:rect('.hn-header'),list:rect('.hn-list'),detail:rect('.hn-detail[open]'),row:rect('.hn-row'),control:rect('.hn-hud button'),dock:rect('.hn-detail[open] .hn-detail-actions')}});
+      assert.equal(geometry.mapType,'hybrid');
+      console.log('Forest visual comparison',mobile?'390x844':'2048x1071',name,JSON.stringify(geometry));
+    }
     console.log(JSON.stringify({mode:'live-view',mobile,name,providerImages,...view}));
   }
   if(mock&&pilot){

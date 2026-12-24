@@ -115,14 +115,14 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     },
     controls:{
       locate:()=>{$('locate').click()},fit:()=>{$('fit-nationwide').click()},
-      plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.root.querySelector("[data-action=layers]").setAttribute("aria-pressed",String(getMapType()==="hybrid"))},
+      plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
       filter:()=>{filters.open=true;summary.focus()},search:app=>{app.root.dataset.search="true";query.focus()},
       
       research:()=>{$('research').click()}
     },
     bottomNav:[{icon:'search',label:'휴양림 찾기',run:app=>{app.setWorkspace('search');app.setMode('map')}},{icon:'saved',label:'즐겨찾기',run:app=>app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
-    theme:{primary:'#176248',accent:'#b64c26',sidebar:'clamp(330px,30vw,620px)'},
+    theme:{primary:'#176248',accent:'#b64c26',sidebar:'clamp(340px,29vw,600px)'},
     menu:[
       {label:'즐겨찾기 / 검색 결과',run(app){app.setWorkspace(app.root.dataset.workspace==='saved'?'search':'saved')}},
       {label:'검색 필터 열기',run(){filters.open=true;summary.focus()}},
@@ -165,6 +165,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
     }
   })
   workspace.hidden=true
+  new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
   // Native host calls this synchronously and only falls back to goBack if false.
   window.hannunMapHost=Object.freeze({
@@ -186,9 +187,9 @@ export function mountForestPilot({map,detail,query,favorites,comparison,distance
   })
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
-    finishInitialization,
+    finishInitialization(ok){ui.syncMapType();finishInitialization(ok)},
     select:id=>ui.controller.select(id,'marker'),
-    restoreShared(state){if(!state)return;ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
+    restoreShared(state){if(!state)return;ui.syncMapType();ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
     sync(rows){
       const same=rows.length===catalog.length && rows.every((r,i)=>r.forestId===catalog[i].forestId)
       catalog=rows

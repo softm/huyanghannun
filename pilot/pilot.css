@@ -262,3 +262,28 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .hn-tools{justify-content:flex-end}
  #forest-pilot .hn-count{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
 }
+
+/* Same-state hybrid-map review. Keep the forest identity and actual data;
+   match typography, hit targets and useful information density rather than
+   inventing photos or care-specific fields. */
+#forest-pilot .forest-detail-body .detail-address{font-size:15px;line-height:1.55;color:#516864}
+#forest-pilot .forest-detail-metrics{gap:8px;margin:14px 0}
+#forest-pilot .forest-detail-metrics .hn-metric b{font-size:18px}
+#forest-pilot .hn-row .type-chip{font-size:12px;padding:3px 7px}
+#forest-pilot .forest-actions button,#forest-pilot .forest-actions a{font-size:14px;font-weight:750}
+#forest-pilot .forest-selected-label{border-color:#235d97;color:#174e86;font-size:14px;box-shadow:0 2px 8px #0006}
+#forest-pilot .naver-single.selected-marker{outline:3px solid #2e6ba9}
+@media(min-width:1001px){
+ #forest-pilot .hn-header .header-actions{gap:16px}
+ #forest-pilot .forest-header-nav button{min-height:44px;font-size:15px;padding:8px 12px}
+ #forest-pilot .forest-quick-filters select,#forest-pilot .hn-sidebar-controls .hn-search input{font-size:15px;min-height:48px}
+ #forest-pilot .forest-quick-filters label{font-size:13px}
+ #forest-pilot [data-view=cards] .hn-list .hn-row{padding:14px;gap:6px;margin-bottom:9px}
+ #forest-pilot .hn-row .hn-card-metrics{gap:8px}
+ #forest-pilot .hn-row .hn-card-metrics .hn-metric small{font-size:13px}
+ #forest-pilot .hn-content :is(dt,dd){padding:10px 0;font-size:15px}
+ #forest-pilot .hn-content .forest-detail-body{line-height:1.55}
+}
+@media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
+ #forest-pilot .forest-actions button,#forest-pilot .forest-actions a{font-size:12px}
+}
