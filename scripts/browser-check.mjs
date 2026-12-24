@@ -64,8 +64,9 @@ try{
  const marker=page.locator('[data-marker="national:101"]');await marker.waitFor({state:'visible'});await marker.click();
  assert.equal(await page.locator('#detail-name').textContent(),'유명산 자연휴양림');
  await page.locator('#detail-close').click();
- // Clear filters without resetting viewport, apply the visible map region, verify synchronized subset.
+ // Clearing region resets the nationwide view. Focus a known record before applying bounds.
  await page.locator('#query').fill('');await page.locator('#type').selectOption('');await page.locator('#region').selectOption('');
+ await item.click();await page.locator("#detail-close").click();
  await page.locator('#research').click();
  const areaCount=await page.locator('.forest-row').count();assert.ok(areaCount>=1&&areaCount<217, String(areaCount));
  await page.locator('#clear-area').click();await waitStatus(page,'217건 / 217건');
