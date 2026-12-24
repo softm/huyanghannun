@@ -11,7 +11,11 @@ const map=$('map'),list=$('list'),query=$('query'),region=$('region'),type=$('ty
 let rows=[],filtered=[],adapter,selectedId=null,bounds=null,activeBounds=null,ready=false;
 let pilot, searchWorkspace, commonExplore, savedSync, collectionShare, visitPlanner, sharedCompare, pendingRegionFit=false;
 let workspaceMode="search",sharedCollection=null,visitPlan=null,routeKind="comparison";
-let locationPoint=null,locationRequest=0;
+let locationPoint=null,locationRequest=0,addressLabel=''
+const district=document.createElement('select')
+district.id='district'
+const registration='serviceWorker' in navigator?navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e)):null
+
 let storage;try{storage=globalThis.localStorage}catch{}
 const favorites=loadFavorites(storage),comparison=loadComparison(storage);
 const compareDialog=$('compare-dialog');
@@ -71,7 +75,7 @@ function reorderSaved(kind,from,to){
 }
 function changeFavorite(r){if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);const saved=saveFavorites(storage,favorites);updateFavoriteCount();render();return {saved,message:saved?(favorites.has(r.forestId)?'즐겨찾기에 담았습니다.':'즐겨찾기에서 뺐습니다.'):'브라우저 저장 불가 · 현재 화면에서만 유지'};}
 updateFavoriteCount();
-const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+' km (직선)':'';
+const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+(addressLabel?' km (검색 주소 직선)':' km (직선)'):'';
 const countText=n=>n.toLocaleString('ko-KR')+'건';
 const text=(tag,value,cls)=>{const e=document.createElement(tag);e.textContent=value;if(cls)e.className=cls;return e;};
 function value(v){return v==null||String(v).trim()===''?'공개 데이터 없음':String(v);}
@@ -81,8 +85,17 @@ function rowButton(r,handler=()=>select(r,true)){
   e.setAttribute('aria-pressed',String(selectedId===r.forestId));e.append(chip(r));if(favorites.has(r.forestId))e.append(text('span','★ 즐겨찾기','favorite-chip'));if(comparison.has(r.forestId))e.append(text('span','비교함','compare-chip'));e.append(text('strong',r.name),text('small',value(r.address)));if(locationPoint)e.append(text('small',distanceLabel(r),'distance-label'));
   e.addEventListener('click',handler);return e;
 }
-function populateTypes(preferred=type.value){
-  const parentRows=filterForests(rows,{region:region.value});
+function byDistrict(source){
+  return district.value?source.filter(r=>(commonExplore.districtName(r.address)||'미분류')===district.value):source
+}
+function populateTypes(preferred=type.value,preferredDistrict=district.value){
+  const regional=filterForests(rows,{region:region.value})
+  if(commonExplore){
+    const choices=commonExplore.districtOptions(regional)
+    district.replaceChildren(...choices.map(o=>new Option(o.label+' ('+o.count+')',o.value)))
+    district.value=choices.some(o=>o.value===preferredDistrict)?preferredDistrict:''
+  }
+  const parentRows=byDistrict(regional);
   const counts=categoryCounts(parentRows);
   const options=commonExplore?.dependentOptions(parentRows,types,classify)??types.filter(([key])=>!key||counts[key]>0).map(([value,label])=>({value,label,count:value?counts[value]:parentRows.length}));
   type.replaceChildren(...options.map(o=>new Option(o.label+' ('+o.count+')',o.value)));
@@ -98,9 +111,9 @@ function populateFilters(){
 function fitRegion(){
   if(!adapter){pendingRegionFit=true;return}
   pendingRegionFit=false;
-  if(!region.value){adapter.reset();return;}
+  if(!region.value&&!district.value){adapter.reset();return;}
   const v=adapter.view?.();
-  const next=commonExplore?.fitPointView(filterForests(rows,{region:region.value}).map(r=>({lat:r.latitude,lng:r.longitude})),{width:v?.width||map.clientWidth||390,height:v?.height||map.clientHeight||600,maxZoom:11});
+  const next=commonExplore?.fitPointView(byDistrict(filterForests(rows,{region:region.value})).map(r=>({lat:r.latitude,lng:r.longitude})),{width:v?.width||map.clientWidth||390,height:v?.height||map.clientHeight||600,maxZoom:11});
   if(next)adapter.setView?.(next);
 }
 function syncSelection(scroll=false){
@@ -109,10 +122,10 @@ function syncSelection(scroll=false){
     if(active&&scroll){const a=e.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)list.scrollTop+=a.top-b.top-list.clientHeight/3;}
   }
 }
-function publicFilters(){return {region:region.value,type:type.value,stay:stay.value,facility:facility.value}}
+function publicFilters(){return {region:region.value,district:district.value,type:type.value,stay:stay.value,facility:facility.value}}
 const returnControls=()=>[query,region,type,stay,facility,sort,radius];
 function captureFilters(){
- return {values:returnControls().map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked};
+ return {district:district.value,values:returnControls().map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked};
 }
 function applyFilters(state){
  if(!state)return;
@@ -122,7 +135,7 @@ function applyFilters(state){
   if(!locationPoint&&el===radius){el.value='0';return;}
   if(!locationPoint&&el===sort&&v==='distance'){el.value='';return;}
   if([...el.options].some(o=>o.value===v))el.value=v;
-  if(el===region)populateTypes(state.values?.[2]);
+  if(el===region)populateTypes(state.values?.[2],state.district||'');
  });
  for(const el of $('facility-chips').querySelectorAll('input'))el.checked=state.extra?.includes(el.value)??false;
  activeBounds=Array.isArray(state.bounds)&&state.bounds.length===4&&state.bounds.every(Number.isFinite)?state.bounds:null;
@@ -133,11 +146,11 @@ function workspaceChange(next){
  if(next==='saved'||next==='shared'){
   if(workspaceMode==='search')searchWorkspace=captureFilters()
   for(const el of controls)el.value=el===radius?'0':''
-  populateTypes('');
+  populateTypes('','');
   for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false
   activeBounds=null;favoritesOnly.checked=next==='saved'
  }else if(searchWorkspace){
-  controls.forEach((el,i)=>{el.value=searchWorkspace.values[i];if(el===region)populateTypes(searchWorkspace.values[2])})
+  controls.forEach((el,i)=>{el.value=searchWorkspace.values[i];if(el===region)populateTypes(searchWorkspace.values[2],searchWorkspace.district||'')})
   for(const el of $('facility-chips').querySelectorAll('input'))el.checked=searchWorkspace.extra.includes(el.value)
   activeBounds=searchWorkspace.bounds;favoritesOnly.checked=searchWorkspace.favoritesOnly;searchWorkspace=null
  }
@@ -146,7 +159,7 @@ function workspaceChange(next){
 }
 function render(){
   if(!ready)return;
-  filtered=workspaceMode==='shared'&&sharedCollection?comparisonRows(rows,new Set(sharedCollection.ids)):discover(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds}),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,extraFacilities:facilitySelections(),favoritesOnly:favoritesOnly.checked,favorites});
+  filtered=workspaceMode==='shared'&&sharedCollection?comparisonRows(rows,new Set(sharedCollection.ids)):discover(byDistrict(filterForests(rows,{q:query.value,region:region.value,type:type.value,bounds:activeBounds})),{location:locationPoint,radius:Number(radius.value),sort:sort.value,stay:stay.value,facility:facility.value,extraFacilities:facilitySelections(),favoritesOnly:favoritesOnly.checked,favorites});
   if(workspaceMode==='saved'&&!sort.value)filtered=comparisonRows(filtered,favorites);
   if(selectedId&&!filtered.some(r=>r.forestId===selectedId)){selectedId=null;if(detail.open)detail.close();}
   if(!pilot){
@@ -157,7 +170,7 @@ function render(){
   }else pilot.sync(filtered);
   status.textContent=(workspaceMode==='shared'?'선택 휴양림 ':'휴양림 ')+countText(filtered.length)+' / '+countText(rows.length);
   $('list-count').textContent=countText(filtered.length);
-  $('area-status').textContent=activeBounds?'지도 영역 적용 중':'';
+  $('area-status').textContent=activeBounds?'지도 영역 적용 중':addressLabel?'검색 주소 기준':'';
   $('clear-area').hidden=!activeBounds;
   adapter?.render(filtered,selectedId,{favorites,comparison});
 }
@@ -168,7 +181,7 @@ function showDetail(r){
   $('detail-type').textContent=typeLabel(r);$('detail-type').dataset.type=classify(r);
   const dl=$('detail-fields');dl.replaceChildren();
   for(const [label,v] of [
-    ['현재 위치 직선거리',locationPoint?distanceLabel(r):null],['원본 소유 구분',r.managementType],['관리기관',r.operator],['전화번호',r.phone],
+    [addressLabel?'검색 주소 직선거리':'현재 위치 직선거리',locationPoint?distanceLabel(r):null],['원본 소유 구분',r.managementType],['관리기관',r.operator],['전화번호',r.phone],
     ['주요 시설',r.facilities],['입장료',r.admissionFee],['숙박 가능',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':r.stayAvailable],
     ['수용 인원',r.capacity],['면적',r.area],['데이터 기준일',r.referenceDate],
     ['기관코드',nationalCode(r)],['데이터 출처',r.source]
@@ -204,7 +217,7 @@ function onGroup(group){
   if(!groupDialog.open)groupDialog.showModal();
 }
 function locationStatus(message){const el=$('location-status');el.textContent=message;el.hidden=!message;}
-function clearLocation(){locationRequest++;locationPoint=null;radius.value='0';radius.disabled=true;if(sort.value==='distance')sort.value='';sort.options[1].disabled=true;$('locate').disabled=false;$('clear-location').hidden=true;locationStatus('');adapter?.setLocation?.(null);}
+function clearLocation(){locationRequest++;locationPoint=null;addressLabel='';radius.value='0';radius.disabled=true;if(sort.value==='distance')sort.value='';sort.options[1].disabled=true;$('locate').disabled=false;$('clear-location').hidden=true;locationStatus('');adapter?.setLocation?.(null);}
 $('locate').onclick=()=>{
  const request=++locationRequest;
  if(!navigator.geolocation){locationStatus('이 브라우저에서 위치를 사용할 수 없습니다.');return;}
@@ -214,20 +227,21 @@ $('locate').onclick=()=>{
    if(request!==locationRequest)return;done();
    const point={latitude:coords.latitude,longitude:coords.longitude};
    if(!validPoint(point)){locationStatus('유효한 위치를 확인할 수 없습니다.');return;}
-   pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('');
-   locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
+   pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('','');
+   addressLabel='';locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
  },error=>{if(request!==locationRequest)return;done();locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 };
 $('clear-location').onclick=()=>{clearLocation();render();};
-radius.onchange=()=>{if(locationPoint)locationStatus('현재 위치 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
+radius.onchange=()=>{if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
 for(const el of [sort,stay,facility,favoritesOnly])el.addEventListener('change',render);
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{activeBounds=null;render();};
 const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}render()};
-query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();fitRegion()});type.addEventListener('change',explicitSearch);
-$('clear').onclick=()=>{query.value='';region.value='';populateTypes('');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
+district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();fitRegion()}
+query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();fitRegion()});type.addEventListener('change',explicitSearch);
+$('clear').onclick=()=>{query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
 $('fit-nationwide').onclick=()=>{activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
@@ -239,7 +253,7 @@ async function initializeMap(){
     candidate?.destroy();candidate=null;activated=false;
     adapter=createPreviewMap(map,r=>select(r,false),onBounds,onGroup,config.previewTiles,commonExplore);
     setStatus(state,label);
-    if(locationPoint)adapter.setLocation(locationPoint);
+    if(locationPoint&&!addressLabel)adapter.setLocation(locationPoint);
     if(ready)render();if(visitPlan)adapter?.setVisitRoute?.(visitPlan);
   };
   if(config.naverMapKey){
@@ -329,13 +343,16 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.13'){
+  if(document.documentElement.dataset.pilot==='0.4.14'){
+    const box=document.createElement('label')
+    box.append('시군구',district);region.closest('label').after(box)
+
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.append(commonExplore.mapIcon(document,'report'),document.createTextNode(' 비교함 보고서'));compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);
     compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);
     savedSync=createForestSavedSync();
     collectionShare=commonExplore.mountCollectionShare(document,{site:'huyanghannun',href:()=>location.origin+location.pathname,rows:()=>rows.map(publicRow),onView:incoming=>showSharedView(incoming),onImport:importShared,onRoute:incoming=>planSaved(incoming.kind,incoming.ids),onCompare:showSharedComparison});
-    visitPlanner=commonExplore.mountVisitPlanner(document,{provider:commonExplore.createDirectionsProvider({endpoint:config.directionsUrl}),getOrigin:()=>locationPoint?{lat:locationPoint.latitude,lng:locationPoint.longitude}:null,onDraw:plan=>showSharedView({kind:routeKind,ids:plan.stops.map(r=>r.id)},plan)});
+    visitPlanner=commonExplore.mountVisitPlanner(document,{provider:commonExplore.createDirectionsProvider({endpoint:config.directionsUrl}),getOrigin:()=>locationPoint&&!addressLabel?{lat:locationPoint.latitude,lng:locationPoint.longitude}:null,onDraw:plan=>showSharedView({kind:routeKind,ids:plan.stops.map(r=>r.id)},plan)});
     for(const [id,icon,label,run] of [['compare-share','share','공유',()=>shareSaved('comparison')],['compare-route','directions','방문 경로',()=>planSaved('comparison')]]){
       const b=document.createElement('button');b.type='button';b.id=id;b.append(commonExplore.mapIcon(document,icon),document.createTextNode(' '+label));b.onclick=run;compareActions.insertBefore(b,$('compare-close'));
     }
@@ -344,7 +361,20 @@ async function main(){
       map,detail,query,favorites,comparison,reorderSaved,routeReport:()=>visitPlan&&commonExplore.openVisitRouteReport(document,visitPlan),comparisonItems:()=>comparisonRows(rows,comparison).map(r=>({id:r.forestId,name:r.name,badge:typeLabel(r)})),distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState:()=>({collection:sharedCollection,plan:visitPlan}),shareShared:()=>{if(sharedCollection)collectionShare.open(sharedCollection.kind,sharedCollection.ids)},routeShared:()=>{if(sharedCollection)planSaved(sharedCollection.kind,sharedCollection.ids)},compareShared:()=>{if(sharedCollection)showSharedComparison(sharedCollection)},closeSupplement,clearSharedView,openSavedSync:()=>savedSync.open(),closeSavedSync:()=>{if(!savedSync.isOpen)return false;savedSync.close();return true;},
       resize:()=>adapter?.resize(),
       getView:()=>adapter?.view?.(),setView:v=>adapter?.setView?.(v),getMapType:()=>adapter?.getMapType?.(),setMapType:t=>adapter?.setMapType?.(t),
-      workspaceChange,shareFilters:publicFilters,
+      workspaceChange,shareFilters:publicFilters,registration,
+      addressSearch:commonExplore.createPlaceSearch({
+        getMaps:()=>globalThis.naver?.maps,
+        local:()=>rows.filter(r=>r.address).map(r=>({label:r.address,point:{lat:r.latitude,lng:r.longitude}}))
+      }),
+      chooseAddress({label,point}){
+        if(!adapter||!ready)return false
+        $('clear').click()
+        addressLabel=label;locationPoint={latitude:point.lat,longitude:point.lng}
+        radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance'
+        $('clear-location').hidden=false;locationStatus(label+' 기준 50 km · 직선거리')
+        render();adapter.setView({center:point,zoom:10})
+        return true
+      },
       captureService:()=>({filters:captureFilters(),searchWorkspace,workspaceMode,sharedCollection}),
       restoreService:state=>{applyFilters(state.filters);searchWorkspace=state.searchWorkspace??null;workspaceMode=state.workspaceMode??'search';sharedCollection=state.sharedCollection??null;selectedId=null;render()},
       refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;populateFilters();dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
@@ -373,18 +403,18 @@ async function main(){
   await mapTask;
   if(pilot){
     const {readMapShareUrl}=await import('./shared/session.mjs')
-    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','type','stay','facility']})
+    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','district','type','stay','facility']})
     if(shared&&ready){
-      for(const el of [region,type,stay,facility]){if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id];if(el===region)populateTypes(shared.filters?.type)}
+      for(const el of [region,type,stay,facility]){if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id];if(el===region)populateTypes(shared.filters?.type,shared.filters?.district||'')}
       if(shared.id){const item=rows.find(r=>r.forestId===shared.id);if(item){query.value=item.name}}
       render()
       if(shared.mapType)adapter?.setMapType?.(shared.mapType)
-      if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom});else if(region.value)fitRegion()
+      if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom});else if(region.value||district.value)fitRegion()
       await new Promise(resolve=>requestAnimationFrame(resolve))
       pilot.restoreShared(shared)
     }
   }
-  if(locationPoint)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();}
+  if(locationPoint&&!addressLabel)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();}
   pilot?.finishInitialization(ready);
   if(pilot&&ready){
     const incoming=commonExplore.readCollectionShareUrl(location.href,{site:'huyanghannun',validIds:new Set(rows.map(r=>r.forestId))});
@@ -392,4 +422,3 @@ async function main(){
   }
 }
 main();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA 등록 실패',e));
