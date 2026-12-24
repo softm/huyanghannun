@@ -1,9 +1,9 @@
 import {worldPoint,geoPoint,viewportBounds,clusterRows,nationwideView} from './forest-map-geometry.mjs';
-import {typeLabel} from './forest-state.mjs';
+import {typeLabel,classify,forestMarkerPalette} from './forest-state.mjs';
 
 // Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
 // Coordinates and clusters remain available if network tiles are unavailable.
-export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
+export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,commonExplore){
   let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null,userPoint=null,focusReturn=null;
   const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls,...(txt?{textContent:txt}:{})});
   host.replaceChildren();host.classList.add('preview-map');
@@ -47,6 +47,11 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
       const group=g.rows,one=group.length===1,active=group.some(r=>r.forestId===selected);
       const b=make('button','forest-marker '+(one?'single-marker':'cluster-marker')+(active?' selected-marker':''),one?'●':String(group.length));
       b.type='button';b.style.left=x+'px';b.style.top=y+'px';b.dataset.marker=one?group[0].forestId:'cluster';b.dataset.count=String(group.length);
+      if(commonExplore){const categories=new Set(group.map(classify)),category=categories.size===1?[...categories][0]:'';
+        const visual=commonExplore.facilityMarkerStyle({category,name:group[0]?.name,zoom,nationwideZoom:nationwideView(width,height).zoom,single:one,selected:active,palette:forestMarkerPalette});
+        b.classList.add('hn-facility-marker');b.dataset.hnMarkerColor=visual.color;b.dataset.hnMarkerShape=visual.shape;if(one)b.textContent=visual.symbol;
+        if(visual.label)b.append(make('span','hn-facility-label',visual.label));
+      }
       b.title=one?group[0].name+' · '+typeLabel(group[0]):group.length+'개 휴양림';b.setAttribute('aria-label',b.title);
       b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
       markerLayer.append(b);
@@ -113,5 +118,5 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate){
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   resetView();
-  return {view(){const [west,south,east,north]=viewportBounds(center,zoom,viewport.clientWidth,viewport.clientHeight);return {center:{lat:center.latitude,lng:center.longitude},zoom,width:viewport.clientWidth,height:viewport.clientHeight,bounds:{west,south,east,north}}},setView(v){center={latitude:v.center.lat,longitude:v.center.lng};zoom=v.zoom;clamp();draw()},zoomBy:changeZoom,render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},releaseFocus(){const saved=focusReturn;focusReturn=null;if(saved&&zoom===saved.zoom&&center.latitude===saved.after.latitude&&center.longitude===saved.after.longitude){center=saved.before;draw()}},select(r,{focus=true,preserveZoom=false,markerRect}={}){selected=r.forestId;if(focus){focusReturn=null;center={latitude:r.latitude,longitude:r.longitude};zoom=preserveZoom?zoom:Math.max(zoom,12);clamp();}if(markerRect&&markerRect.width>=48&&markerRect.height>=48){const p=worldPoint(r.latitude,r.longitude,zoom),c=worldPoint(center.latitude,center.longitude,zoom),x=p.x-c.x+viewport.clientWidth/2,y=p.y-c.y+viewport.clientHeight/2;if(x<markerRect.left||x>markerRect.right||y<markerRect.top||y>markerRect.bottom){const before={...center};center=geoPoint(c.x+x-(markerRect.left+markerRect.right)/2,c.y+y-(markerRect.top+markerRect.bottom)/2,zoom);clamp();focusReturn={before,after:{...center},zoom};}}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){center={...point};zoom=8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
+  return {view(){const [west,south,east,north]=viewportBounds(center,zoom,viewport.clientWidth,viewport.clientHeight);return {center:{lat:center.latitude,lng:center.longitude},zoom,width:viewport.clientWidth,height:viewport.clientHeight,bounds:{west,south,east,north}}},setView(v){center={latitude:v.center.lat,longitude:v.center.lng};zoom=v.zoom;clamp();draw()},zoomBy:changeZoom,render(next,id){rows=next;selected=id;draw({tilesChanged:false,notify:false});},releaseFocus(){const saved=focusReturn;focusReturn=null;if(saved&&zoom===saved.zoom&&center.latitude===saved.after.latitude&&center.longitude===saved.after.longitude){center=saved.before;draw()}},select(r,{focus=true,preserveZoom=false,markerRect}={}){selected=r.forestId;if(focus){focusReturn=null;center={latitude:r.latitude,longitude:r.longitude};zoom=preserveZoom?zoom:Math.max(zoom,12);clamp();}if(markerRect&&markerRect.width>=48&&markerRect.height>=48){const p=worldPoint(r.latitude,r.longitude,zoom),c=worldPoint(center.latitude,center.longitude,zoom),x=p.x-c.x+viewport.clientWidth/2,y=p.y-c.y+viewport.clientHeight/2;if(x<markerRect.left||x>markerRect.right||y<markerRect.top||y>markerRect.bottom){const before={...center};center=geoPoint(c.x+x-(markerRect.left+markerRect.right)/2,c.y+y-(markerRect.top+markerRect.bottom)/2,zoom);clamp();focusReturn={before,after:{...center},zoom};}}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){const target=commonExplore?.currentLocationView({lat:point.latitude,lng:point.longitude},zoom);center=target?{latitude:target.center.lat,longitude:target.center.lng}:{...point};zoom=target?.zoom??8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
 }
