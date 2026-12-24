@@ -9,7 +9,7 @@ const root=resolve('.pilot')
 const manifest=await readFile('.snapshot/manifest.json')
 const gzip=await readFile('.snapshot/forests.json.gz')
 const gzipUrl=new URL(JSON.parse(manifest).files.forests.path,config.dataset.manifestUrl).href
-const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'}
+const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'}
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname

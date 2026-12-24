@@ -9,7 +9,7 @@ const root=resolve('.pilot')
 const manifest=await readFile('.snapshot/manifest.json')
 const gzip=await readFile('.snapshot/forests.json.gz')
 const gzipUrl=new URL(JSON.parse(manifest).files.forests.path,config.dataset.manifestUrl).href
-const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'}
+const mime={'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html; charset=utf-8','.css':'text/css','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'}
 const server=createServer(async(req,res)=>{
   try{
     const path=new URL(req.url,'http://localhost').pathname
@@ -43,6 +43,7 @@ async function check(width,height){
   })
   try{
     await page.goto(url);await count(217)
+    assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')}))
     if(width<=1000){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
     await shot('map')
     async function checkMap(){

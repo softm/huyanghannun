@@ -19,7 +19,7 @@ const locationMarker=pilot?'.hn-user-location,[data-user-location]':'[data-user-
 const root=pilot?resolve('.pilot'):process.cwd(), snapshot=resolve('.snapshot');
 const manifestBytes=await readFile(resolve(snapshot,'manifest.json')),gzipBytes=await readFile(resolve(snapshot,'forests.json.gz'));
 const manifest=JSON.parse(manifestBytes),gzipUrl=new URL(manifest.files.forests.path,config.dataset.manifestUrl).href;
-const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+const types={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.txt':'text/plain; charset=utf-8'};
 const server=createServer(async(req,res)=>{
   try{
     const name=new URL(req.url,'http://127.0.0.1').pathname.slice(1)||'index.html';
@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
       const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
     }
-    if(!(pilot && /^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
+    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
       const source=bytes.toString('utf8');
@@ -107,6 +107,10 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   await page.goto(origin);
   if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters > summary').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
+  if(pilot){
+    assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')&&getComputedStyle(document.querySelector('[data-layout=workspace]')).fontFamily.includes('Hannun Pretendard')}));
+    console.log('Pinned local Pretendard Korean font loaded');
+  }
   if(deny){
     await page.waitForFunction(()=>document.querySelector('#map-provider').dataset.state==='naver-auth-failed');
     assert.ok(await page.locator('[data-marker="cluster"]').count());assert.deepEqual(errors,[]);return;

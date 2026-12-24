@@ -101,9 +101,9 @@ main {width:100%;flex:1 0 auto;display:flex;flex-direction:column;padding-block:
  #forest-pilot .map-controls {top:6px;right:6px}
 }
 
-/* Use the local platform Korean font; no external font network request. */
-html[data-pilot] {font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
-#forest-pilot [data-hannun-map] {--hn-font:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+/* Font is supplied by the pinned common library, not an external CDN. */
+html[data-pilot] {font-family:"Hannun Pretendard","Noto Sans CJK KR","Malgun Gothic",sans-serif}
+#forest-pilot [data-hannun-map] {--hn-font:"Hannun Pretendard","Noto Sans CJK KR","Malgun Gothic",sans-serif}
 
 /* Shared icon controls replace preview's duplicate controls. */
 /* Provider controls are omitted from pilot DOM by createPreviewMap. */
@@ -287,3 +287,23 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(max-width:1000px) and (orientation:landscape) and (max-height:600px){
  #forest-pilot .forest-actions button,#forest-pilot .forest-actions a{font-size:12px}
 }
+
+
+/* Compact desktop controls: keep all actions reachable, eliminate duplicate
+   spacing between filter, results and map actions. */
+@media(min-width:1001px){
+ #forest-pilot .hn-sidebar-controls .pilot-controls{gap:2px;grid-template-columns:minmax(0,1fr)}
+ #forest-pilot .hn-sidebar-controls .results-bar{gap:3px}
+ #forest-pilot .hn-sidebar-controls #pilot-filters>summary{padding:4px 2px;min-height:28px}
+ #forest-pilot .hn-sidebar-controls .view-actions{gap:4px}
+ #forest-pilot .hn-sidebar-controls .view-actions button{min-height:36px;padding:4px 8px}
+ #forest-pilot .forest-quick-filters{gap:6px}
+ #forest-pilot .forest-quick-filters label{gap:1px}
+ #forest-pilot .forest-quick-filters select{min-height:42px;padding-block:5px}
+ #forest-pilot .hn-sidebar-controls .hn-search{min-height:44px}
+ #forest-pilot .hn-sidebar-controls .hn-search input{min-height:44px}
+ #forest-pilot .hn-row .hn-card-metrics .hn-metric small{display:flex}
+}
+#forest-pilot .forest-actions a{gap:4px}
+#forest-pilot .forest-detail-metrics .hn-metric small{display:flex}
+#forest-pilot .forest-detail-body .detail-reservation{margin-block:8px}
