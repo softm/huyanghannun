@@ -47,7 +47,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,reorderS
   const directions=document.createElement('a');directions.target='_blank';directions.rel='noopener noreferrer';directions.append(mapIcon(document,'directions'),document.createTextNode(' 길찾기'))
   const phone=document.createElement('a');phone.append(mapIcon(document,'phone'),document.createTextNode(' 전화'))
   actions.prepend(phone,directions)
-  const detailTools=document.createElement('div');$('detail-address').before(detailTools)
+  const detailTools=document.createElement('div');detailTools.dataset.hnSwipeIgnore='';$('detail-address').before(detailTools)
   const detailMetrics=document.createElement('div');detailMetrics.className='hn-card-metrics forest-detail-metrics'
   $('detail-reservation').after(detailMetrics)
   const headerActions=document.querySelector('.header-actions')
@@ -153,6 +153,7 @@ export function mountForestPilot({map,detail,query,favorites,comparison,reorderS
     // the canonical forest rows and applies bounds only on explicit research.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
+    cardPhoto:({forest})=>forestPhotos(forest).find(p=>!p.label.includes("배치도"))?.url,
     savedEmptyText:'즐겨찾기에 담은 휴양림이 없습니다. 전체 검색에서 휴양림을 담아 주세요.',
     savedOrder:{move:(a,b)=>{const saved=reorderSaved('favorites',a,b);ui.toast(saved?'담은 순서를 저장했습니다.':'순서 저장 실패 · 현재 화면에서만 유지')}},
     favoriteAction:{selected:({forest})=>favorites.has(forest.forestId),toggle:({forest})=>{const result=changeFavorite(forest);ui.toast(result.message)}},

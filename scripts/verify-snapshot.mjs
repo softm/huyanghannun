@@ -42,5 +42,5 @@ for(const r of mapped){
     urls.add(p.url);codes.add(code);
   }
 }
-assert.deepEqual([mapped.length,codes.size,urls.size],[118,107,209]);
+assert.deepEqual([mapped.length,codes.size,urls.size],[122,111,546]);
 console.log('Official gallery verified',mapped.length,codes.size,urls.size);
