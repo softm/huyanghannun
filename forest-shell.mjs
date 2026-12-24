@@ -38,7 +38,7 @@ function reportFields(){return [
  ['데이터 기준일',r=>r.referenceDate],['데이터 출처',r=>r.source]
  ].map(([label,value])=>({label,value}));}
 function reportFor(items,comparisonReport=false){
- return commonExplore?.openMapReport(document,{title:comparisonReport?'휴양림 비교 보고서':'휴양림 상세 보고서',items,fields:reportFields(),comparison:comparisonReport,note:'휴양림한눈 공개 데이터 기준. 실시간 예약 가능 여부 및 미확인 시설 정보는 공식 사이트에서 확인하세요.'});
+ return commonExplore?.openMapReport(document,{title:comparisonReport?'휴양림 비교 보고서':items[0]?.name+' 상세 보고서',items,fields:reportFields(),comparison:comparisonReport,note:'휴양림한눈 공개 데이터 기준. 실시간 예약 가능 여부 및 미확인 시설 정보는 공식 사이트에서 확인하세요.'});
 }
 function showComparison(){
  const items=comparisonRows(rows,comparison),host=$('compare-table');host.replaceChildren();if($('compare-report'))$('compare-report').disabled=!items.length;
@@ -204,6 +204,7 @@ $('locate').onclick=()=>{
    if(request!==locationRequest)return;done();
    const point={latitude:coords.latitude,longitude:coords.longitude};
    if(!validPoint(point)){locationStatus('유효한 위치를 확인할 수 없습니다.');return;}
+   pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('');
    locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
  },error=>{if(request!==locationRequest)return;done();locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
@@ -226,7 +227,7 @@ async function initializeMap(){
   let candidate=null,authFailed=false,activated=false;
   const preview=(state,label)=>{
     candidate?.destroy();candidate=null;activated=false;
-    adapter=createPreviewMap(map,r=>select(r,false),onBounds,onGroup,config.previewTiles);
+    adapter=createPreviewMap(map,r=>select(r,false),onBounds,onGroup,config.previewTiles,commonExplore);
     setStatus(state,label);
     if(locationPoint)adapter.setLocation(locationPoint);
     if(ready)render();
@@ -256,7 +257,7 @@ async function initializeMap(){
   preview('preview','지도 미리보기 (OSM)');
 }
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.4'){
+  if(document.documentElement.dataset.pilot==='0.4.5'){
     commonExplore=await import('./shared/index.mjs');
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.textContent='비교함 보고서';compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);$('compare-clear').before(compareReport);
     const {mountForestPilot}=await import('./forest-pilot.mjs');
