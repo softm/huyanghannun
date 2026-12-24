@@ -31,11 +31,43 @@ const {forestPhotos}=await import('../forest-photos.mjs');
 const {catalogFor}=await import('../forest-rooms.mjs');
 const roomSites=new Set(),roomUrls=new Set(),supplemented=new Set(),original=new Set()
 const mapped=rows.filter(r=>forestPhotos(r).length),urls=new Set(),codes=new Set();
+const added=new Set(),linked=new Set()
+const trustedPairs=new Set([
+  "image.foresttrip.go.kr www.foresttrip.go.kr",
+  "www.chungbuk.go.kr www.chungbuk.go.kr",
+  "www.guc.or.kr www.guc.or.kr",
+  "seogwipo.go.kr seogwipo.go.kr",
+  "forest.asanfmc.or.kr forest.asanfmc.or.kr",
+  "gwangyang.go.kr gwangyang.go.kr",
+  "www.hampyeong.go.kr www.hampyeong.go.kr",
+  "gocamping.or.kr gocamping.or.kr",
+  "www.fes-artvalley.com www.fes-artvalley.com",
+  "tour.muju.go.kr tour.muju.go.kr",
+  "www.imsil.go.kr www.imsil.go.kr",
+  "www.welchon.com www.welchon.com",
+  "www.gocamping.or.kr www.gocamping.or.kr",
+  "access.visitkorea.or.kr access.visitkorea.or.kr"
+])
 for(const r of mapped){
   const photos=forestPhotos(r);
   assert.equal(new Set(photos.map(p=>p.url)).size,photos.length);
   for(const p of photos){
     const src=new URL(p.source),code=src.searchParams.get('hmpgId');
+    if(p.linkedId){
+      const base=rows.find(v=>v.forestId===p.linkedId)
+      assert.ok(base.address && base.address===r.address)
+      assert.ok(forestPhotos(base).some(v=>v.url===p.url && v.source===p.source))
+      linked.add(r.forestId)
+      continue
+    }
+    if(p.officialCover){
+      const image=new URL(p.url)
+      assert.equal(src.protocol,'https:')
+      assert.equal(image.protocol,'https:')
+      assert.ok(p.label.trim() && trustedPairs.has(image.host+' '+src.host))
+      added.add(r.forestId)
+      continue
+    }
     assert.equal(src.origin,'https://www.foresttrip.go.kr');
     assert.equal(new URL(p.url).origin,'https://image.foresttrip.go.kr');
     assert.ok(p.label.trim());
@@ -56,6 +88,6 @@ for(const r of mapped){
 }
 assert.deepEqual([original.size,codes.size,urls.size],[122,111,546]);
 assert.deepEqual([supplemented.size,roomSites.size,roomUrls.size],[28,25,75])
-assert.equal(mapped.length,148)
+assert.deepEqual([added.size,linked.size,mapped.length],[55,4,207])
 assert.ok(mapped.every(r=>forestPhotos(r).some(p=>!p.label.includes('배치도'))))
 console.log('Official gallery verified',mapped.length,codes.size,urls.size);

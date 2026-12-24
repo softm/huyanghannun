@@ -38,7 +38,7 @@ function sitePhotos(forest){
 
 // Exact facility IDs and official room codes, see docs/photo-audit-0426.md
 const roomCovers={"standard:041904ae94d8959245ff68c9":["옥전자연휴양림","ID02030110",[["노목1호","외부","GID020301100100101001001000013","goods/69b8863b-c3a2-4566-8138-fff005fdc870.JPG"],["노목2호","외부","GID020301100100101001001000014","goods/47545a48-1a2e-481c-8d95-5f4e8007f0fa.JPG"],["노목3호","외부","GID020301100100101001001000015","goods/5f939036-86c0-4f2a-b254-f37229e7ee8e.JPG"]]],"standard:06d85268e7d4465606b61286":["남해편백자연휴양림(남해)","0192",[["곡두섬","외부","G01920100101001014900196","goods/901a6ab0-dcd8-4486-8800-129af1be6954.jpg"],["굴피","외부","G01920100101001014900193","goods/5537dfed-f33c-4fc7-87cf-9a113f7392bf.JPG"],["난초섬","외부","G01920100100300039","goods/fec29c8c-e365-4772-8df4-1860851fb9a5.jpg"]]],"standard:0cae0db48f19497a1031460d":["남해편백자연휴양림","0192",[["곡두섬","외부","G01920100101001014900196","goods/901a6ab0-dcd8-4486-8800-129af1be6954.jpg"],["굴피","외부","G01920100101001014900193","goods/5537dfed-f33c-4fc7-87cf-9a113f7392bf.JPG"],["난초섬","외부","G01920100100300039","goods/fec29c8c-e365-4772-8df4-1860851fb9a5.jpg"]]],"standard:0f13e723e454b2a1e817a11b":["거창 항노화 힐링랜드","ID02030109",[["금귀봉 103","외부","GID0203010901001000036","goods/dbcb34f7-75d0-4ffd-a571-c379fd08e899.jpg"],["단지봉 106","외부","GID0203010901001000039","goods/98e381bf-5581-4376-893a-9b8fb333fd77.jpg"],["망실봉 102","외부","GID0203010901001000035","goods/a148b6bf-4497-4e19-b70c-1274ef79df4a.jpg"]]],"standard:217f572ef2388ed77f58ba6d":["방화동자연휴양림","ID02030082",[["남덕유산","외부","GID020300820100101001001000004","goods/033fbed0-8f18-4200-a053-9ce6877620fc.jpg"],["봉화산","외부","GID020300820100101001001000005","goods/e0592bb6-3b2c-46a7-b97b-9c0d3ae79edd.jpg"],["장안산","외부","GID020300820100101001001000006","goods/4cdb6129-bcb2-419e-995f-7edc28ed974c.jpg"]]],"standard:2480d8bcfd0b099d5f7e72da":["옥화자연휴양림","ID02030054",[["숲) 빛담 하나 (트리하우스)","외부","GID020300540100101001001000108","goods/3f3cd8e9-713b-470e-8c17-a28f015ea9ec.jpg"],["숲) 빛담 둘 (트리하우스)","외부","GID020300540100101001001000109","goods/44d255d7-c896-426a-a566-291a2072d54b.jpg"],["숲) 무궁화1호","외부","GID020300540100101001001000043","goods/785be78d-e221-4aa7-b147-fea2bf889f29.jpg"]]],"standard:2c36f70f11389ccdb2260ee3":["옥성자연휴양림","ID02030066",[["풍경의집","외부","GID020300660100101001001000004","goods/7f3ee202-0a15-47ba-b1d2-866a788d8810.jpg"],["전망의집","외부","GID020300660100101001001000009","goods/76f6a585-bfa5-4340-8244-a1380da800df.jpg"],["풀향기집","외부","GID020300660100101001001000005","goods/64b92ebd-f496-4860-9b4c-7d64c25ee2a9.jpg"]]],"standard:36126252bf204c9ec4c75be4":["자굴산자연휴양림(의령)","ID02030113",[["노각동1","외부","GID020301130100101001001000004","goods/09ccdd8a-4c50-46a7-995b-4020edfb2b6f.jpg"],["노각동2","외부","GID020301130100101001001000005","goods/4f7c7450-0da5-4a46-a5d4-429a715e0314.jpg"],["노각동3","외부","GID020301130100101001001000006","goods/9045c74c-275e-40bf-8759-c8cdc48810d2.jpg"]]],"standard:3f3021d09fd838f37e52385b":["한천자연휴양림","ID02030088",[["구름산책 1층(장애인 전용)","외부","GID020300880100201002002000067","goods/097f6b35-194c-4a19-9a16-adbc7745c418.jpg"],["구름산책 2층","외부","GID020300880100201002002000071","goods/fa126805-34d4-4fb4-96ab-2a6dbb412ea4.jpg"],["별빛달빛 1층","외부","GID020300880100201002002000068","goods/76673044-c7a1-447f-a642-9d8327a010ea.jpg"]]],"standard:41cff72039e72547ad892bf7":["화왕산자연휴양림","ID02030015",[["2-2 사지포","외부","GID020300150100202002001000010","goods/bed17d34-41bf-4dbe-bfb3-5380c3c51f9a.jpg"],["숲속의 집 1동 - 억새","외부","GID020300150100101001001000014","goods/97c54bbb-9db7-4d30-97e5-c6f9c6420197.jpg"],["숲속의 집 2동 - 소나무","외부","GID020300150100101001001000015","goods/2bb9b22a-3bec-44a4-a065-e06a105dbd52.jpg"]]],"standard:4c34e2df84e33485ea701bdd":["소백산자연휴양림","ID02030009",[["숲속의집_북벽","외부","GID020300090100101001002000020","goods/af55930f-8db7-4b05-ad78-bbb061db5aa0.jpg"],["숲속의집_하선암","외부","GID020300090100101001001000023","goods/cc092eed-aa08-4501-a973-2b8ba4751b6f.jpg"],["숲속의집_중선암","외부","GID020300090100101001001000024","goods/18119098-583a-46da-bb7d-ce911daacfa9.jpg"]]],"standard:4d235b26fededbd858fd44a4":["백아산자연휴양림","ID02030098",[["트리하우스 1동","외부","GID020300980100101001006000043","goods/a1ba6fdc-5a8f-4683-89d4-56a170e8d431.JPG"],["트리하우스 2동","외부","GID020300980100101001006000044","goods/69e0156e-528a-47ba-8f3f-33a7f2833702.JPG"],["트리하우스 3동","외부","GID020300980100101001006000045","goods/08430104-9090-4f5a-b3a0-4dc33df420aa.JPG"]]],"standard:52eae04e9de844527ae8d106":["송정자연휴양림","ID02030076",[["산수유","외부","GID020300760100101001001000130","goods/81cad006-6392-4e37-9970-d56bd1d74af9.jpg"],["물푸레나무","외부","GID020300760100101001001000125","goods/7d84b271-6ebe-4002-a175-4f6721d0ef63.jpeg"],["이팝나무","외부","GID020300760100101001001000005","goods/e7531cad-77df-4de5-bc19-44cbc0a01b66.jpg"]]],"standard:57dac69b0bc88224c1e237f9":["화왕산자연휴양림(창녕)","ID02030015",[["2-2 사지포","외부","GID020300150100202002001000010","goods/bed17d34-41bf-4dbe-bfb3-5380c3c51f9a.jpg"],["숲속의 집 1동 - 억새","외부","GID020300150100101001001000014","goods/97c54bbb-9db7-4d30-97e5-c6f9c6420197.jpg"],["숲속의 집 2동 - 소나무","외부","GID020300150100101001001000015","goods/2bb9b22a-3bec-44a4-a065-e06a105dbd52.jpg"]]],"standard:63c623f19c955e9be520a47e":["월아산자연휴양림(진주)","ID02030114",[["1호(원룸형)","외부","GID020301140100101001001000004","goods/cff8ddb8-2401-441d-bd33-445f074e13f1.jpg"],["2호(원룸형)","외부","GID020301140100101001001000005","goods/14eafa04-d988-4d97-84cb-789bb37a3671.jpg"],["3호(투룸형)","외부","GID020301140100101001001000006","goods/cefa8d70-38b1-4c73-b0e3-183e3d11f76c.jpg"]]],"standard:6e1499c1aa88f22dd5f86819":["데미샘자연휴양림","ID02030074",[["101호(반려견동반불가, 공동취사이용)","외부","GID020300740100201002001000014","goods/bb5b677d-e344-4598-8cb2-372f507d5967.jpg"],["102호(반려견동반불가, 공동취사이용)","외부","GID020300740100201002001000015","goods/c3b8fd11-3166-49e5-a104-b8aed070eb1e.jpg"],["103호(반려견동반불가, 공동취사이용)","외부","GID020300740100201002001000016","goods/f2eef290-f05d-4bb4-8278-c58bf9d7a3ac.jpg"]]],"standard:78370a5bbe7a086f1966e0ef":["절물자연휴양림","ID02030053",[["새우란","외부","GID020300530100201002001000023","goods/50edc0e9-c0ee-4d29-96c5-1cb67929c8db.jpg"],["산수국","외부","GID020300530100201002001000024","goods/f5a1fd7b-4522-4a4c-935c-47c9f1d35a6f.jpg"],["복수초","외부","GID020300530100201002001000025","goods/af543963-08b4-4bfe-822e-7f56ae74ed2b.jpg"]]],"standard:7de9730b5f65538a4ae54d44":["치악산자연휴양림","ID02030024",[["고라니","외부","GID020300240100101001005000030","goods/6e81ab25-4408-44e8-8d9f-807f8e1641a7.jpg"],["굴참나무","외부","GID020300240100101001004000029","goods/86afbe3b-70f3-4d70-928a-9f9bd26755a8.jpg"],["너구리","외부","GID020300240100101001005000079","goods/adfe8dfb-30f6-40e4-a8a6-69a4c61a1151.png"]]],"standard:88649ca009b14e9d43feffa3":["미숭산자연휴양림","ID02030026",[["미숭산 1","외부","GID020300260100101001001000030","goods/06d25a0f-5693-4fbe-ae7d-89266077a355.jpg"],["미숭산 2","외부","GID020300260100101001001000031","goods/5d1af329-c890-433a-8c5d-000a69053634.jpg"],["미숭산 3","외부","GID020300260100101001001000032","goods/e95415b3-2d35-4b72-91f7-22ad70f19f08.jpg"]]],"standard:9ec5b3a593323581b979bfe6":["자굴산 자연휴양림","ID02030113",[["노각동1","외부","GID020301130100101001001000004","goods/09ccdd8a-4c50-46a7-995b-4020edfb2b6f.jpg"],["노각동2","외부","GID020301130100101001001000005","goods/4f7c7450-0da5-4a46-a5d4-429a715e0314.jpg"],["노각동3","외부","GID020301130100101001001000006","goods/9045c74c-275e-40bf-8759-c8cdc48810d2.jpg"]]],"standard:a8d3c66afcbe38f1ff80a0d8":["주작산자연휴양림","ID02030060",[["덕룡실","외부","GID020300600100101001001000053","goods/9da46d9e-a49a-4698-b1d4-04ad6f48e1fe.jpg"],["봉황실","외부","GID020300600100101001001000052","goods/d70873df-59fc-4186-b076-19ef9c622d6c.jpg"],["에메랄드실","외부","GID020300600100101001001000051","goods/58af7929-6fde-43c1-84a6-53bcfddfa542.jpg"]]],"standard:b0002501c122b2c517e79ec2":["금원산자연휴양림(거창)","ID02030077",[["[휴양관] 반려견 1호","외부","GID020300770100201002005000172","goods/5b21909f-5551-4973-b79a-98eadb257583.jpg"],["[휴양관] 반려견 2호","외부","GID020300770100201002005000174","goods/df7f00c0-6d39-42ca-80af-8e04588b208f.jpg"],["[휴양관]101 삼나무","외부","GID020300770100201002001000004","goods/a238a2cc-d17a-4c53-94e6-69be46781984.JPG"]]],"standard:be1cfc69f8eec01e744ffe47":["장곡자연휴양림","ID02030064",[["숲속의 집 1호","외부","GID020300640100101001003000052","goods/d9d6e76a-baec-4c94-8828-fdfe0408a62e.jpeg"],["산림문화휴양관 1호(1층)","외부","GID020300640100201002003000057","goods/9bf0cf1e-1d63-4129-ba15-656b7eec2030.jpeg"],["산림문화휴양관 2호(1층)","외부","GID020300640100201002003000058","goods/36d572c6-af82-48d8-a25f-a84a397fb56d.jpeg"]]],"standard:d0c43b0f96c5724c7a77a233":["박달재자연휴양림","ID02030062",[["박달1호","외부","GID020300620100101001001000004","goods/b70fb875-cde8-41e7-bab2-5e4a31d071bc.JPG"],["박달2호","외부","GID020300620100101001001000005","goods/0902ef32-eea9-46e2-ae24-8e02bc2b0acb.JPG"],["박달3호","외부","GID020300620100101001001000006","goods/b56e9c55-c484-41fe-9e29-e51eb56caf26.JPG"]]],"standard:e05f9b5223dfd83592a8d7fc":["금산산림문화타운","ID02030063",[["1인용 산딸나무","외부","GID020300630100101001001000092","goods/b87bd467-c55e-49db-8403-706f2aa0f3ad.JPG"],["1인용 정금나무","외부","GID020300630100201002001000093","goods/f3467ada-6a61-475b-8470-d70ea50cd445.JPG"],["2인용 얼레지","외부","GID020300630100201002001000094","goods/f8f28dc4-97e5-4ff7-8025-3d40cb7608fd.JPG"]]],"standard:e20160a87cd6908296a0ad91":["민주지산자연휴양림","ID02030107",[["국화실","외부","GID020301070100101001010000026","goods/7fffe460-57ff-4c41-930b-701211f8ad43.jpg"],["싸리버섯","외부","GID020301070100101001007000020","goods/a4b3933d-eb8e-4fda-9678-7041f6064f90.jpg"],["목이버섯","외부","GID020301070100101001004000014","goods/4ebdb44d-0126-476f-ba2f-1ab1bbc4ba14.jpg"]]],"standard:ef24146c9d8c92c96a5a165d":["독용산성 자연휴양림","ID02030004",[["느티나무","내부","GID020300040100101001002000019","goods/3614720a-227a-49aa-83e7-33629bba0eec.jpg"],["201호","내부","GID020300040100201002001000008","goods/c9375e85-b041-4c9d-88a9-6c9dea48c2da.jpg"],["202호","내부","GID020300040100201002001000009","goods/993500df-50eb-478d-8a87-4b4b6e227b54.jpg"]]],"standard:f15d03fc30482d9a19028dfe":["보현산자연휴양림","ID02030105",[["(침대:퀸1)숲속의 집 1호","외부","GID020301050100101001001000004","goods/7c2ed476-4c3c-4991-8361-835f98c1f7b3.jpg"],["숲속의 집 2호","외부","GID020301050100101001001000005","goods/14692442-7ead-41d1-b9bd-ca11b281ffaf.jpg"],["(침대:퀸1)숲속의 집 3호","외부","GID020301050100101001001000006","goods/bd4a62d5-1c6a-426f-9b78-53c926938fd1.jpg"]]]}
-export function forestPhotos(forest){
+function primaryPhotos(forest){
   const photos=sitePhotos(forest)
   if(photos.some(p=>!p.label.includes('배치도')))return photos
   const entry=roomCovers[forest?.forestId]
@@ -49,4 +49,376 @@ export function forestPhotos(forest){
     label:'객실 '+label+' · '+name,
     source:'https://www.foresttrip.go.kr/pot/rm/fa/selectFcltsArmpDtlView.do?insttId='+code+'&goodsId='+id
   })),...photos]
+}
+// Additional verified sources, grouped by dataset ID and matching name.
+const verifiedCovers={
+  "standard:063af6287ecbe8f4a17fc575": {
+    "name": "향로산 자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/87f73302-764d-4a36-ba87-8a25330e5b23.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030108",
+    "label": "은하빛휴양관"
+  },
+  "standard:068bd49e3cf4b9b2d9686b6b": {
+    "name": "백야자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/261c82fe-a860-476f-8700-f824832824a3.png",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030016",
+    "label": "공식 대표 사진"
+  },
+  "standard:094bd4fd0627c398cf86b92d": {
+    "name": "바라산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/f0bf690a-ed52-4801-b183-dd62d8564b19.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030065",
+    "label": "공식 대표 사진"
+  },
+  "standard:0a01eda9ec06b5b2f0e94a85": {
+    "name": "백두대간자연휴양림(거창산림레포츠파크)",
+    "url": "https://image.foresttrip.go.kr/frip/f0df12da-b9e1-4b49-a5fb-7e10d0d84ee9.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030126",
+    "label": "트리탑 전망대"
+  },
+  "standard:13049dee1965e1e47813a47c": {
+    "name": "백운산자연휴양림",
+    "url": "https://gwangyang.go.kr/bwmt/img/main_new/img_vr.jpg",
+    "source": "https://gwangyang.go.kr/bwmt",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:15d889633869a59ec21a73b3": {
+    "name": "밀양도래재자연휴양림",
+    "linked": [
+      "standard:00332e3b9c8ffcb8f949ada7",
+      "도래재자연휴양림(밀양)"
+    ]
+  },
+  "standard:1d34f10189662a291e52256a": {
+    "name": "강화군 석모도자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/3e676f75-b7fb-4ec1-97d8-d2604ad4be47.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030071",
+    "label": "겨울용1"
+  },
+  "standard:242f113b0584ef65d00cee29": {
+    "name": "동강전망자연휴양림",
+    "url": "https://access.visitkorea.or.kr/bfvk_img/call?cmd=VIEW&id=aa68e20c-f215-486b-ac78-cefee112ec07&v=18225801",
+    "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=81e6fef0-f206-4c80-ba55-67a97ee5f3a2",
+    "label": "한국관광공사 · 동강전망자연휴양림"
+  },
+  "standard:269b73c0be5f7ce34285ef88": {
+    "name": "용인자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/3ba3aba9-e18e-4c3e-864a-4b468e51de4d.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030031",
+    "label": "잔디광장 와이드"
+  },
+  "standard:2d331fea27a0bb1d037aae7e": {
+    "name": "유치자연휴양림",
+    "url": "https://gocamping.or.kr/upload/camp/2521/thumb/thumb_720_5436QQGcP59KSHNGgT07rKl4.jpg",
+    "source": "https://gocamping.or.kr/bsite/camp/info/read.do?c_no=2521",
+    "label": "유치 자연휴양림 캠핑장"
+  },
+  "standard:36d6357e6bb763c7b002c081": {
+    "name": "금봉자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/0ed67710-7cf1-41ad-b695-b95dc9818510.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030075",
+    "label": "휴양관"
+  },
+  "standard:3bca324b65cccad7005ccae3": {
+    "name": "좌구산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/b3cd5fd7-3579-47a3-b10d-5338bda4454e.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030089",
+    "label": "황토방 벚꽃 전경"
+  },
+  "standard:3d0f254756976f5460f6d32e": {
+    "name": "안면도자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/cf66aa66-a82e-4800-b36b-601e8d76bfc1.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030086",
+    "label": "공식 대표 사진"
+  },
+  "standard:44ec4363c6d819730e606c23": {
+    "name": "남원자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/9fd34184-f5c5-413a-ad70-7e04a8189401.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID04030003",
+    "label": "겨울"
+  },
+  "standard:4b56398822700d712bfc0952": {
+    "name": "방화동가족휴가촌",
+    "linked": [
+      "standard:217f572ef2388ed77f58ba6d",
+      "방화동자연휴양림"
+    ]
+  },
+  "standard:4eda2b1815587bcc58a58a84": {
+    "name": "안동호반자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/aaa7db5b-366e-41a5-9e06-03f548d5ecc8.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030020",
+    "label": "공식 대표 사진"
+  },
+  "standard:4f3e59ace018bbebab28a12b": {
+    "name": "만인산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/5b4dca5c-bfc8-4286-981d-d5fb21bc6b05.JPG",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030111",
+    "label": "만인산자연휴양림"
+  },
+  "standard:591e73c0691ad89792e6ffe8": {
+    "name": "수레의산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/0e7ea6b4-41f9-4033-94f3-e145e4bef2c6.png",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030017",
+    "label": "공식 대표 사진"
+  },
+  "standard:5bbe08cc305976376819c3ac": {
+    "name": "공주산림휴양마을",
+    "url": "https://image.foresttrip.go.kr/frip/788d0419-73cc-494c-8cbc-f7c2d3d10b73.png",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030011",
+    "label": "공식 대표 사진"
+  },
+  "standard:67284697399a74fa99c88181": {
+    "name": "영인산자연휴양림",
+    "url": "https://forest.asanfmc.or.kr/forest/images/forest_sma_img_01.jpg",
+    "source": "https://forest.asanfmc.or.kr",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:67f6619ba499afdc71ba105c": {
+    "name": "두루웰숲속문화촌",
+    "url": "https://image.foresttrip.go.kr/frip/55aba621-d806-42b0-8708-1ce5bb4efe5a.png",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030005",
+    "label": "에코어드벤처"
+  },
+  "standard:6a27a2716d5b6c4cb266b37c": {
+    "name": "조령산자연휴양림",
+    "url": "https://www.chungbuk.go.kr/site/forest/img/content/sub04/joryeongsan_1.jpg",
+    "source": "https://www.chungbuk.go.kr/forest/contents.do?key=2110",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:6ec9ab44c8928730d1734cd1": {
+    "name": "반딧불 자연휴양림",
+    "url": "https://tour.muju.go.kr/bandiland/images/contents/cts399_img01.jpg",
+    "source": "https://tour.muju.go.kr/bandiland/contents.do?key=399",
+    "label": "통나무집 이미지 1"
+  },
+  "standard:70ba134f027847583517532b": {
+    "name": "산수유자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/ce570695-86cd-41ec-a223-6fe23c1f37d4.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030091",
+    "label": "드론 사진(전체)"
+  },
+  "standard:75b564bc87ddb314773c76f6": {
+    "name": "광치자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/292516dc-1130-4aa0-b03e-9b3d0b585153.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030095",
+    "label": "공식 대표 사진"
+  },
+  "standard:774c9c57a1f4019d58b5dcfc": {
+    "name": "소선암자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/3a264d36-bdc2-4906-bdf7-22abfc850b10.JPG",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030041",
+    "label": "공식 대표 사진"
+  },
+  "standard:7ccc333195a7de3e2fe6085d": {
+    "name": "서운산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/33e9194b-657a-431f-84b0-8c861464384c.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030092",
+    "label": "공식 대표 사진"
+  },
+  "standard:7dbfee1adcf2fa4aeff95dd7": {
+    "name": "주천강자연휴양림",
+    "url": "https://www.gocamping.or.kr/upload/camp/2771/thumb/thumb_720_4028OD55cBSP214QftiTbpHA.jpg",
+    "source": "https://www.gocamping.or.kr/bsite/camp/info/read.do?c_no=2771",
+    "label": "주천강 자연휴양림 메인 이미지"
+  },
+  "standard:804951ceec53994a8cc70e33": {
+    "name": "불정자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/ff50122b-4e8c-443b-af09-32fd0fd56963.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030128",
+    "label": "공식 대표 사진"
+  },
+  "standard:82644556dbc0ed1ff981e745": {
+    "name": "함평자연생태공원",
+    "url": "https://www.hampyeong.go.kr/home/ecopark/images/main/main_visual01.jpg",
+    "source": "https://www.hampyeong.go.kr/ecopark/",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:85d63c2e965d1c8724996259": {
+    "name": "항노화자연휴양림(항노화힐링랜드)",
+    "linked": [
+      "standard:0f13e723e454b2a1e817a11b",
+      "거창 항노화 힐링랜드"
+    ]
+  },
+  "standard:865544d64142671ce4d31a91": {
+    "name": "숲체원",
+    "url": "https://access.visitkorea.or.kr/bfvk_img/call?cmd=VIEW&id=72e0dc20-4d63-4267-9ab8-8639352f1070&v=18172705",
+    "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=f86deff7-85d0-40e5-abbd-4ebf400c7e04",
+    "label": "한국관광공사 · 숲체원"
+  },
+  "standard:87639d89ad0839138bb26eb4": {
+    "name": "장태산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/812c9602-6b72-4b14-8a94-717b0721aadb.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030106",
+    "label": "숙소"
+  },
+  "standard:963abc2a2a66e88560ccc950": {
+    "name": "횡성자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/afc8ae3a-1df7-49f6-a196-12944b4ff619.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID04030002",
+    "label": "공식 대표 사진"
+  },
+  "standard:9bd57649c2ae1d1bf8e96286": {
+    "name": "순천자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/06537368-807b-4f4c-b298-19ec8abf6575.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030058",
+    "label": "두꺼비바위"
+  },
+  "standard:9e87082b606b6644d5694732": {
+    "name": "산삼휴양밸리(대봉캠핑랜드)",
+    "url": "https://image.foresttrip.go.kr/frip/538e16f6-c5a1-4eaf-bef1-83ae0c18b2fb.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030117",
+    "label": "대봉캠핑랜드 경관"
+  },
+  "standard:a2c8c9f9b9dc10669935517f": {
+    "name": "학가산우래자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/d58e4a69-00fb-48a7-8547-944f29b628c3.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID04030009",
+    "label": "공식 대표 사진"
+  },
+  "standard:a42fb47318f752205eba34c4": {
+    "name": "원동자연휴양림(양산)",
+    "url": "https://gocamping.or.kr/upload/camp/2464/thumb/thumb_720_3447GKI71bATHFfrTXg80hth.jpg",
+    "source": "https://gocamping.or.kr/bsite/camp/info/read.do?c_no=2464",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:a7700d0973ce36fba4574498": {
+    "name": "신안자연휴양관",
+    "url": "https://www.welchon.com/upload/village/20261103112618579.jpg",
+    "source": "https://www.welchon.com/web/lay1/program/S1T11C446/travelPlaceInfo/view.do?api_type=0&cont_seq=12914",
+    "label": "시설 전경"
+  },
+  "standard:a8c4b102eb13e45dda2a61b8": {
+    "name": "진주 월아산 자연휴양림",
+    "linked": [
+      "standard:63c623f19c955e9be520a47e",
+      "월아산자연휴양림(진주)"
+    ]
+  },
+  "standard:ab61bfe790b6034d3dcd4afe": {
+    "name": "서귀포 치유의 숲",
+    "url": "https://seogwipo.go.kr/pub/site/healing/images/pc/img_04.jpg",
+    "source": "https://seogwipo.go.kr/healing/index.htm",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:ac10335c70ee6da05896bb3f": {
+    "name": "화원자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/45f93bf9-22aa-479b-9689-dc065e9039c8.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030094",
+    "label": "공식 대표 사진"
+  },
+  "standard:ad64003f9dfde323ff1e2f32": {
+    "name": "문수산 산림욕장",
+    "url": "https://www.guc.or.kr/images/sub/moonsoo_big01.jpg",
+    "source": "https://www.guc.or.kr/facility/park_moonsoosan.asp",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:b183ec60ad4f716af6771f68": {
+    "name": "세심자연휴양림",
+    "url": "https://www.imsil.go.kr/upload_data/board_data/BBS_0000050/thumbnail/163469161323387.jpg",
+    "source": "https://www.imsil.go.kr/tour/board/view.imsil?boardId=BBS_0000050&categoryCode1=A03&dataSid=584&menuCd=DOM_000000202002000000&paging=ok&startPage=1",
+    "label": "시설 전경"
+  },
+  "standard:b761cdb7b1e0778e43f610fd": {
+    "name": "백운산자연휴양림",
+    "url": "https://gwangyang.go.kr/bwmt/img/main_new/img_vr.jpg",
+    "source": "https://gwangyang.go.kr/bwmt",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:ba3d925b890635a0227674c1": {
+    "name": "고대산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/7a61b0a4-71ba-4a45-a692-433bd69d918a.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030001",
+    "label": "공식 대표 사진"
+  },
+  "standard:c4662cb3959d6da191b9bba3": {
+    "name": "성수산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/a9903e08-29b1-488d-9559-fb23d87f20ea.jpeg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030122",
+    "label": "전경1"
+  },
+  "standard:da0f44675f3e44fd1b27ce67": {
+    "name": "팔영산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/11a6a7e1-ff0f-4a7a-9a3d-b42d83962de8.JPG",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030069",
+    "label": "가을1"
+  },
+  "standard:e0534c0035be6db5ada352c6": {
+    "name": "청송자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/99d19efb-5187-4c20-b4bd-41aedfa10b16.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030010",
+    "label": "공식 대표 사진"
+  },
+  "standard:e1c0a3ad821e5e9ac2ba9099": {
+    "name": "비슬산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/d54890ec-de89-4382-af04-997aed95e59c.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030093",
+    "label": "카라반"
+  },
+  "standard:e6212619572078e6222fe00f": {
+    "name": "강화자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/fbfa39f8-8f7a-4fc4-bb93-367a20cc355c.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID04030105",
+    "label": "공식 대표 사진"
+  },
+  "standard:ebf8788e4da6f935b70b6c51": {
+    "name": "구수곡자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/f5b3b0b6-e94e-445b-ae08-3d9716825ce0.JPG",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030073",
+    "label": "공식 대표 사진"
+  },
+  "standard:efc25e91240165e041831c36": {
+    "name": "천보산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/8924ea69-c3f2-4e15-8ac8-97a7f828d288.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=CBMNT",
+    "label": "B동"
+  },
+  "standard:f03b9b715879ae04f497ac4d": {
+    "name": "장흥 자연휴양림",
+    "url": "https://www.fes-artvalley.com/assets/images/hero-winter.jpg",
+    "source": "https://www.fes-artvalley.com/",
+    "label": "공식 홈페이지 사진"
+  },
+  "standard:f2e12a9dd5eddca810bca4a0": {
+    "name": "흥부골자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/e6c8fb5c-c278-4528-a769-fe93024fda2c.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030101",
+    "label": "흥부골자연휴양림 객실외부"
+  },
+  "standard:f2fac1fc50440bdfbdce4396": {
+    "name": "장항송림자연휴양림",
+    "url": "https://access.visitkorea.or.kr/bfvk_img/call?cmd=VIEW&id=f165207b-36d2-4c12-a5d3-98342f9871e4&v=18192538",
+    "source": "https://access.visitkorea.or.kr/ms/detail.do?cotId=eb4cac5b-a705-4362-acf3-936e483a7f79",
+    "label": "한국관광공사 · 장항송림자연휴양림"
+  },
+  "standard:f317cc51e2186bdd58d24dc1": {
+    "name": "팔공산금화자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/bbc22dab-fe7e-4f05-a37b-eb5d9bb9ff62.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030006",
+    "label": "방문자센터"
+  },
+  "standard:fb87ac420c1ee2d056d7cace": {
+    "name": "대봉캠핑랜드",
+    "url": "https://image.foresttrip.go.kr/frip/538e16f6-c5a1-4eaf-bef1-83ae0c18b2fb.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030117",
+    "label": "대봉캠핑랜드 경관"
+  },
+  "standard:fee00f4d37ee6bb0407029e3": {
+    "name": "태학산자연휴양림",
+    "url": "https://image.foresttrip.go.kr/frip/ebaca330-4e93-4cd9-b9c6-7fbc3e6f3ac6.jpg",
+    "source": "https://www.foresttrip.go.kr/indvz/main.do?hmpgId=ID02030040",
+    "label": "숲속의 집 전경(항공)"
+  }
+}
+export function forestPhotos(forest){
+  const main=primaryPhotos(forest)
+  if(main.length)return main
+  const cover=verifiedCovers[forest?.forestId]
+  if(!cover||!forest?.name||cover.name!==forest.name)return []
+  if(cover.linked){
+    const [forestId,name]=cover.linked
+    return primaryPhotos({forestId,name}).map(p=>({...p,linkedId:forestId}))
+  }
+  return [{url:cover.url,source:cover.source,label:cover.label,officialCover:true}]
 }
