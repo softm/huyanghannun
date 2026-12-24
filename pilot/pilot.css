@@ -307,3 +307,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 #forest-pilot .forest-actions a{gap:4px}
 #forest-pilot .forest-detail-metrics .hn-metric small{display:flex}
 #forest-pilot .forest-detail-body .detail-reservation{margin-block:8px}
+
+#forest-pilot .forest-report-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:5px 0;padding:6px 12px;border:1px solid #bcd4c8;border-radius:9px;background:#edf6f1;color:#17543e}
+#forest-pilot .forest-report-button svg{width:18px;height:18px}
+#compare-report{margin:8px;min-height:40px;padding:8px 12px;border:1px solid #bcd4c8;border-radius:8px;background:#edf6f1;color:#17543e}
