@@ -64,7 +64,16 @@ try{
       await search.getByText(/지도·목록 보기/).click();
       await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===1&&document.querySelector('.hn-row').dataset.id==='national:101');
       const metric=page.locator('[data-naver-marker="national%3A101"] .hn-metric-placed')
-      await metric.waitFor({state:'visible'})
+      try{await metric.waitFor({state:'visible'})}catch(error){
+        console.log('Live stay diagnostics',await page.evaluate(()=>JSON.stringify({
+          version:document.documentElement.dataset.pilot,provider:document.querySelector('#map-provider')?.dataset.state,
+          marker:document.querySelector('[data-naver-marker]')?.outerHTML.slice(0,1100),
+          count:document.querySelectorAll('[data-naver-marker]').length,
+          map:document.querySelector('#map')?.getBoundingClientRect()
+        })),errors)
+        await shot('missing-room-metric')
+        throw error
+      }
       assert.match(await metric.innerText(),/원~.*실/)
       console.log('Live stay metric',mobile,await metric.innerText(),await metric.locator('img').count())
       await shot('room-metric')

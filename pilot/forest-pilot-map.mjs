@@ -55,7 +55,15 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
         }
         pins.push({key:item.key,x:offset.x,y:offset.y,selected:item.selected,image:item.visual.metric?.image})
       }
-      const layout=placeMarkerMetrics(pins,{width:host.clientWidth,height:host.clientHeight})
+      const viewport={width:host.clientWidth,height:host.clientHeight}
+      const layout=placeMarkerMetrics(pins,viewport)
+      // A lone result may be projected outside the old view until the SDK settles.
+      if(pins.length===1&&!layout.size){
+        const pin=pins[0]
+        const centered={...pin,x:viewport.width/2,y:viewport.height/2}
+        const initial=placeMarkerMetrics([centered],viewport).get(pin.key)
+        if(initial)layout.set(pin.key,initial)
+      }
       for(const {key,visual} of next.values()){
         if(visual.metric)visual.metric.placement=layout.get(key)
         if(pins.length>1||visual.metric?.placement?.top<0)visual.label=''
@@ -81,7 +89,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     draw();notify()
     if(clusterMove){clusterMove=false;locationViewport?.moved(common.view().bounds)}
   })
-  common.on('tiles',notify)
+  common.on('tiles',()=>{if(saved.roomMetric)draw();notify()})
   common.on('marker',key=>{
     const g=groups.get(key)
     if(!g)return
