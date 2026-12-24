@@ -18,7 +18,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -138,7 +138,7 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
       label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
     })),
     interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
-    workspaceLayout:{header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
+    workspaceLayout:{accountIconOnly:true,header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
     sharedWorkspace:true,shareShared,
     onBack(){
@@ -270,9 +270,6 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
     share:()=>root.dataset.workspace==='saved'?shareSaved(savedKind()):ui.share(),
     columns:['휴양림명 · 주소','숙박','수용 인원','구분','거리','담기']
   })
-  const login=navButton('user','한눈계정 로그인',()=>document.querySelector('softm-site-account')?.shadowRoot?.querySelector('#profile')?.click())
-  login.className='forest-account-login'
-  root.querySelector('.hn-header').append(login)
   const summary=mountFilterSummary(controls,{triggers:[filters,root.querySelector('[data-action=filter]')],reset:resetFilters})
   filterBar.after(summary.root)
   const overlay=mountFilterSummary(root,{reset:resetFilters})
@@ -293,7 +290,7 @@ export function mountForestPilot({savedKind,selectSaved,comparisonReport,createF
     const selected=savedKind(),counts={comparison:comparisonItems().length,favorites:favorites.size}
     mapTitle.textContent=root.dataset.workspace==='saved'?'담은휴양림 '+counts[selected]+'곳':'전국 자연휴양림 지도'
     savedWorkspace?.update({active:root.dataset.workspace==='saved',selected,counts,
-      savedCount:counts[selected],compareCount:counts.comparison,
+      briefing:selected==="comparison"?savedBriefing():null,savedCount:counts[selected],compareCount:counts.comparison,
       emptyText:selected==='comparison'?'검색 결과의 + 버튼으로 비교할 휴양림을 담아 주세요.':'상세에서 별표로 즐겨찾기에 추가하세요.'})
     const savedNav=root.querySelector('.hn-result-nav button:nth-child(2)')
     if(savedNav)savedNav.dataset.count=String(counts.comparison)

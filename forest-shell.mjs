@@ -46,8 +46,23 @@ function reportFields(){return [
  ...(locationPoint?[['직선거리',r=>distanceLabel(r)]]:[]),['관리기관',r=>r.operator],['전화번호',r=>r.phone],['면적',r=>r.area],['공식 예약',r=>reservationLink(r).href],
  ['데이터 기준일',r=>r.referenceDate],['데이터 출처',r=>r.source]
  ].map(([label,value])=>({label,value}));}
+function forestBriefing(items){
+ if(!items.length)return null
+ const stays=items.filter(r=>r.stayAvailable==='Y').length
+ const unknown=items.filter(r=>!['Y','N'].includes(r.stayAvailable)).length
+ const summary=[items.length+'곳 · '+new Set(items.map(r=>r.region).filter(Boolean)).size+'개 지역 · 숙박 가능 표기 '+stays+'곳 · 숙박 정보 미확인 '+unknown+'곳']
+ const varying=reportFields().filter(f=>['구분','지역','숙박','입장료','수용 인원','직선거리','주요 시설'].includes(f.label)&&new Set(items.map(r=>value(f.value(r)))).size>1)
+ if(varying.length)summary.push('서로 다른 항목 · '+varying.map(f=>f.label).join(', '))
+ const facts=items.map(r=>r.name+' · '+'숙박 '+stayLabel(r)+' · 입장료 '+(r.admissionFee||'미확인')+' · '+(r.phone||'전화 미확인'))
+ const questions=['방문일에 운영하나요? 휴장 구간과 주차 요금은 어떻게 되나요?']
+ if(stays||unknown)questions.push('해당 날짜에 예약할 수 있는 객실과 기준·최대 인원, 추가 요금은 어떻게 되나요?')
+ if(items.some(r=>!r.admissionFee))questions.push('입장료와 별도 시설 이용료가 있나요?')
+ return {title:'휴양림 비교 브리핑 · 공개정보와 방문 전 질문',sections:[
+   {title:'공개정보 요약',lines:summary},{title:'휴양림별 확인 정보',lines:facts},
+   {title:'방문 전 질문',lines:questions},{title:'자료 해석',lines:['시설 수용 인원은 객실 정원과 다릅니다. 숙박 가능 표시는 실시간 잔여 객실을 뜻하지 않습니다.']}]}
+}
 function reportFor(items,comparisonReport=false){
- return commonExplore?.openMapReport(document,{title:comparisonReport?'휴양림 비교 보고서':items[0]?.name+' 상세 보고서',items,fields:reportFields(),comparison:comparisonReport,note:'휴양림한눈 공개 데이터 기준. 실시간 예약 가능 여부 및 미확인 시설 정보는 공식 사이트에서 확인하세요.'});
+ return commonExplore?.openMapReport(document,{briefing:comparisonReport?forestBriefing(items):null,title:comparisonReport?'휴양림 비교 보고서':items[0]?.name+' 상세 보고서',items,fields:reportFields(),comparison:comparisonReport,note:'휴양림한눈 공개 데이터 기준. 실시간 예약 가능 여부 및 미확인 시설 정보는 공식 사이트에서 확인하세요.'});
 }
 function showComparison(){
  const items=comparisonRows(rows,comparison),host=$('compare-table');if(!commonExplore?.renderComparisonTable)host.replaceChildren();if($('compare-report'))$('compare-report').disabled=!items.length;if($('compare-share'))$('compare-share').disabled=!items.length;if($('compare-route'))$('compare-route').disabled=items.length<2;
@@ -56,7 +71,7 @@ function showComparison(){
    const fields=reportFields().map(f=>f.label!=='공식 예약'?f:{...f,render(href,r,doc){
      const a=doc.createElement('a');a.href=href;a.textContent=reservationLink(r).label;a.target='_blank';a.rel='noopener noreferrer';return a
    }})
-   commonExplore.renderComparisonTable(host,{showDifferences:true,items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
+   commonExplore.renderComparisonTable(host,{briefing:forestBriefing(items),showDifferences:true,items,fields,id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value,empty:'비교할 휴양림을 목록에서 담아 주세요.',onMove:(a,b)=>reorderSaved('comparison',a,b),onRemove(id){comparison.delete(id);saveComparison(storage,comparison);updateComparison();showComparison();render()}});
    return;
  }
  if(!items.length){host.append(text('p','비교할 휴양림을 상세 화면에서 담아 주세요.','empty'));return;}
@@ -372,14 +387,14 @@ function showSharedComparison(incoming){
  const head=document.createElement('div');head.className='dialog-heading';const h=text('h2','공유받은 휴양림 비교표');const actions=document.createElement('div');actions.className='hn-comparison-actions';
  const items=comparisonRows(rows,new Set(incoming.ids));const report=text('button','비교 보고서'),close=text('button','닫기');report.type=close.type='button';report.onclick=()=>reportFor(items,true);close.onclick=()=>d.close();actions.append(report,close);head.append(h,actions);
  const note=text('p','공유받은 읽기 전용 비교표입니다. 내 기기 비교함은 변경되지 않습니다.','detail-note'),host=document.createElement('div');
- d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{showDifferences:true,items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value});
+ d.append(head,note,host);document.body.append(d);commonExplore.renderComparisonTable(host,{briefing:forestBriefing(items),showDifferences:true,items,fields:reportFields(),id:r=>r.forestId,name:r=>r.name,badge:typeLabel,image:r=>forestPhotos(r)[0]?.url,valueText:value});
  d.addEventListener('close',()=>{if(sharedCompare===d)sharedCompare=null;d.remove()},{once:true});d.showModal();
 }
 function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();return true}if(visitPlanner?.isOpen){visitPlanner.close();return true}if(sharedCompare?.open){sharedCompare.close();return true}return false}
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.29'){
+  if(document.documentElement.dataset.pilot==='0.4.30'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -427,7 +442,7 @@ async function main(){
         const fit=commonExplore.fitPointView(filtered.map(r=>({lat:r.latitude,lng:r.longitude})),{width:v?.width||390,height:v?.height||600,maxZoom:13})
         if(fit)adapter?.setView?.(fit)
       },
-      savedKind:()=>savedKind,
+      savedBriefing:()=>forestBriefing(comparisonRows(rows,comparison)),savedKind:()=>savedKind,
       selectSaved:kind=>{
         savedKind=kind==='favorites'?'favorites':'comparison'
         if(workspaceMode==='saved'){query.value='';sort.value='';selectedId=null;render();fitSaved()}
