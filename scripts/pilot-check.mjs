@@ -247,7 +247,12 @@ async function check(mobile){
       await count(2)
       await shot('saved-list')
     }
+    const brief=$('.hn-saved-dock .hn-briefing')
+    await brief.locator('summary').click()
+    assert.match(await brief.innerText(),/방문일에 운영/)
+    await brief.locator('summary').click()
     await $('.hn-saved-dock').getByText('보고서').click()
+    assert.match(await $('.hn-report .hn-briefing').innerText(),/실시간 잔여/)
     assert.match(await $('.hn-report thead').innerText(),/용대/)
     if(!mobile){
       const download=page.waitForEvent('download')

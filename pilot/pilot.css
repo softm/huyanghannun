@@ -407,10 +407,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 }
 #map .naver-cluster{position:relative}
 .forest-stays .hn-media-open[aria-busy=true]{opacity:.6;cursor:progress}
-#forest-pilot .forest-account-login{display:none}
 @media(min-width:1001px){
- #forest-pilot .hn-header:has(softm-site-account[data-auth-state=guest]) .forest-account-login{display:flex;align-items:center;white-space:nowrap;font-size:13px}
- #forest-pilot .forest-account-login svg{display:none}
  #forest-pilot .hn-header #data-status:not([data-state=error]),#forest-pilot .results-bar #status{display:none}
  #forest-pilot [data-mode=list] .view-actions:has(#clear-area[hidden]){display:none}
  #forest-pilot .hn-sidebar-controls #pilot-filters{background:#a5ece4;color:#004541;border-radius:24px}
@@ -425,7 +422,6 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .hn-header:has(softm-site-account) .header-actions{margin:0}
 }
 @media(min-width:1001px) and (max-width:1199px){
- #forest-pilot .hn-header:has(softm-site-account) .forest-account-login{display:none}
  #forest-pilot .hn-header:has(softm-site-account) .hn-result-type{width:75px}
 }
 @media(min-width:1001px){

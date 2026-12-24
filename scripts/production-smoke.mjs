@@ -51,7 +51,10 @@ try{
       assert.ok(await page.locator('[data-naver-marker="cluster"]').count()>0);
       await shot('initial');
       if(!mobile){
-        const guest=page.locator('.forest-account-login')
+        assert.equal(await page.getByText('한눈계정 로그인',{exact:true}).count(),0)
+        const guest=page.locator('softm-site-account #profile')
+        await guest.first().waitFor({state:'visible',timeout:20000})
+        assert.equal(await guest.count(),1)
         await guest.click({timeout:20000})
         await page.locator('softm-account-popover #login').waitFor({state:'visible',timeout:5000})
         console.log('Live Hannun account login menu visible, no credentials submitted')
@@ -143,6 +146,7 @@ try{
       await page.locator(mobile?'.hn-bottomnav button':'.hn-result-nav button').nth(1).click()
       await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===2)
       assert.deepEqual(await page.locator('.hn-row').evaluateAll(nodes=>nodes.map(n=>n.dataset.id)),['national:102','national:101'])
+      await page.locator('.hn-saved-dock .hn-briefing summary').waitFor()
       await shot('saved')
       await page.locator('.hn-saved-dock').getByText('비교하기').click()
       const differences=page.locator('#compare-table .hn-diff-bar button')
