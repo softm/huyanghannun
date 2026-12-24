@@ -7,6 +7,7 @@ export const config = {
     count: 217
   },
   apiBase: '',
+  directionsUrl: 'https://juyuhannun-directions.softm.workers.dev/directions', // Existing shared Directions Worker; no client secret
   naverMapKey: '', // Development smoke runner injects only this service's public Client ID; never commit a Client Secret.
   previewTiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' // development only
 };
