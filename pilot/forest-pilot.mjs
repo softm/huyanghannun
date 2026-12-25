@@ -247,7 +247,9 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       }else if(state.reason==='list')focus(null)
     }
   })
-  const locationHelp=mountLocationHelp(host.querySelector('[data-action="locate"]'),()=>$('locate').click())
+  // Keep the permission observer off the visible map control until an explicit request fails.
+  const settingsTrigger=document.createElement('button')
+  const locationHelp=mountLocationHelp(settingsTrigger,()=>$('locate').click())
   const addressButton=navButton('locate','주소',()=>tools.open(query.value))
   const micButton=navButton('mic','',()=>tools.open('',true))
   for(const [b,label] of [[addressButton,'주소로 주변 찾기'],[micButton,'음성 검색']]){
@@ -324,7 +326,8 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
     receiveRooms:stays.receive,
-    setDenied:locationHelp.setDenied,
+    openLocationSettings(){locationHelp.setDenied(true);settingsTrigger.click()},
+    locationToast:message=>ui.toast(message),
     refreshCompareTray:()=>{tray.update(comparisonItems());refreshSavedWorkspace()},
     refreshSavedWorkspace,
     openSharedWorkspace(){ui.setWorkspace('shared');ui.setMode('map');ui.setSheet('focus');refreshSavedWorkspace()},

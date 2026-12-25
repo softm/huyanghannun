@@ -135,7 +135,25 @@ async function check(mobile){
     await $('#facility-chips input[value=camp]').check();await count(72)
     await $('#stay').selectOption('unknown');await count(0)
     await $('#clear').click();await count(217)
-    await $('#locate').click();await count(18)
+    // Failed requests must preserve the full result set and allow another lookup.
+    await page.evaluate(()=>{
+      window.geoAttempts=[]
+      navigator.geolocation.getCurrentPosition=(_ok,fail,opts)=>{
+        window.geoAttempts.push(opts.enableHighAccuracy)
+        fail({code:3})
+      }
+    })
+    await $('#locate').click()
+    await page.locator('.hn-toast').filter({hasText:'현재 위치 확인이 지연'}).first().waitFor({state:'visible'})
+    assert.deepEqual(await page.evaluate(()=>window.geoAttempts),[false,true])
+    await count(217)
+    await page.evaluate(()=>{navigator.geolocation.getCurrentPosition=(_ok,fail)=>fail({code:1})})
+    await $('#locate').click()
+    const again=page.getByRole('button',{name:'현재 위치 다시 찾기',exact:true})
+    await again.waitFor({state:'visible'})
+    assert.equal(await $('.hn-denied').count(),0)
+    await page.evaluate(()=>{delete navigator.geolocation.getCurrentPosition})
+    await again.click();await count(18)
     assert.equal(await $('.hn-row').first().getAttribute('data-id'),'national:101')
     if(mobile){
       await $('.hn-filter-done').click()
