@@ -53,6 +53,9 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    const indicator=$('.hn-condition-indicator')
+    await indicator.waitFor({state:'attached'})
+    assert.equal(await indicator.isVisible(),false)
     if(mobile){
       await $('.hn-mobile-filter').first().click()
       assert.equal(await page.evaluate(()=>document.activeElement.id),'region')
@@ -61,6 +64,7 @@ async function check(mobile){
     if(!mobile){
       const quick=$('.hn-result-type')
       await quick.selectOption('national');await count(49)
+      assert.equal(await indicator.isVisible(),false)
       assert.equal(await $('#type').inputValue(),'national')
       await quick.selectOption('');await count(217)
       const staySwitch=$('.hn-result-strip [role=switch]')
@@ -210,6 +214,7 @@ async function check(mobile){
     await $('[data-marker="national:101"]').click()
     await $('.hn-close').click()
     await $('#query').fill('용대');await count(1)
+    if(mobile)await indicator.waitFor({state:'visible'})
     await $('.hn-toggle').click()
     await $('button').filter({hasText:'즐겨찾기 / 검색 결과'}).click();await count(1)
     assert.equal(await $('.hn-row').getAttribute('data-id'),'national:101')
