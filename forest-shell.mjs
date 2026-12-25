@@ -269,19 +269,43 @@ function onGroup(group){
 }
 function locationStatus(message){const el=$('location-status');el.textContent=message;el.hidden=!message;}
 function clearLocation(){cancelArea();locationRequest++;locationPoint=null;addressLabel='';radius.value='0';radius.disabled=true;if(sort.value==='distance')sort.value='';sort.options[1].disabled=true;$('locate').disabled=false;$('clear-location').hidden=true;locationStatus('');adapter?.setLocation?.(null);}
-$('locate').onclick=()=>{
- const request=++locationRequest;
- if(!navigator.geolocation){locationStatus('이 브라우저에서 위치를 사용할 수 없습니다.');return;}
- $('locate').disabled=true;$('clear-location').hidden=false;locationStatus('현재 위치 확인 중…');
- const done=()=>{$('locate').disabled=false;};
- navigator.geolocation.getCurrentPosition(({coords})=>{
-   if(request!==locationRequest)return;done();
-   const point={latitude:coords.latitude,longitude:coords.longitude};
-   if(!validPoint(point)){locationStatus('유효한 위치를 확인할 수 없습니다.');return;}
-   cancelArea();pilot?.setDenied(false);pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('','');
+let forestLocator
+$('locate').onclick=async()=>{
+ const request=++locationRequest
+ const isCurrent=()=>request===locationRequest
+ const previous=$('location-status').textContent
+ $('locate').disabled=true
+ $('clear-location').hidden=false
+ locationStatus('현재 위치 확인 중…')
+ let point
+ try {
+   if(commonExplore){
+     forestLocator??=commonExplore.createLocation()
+     const {lat,lng}=await forestLocator.request({isCurrent})
+     point={latitude:lat,longitude:lng}
+   }else{
+     // Standalone preview runs without the shared modules.
+     const {coords}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:10000,maximumAge:60000}))
+     point={latitude:coords.latitude,longitude:coords.longitude}
+   }
+   if(!validPoint(point))throw new Error('Invalid coordinates')
+ }catch(error){
+   if(!isCurrent())return
+   $('clear-location').hidden=!locationPoint
+   if(commonExplore&&pilot){
+     locationStatus(previous)
+     const action=commonExplore.locationFeedback(error,{manual:true})
+     if(action==='settings')pilot.openLocationSettings()
+     if(action==='toast')pilot.locationToast(commonExplore.locationInfo(error).title)
+   }else locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.')
+   return
+ }finally{
+   if(isCurrent())$('locate').disabled=false
+ }
+ if(!isCurrent())return
+   cancelArea();pilot?.focusCurrentLocation();selectedId=null;query.value='';region.value='';populateTypes('','');
    addressLabel='';locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
- },error=>{if(request!==locationRequest)return;done();pilot?.setDenied(error.code===1);locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.');},{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
 };
 $('clear-location').onclick=()=>{clearLocation();render();};
 radius.onchange=()=>{cancelArea();if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
@@ -394,7 +418,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.32'){
+  if(document.documentElement.dataset.pilot==='0.4.33'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
