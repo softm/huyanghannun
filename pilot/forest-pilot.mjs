@@ -8,7 +8,7 @@ import {createMapShareUrl} from './shared/session.mjs'
 import {visitRouteSummary} from './shared/visit-route.mjs'
 import {mountMapUI,mountResultLayout} from './shared/ui.mjs'
 import {mountCompareTray} from './shared/compare-tray.mjs'
-import {mountSavedWorkspace,createCollectionMenu} from './shared/comparison-workspace.mjs'
+import {mountSavedWorkspace,createCollectionMenu,appendSavedCard} from './shared/comparison-workspace.mjs'
 import {mountFilterSummary,mountFilterPopup} from './shared/filter-popup.mjs'
 import {navigationLinks} from './shared/navigation.mjs'
 import {mapIcon} from './shared/icons.mjs'
@@ -208,6 +208,12 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     // the canonical forest rows and applies bounds only on explicit research.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
+    decorateSavedCard:(button,{forest:r})=>appendSavedCard(button,{
+      name:r.name,address:r.address,
+      metrics:[['숙박',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'정보 없음'],
+        ['수용 인원',r.capacity?String(r.capacity)+'명':'정보 없음'],['구분',typeLabel(r)],['거리',distanceLabel(r)||'미설정']],
+      tags:[...(matches?.has(r.forestId)?[matches.get(r.forestId).size+'개 객실']:[]),...facilityLabels(r)]
+    }),
     cardPhoto:({forest})=>forestPhotos(forest).filter(p=>!p.label.includes("배치도")).map(p=>p.url),
     savedEmptyText:'표시할 휴양림이 없습니다. 검색 조건이나 담은 목록을 확인하세요.',
     savedOrder:{move:(a,b)=>{const saved=reorderSaved(savedKind(),a,b);ui.toast(saved?'담은 순서를 저장했습니다.':'순서 저장 실패 · 현재 화면에서만 유지')}},
