@@ -251,6 +251,11 @@ async function check(mobile){
       assert.equal(shared.mode,'map');assert.ok(!Object.hasOwn(shared,'query'))
     }
     await $('#query').fill('');await count(217)
+    // Clearing a condition now fits the complete result set. Narrow the view
+    // explicitly before exercising the independent area-search action.
+    assert.equal(await $('.forest-marker').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.count),0)),217)
+    await $('.hn-row[data-id="national:102"]').click()
+    await $('.hn-close').click()
     await $('#research').click()
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length<217)
     assert.ok(await $('.hn-row').count()>0)
