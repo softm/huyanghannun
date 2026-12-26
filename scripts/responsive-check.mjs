@@ -74,7 +74,7 @@ async function check(width,height){
       await $('.hn-filter-done').click()
       assert.equal(await $('.forest-quick:visible').count(),2)
     }
-    if(width>1000){assert.equal(await $('.hn-result-nav button').allTextContents().then(labels=>labels.map(s=>s.trim()).join(',')),'휴양림찾기,담은휴양림,맞춤찾기');assert.equal(await $('.hn-regions select').count(),2);assert.equal(await $('.hn-stats b').count(),4)}
+    if(width>1000){assert.equal(await $('.hn-result-nav button').allTextContents().then(labels=>labels.map(s=>s.trim()).join(',')),'휴양림찾기,즐겨찾기,비교함,맞춤찾기');assert.equal(await $('.hn-regions select').count(),2);assert.equal(await $('.hn-stats b').count(),4)}
     assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
     assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))
     for(const view of ['rows','compact','cards']){
