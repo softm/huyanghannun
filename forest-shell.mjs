@@ -33,7 +33,7 @@ function compareButton(r){
  const b=$('compare-toggle'),on=comparison.has(r.forestId);b.setAttribute('aria-pressed',String(on));b.textContent=on?'비교함에서 빼기':'비교함에 담기';
 }
 function changeComparison(r){
- const ok=toggleComparison(comparison,r.forestId);
+ const ok=commonExplore?.toggleCollectionId(comparison,r.forestId,COMPARE_LIMIT)??toggleComparison(comparison,r.forestId);
  if(!ok)return {ok:false,message:'최대 '+COMPARE_LIMIT+'개까지 비교할 수 있습니다.'};
  const saved=saveComparison(storage,comparison);updateComparison();
  const current=rows.find(row=>row.forestId===selectedId);
@@ -93,7 +93,7 @@ function updateFavoriteCount(){$('favorite-count').textContent=String(favorites.
 function reorderSaved(kind,from,to){
  const ids=kind==='comparison'?comparison:favorites,next=commonExplore.moveSavedItem(ids,from,to);ids.clear();next.forEach(id=>ids.add(id));const saved=kind==='comparison'?saveComparison(storage,ids):saveFavorites(storage,ids);if(kind==='comparison'){if(workspaceMode==='saved')sort.value='';updateComparison();showComparison()}else{sort.value='';updateFavoriteCount()}render();return saved;
 }
-function changeFavorite(r){if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);const saved=saveFavorites(storage,favorites);updateFavoriteCount();render();return {saved,message:saved?(favorites.has(r.forestId)?'즐겨찾기에 담았습니다.':'즐겨찾기에서 뺐습니다.'):'브라우저 저장 불가 · 현재 화면에서만 유지'};}
+function changeFavorite(r){if(commonExplore)commonExplore.toggleCollectionId(favorites,r.forestId);else if(favorites.has(r.forestId))favorites.delete(r.forestId);else favorites.add(r.forestId);const saved=saveFavorites(storage,favorites);updateFavoriteCount();render();return {saved,message:saved?(favorites.has(r.forestId)?'즐겨찾기에 담았습니다.':'즐겨찾기에서 뺐습니다.'):'브라우저 저장 불가 · 현재 화면에서만 유지'};}
 updateFavoriteCount();
 const distanceLabel=r=>locationPoint?distanceKm(locationPoint,r).toFixed(1)+(addressLabel?' km (검색 주소 직선)':' km (직선)'):'';
 const countText=n=>n.toLocaleString('ko-KR')+'건';
@@ -418,7 +418,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.41'){
+  if(document.documentElement.dataset.pilot==='0.4.42'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
