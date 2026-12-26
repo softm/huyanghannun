@@ -280,7 +280,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   filterBar.after(summary.root)
   const overlay=mountFilterSummary(root,{reset:resetFilters})
   overlay.root.classList.add('forest-map-chips')
-  tray=mountCompareTray(root,{onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
+  tray=mountCompareTray(root,{care:true,onRoute:()=>planSaved('comparison'),onReport:comparisonReport,onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
   tray.update(comparisonItems())
   savedWorkspace=mountSavedWorkspace(controls,{
     savedCards:true,mapRoot:root,label:'담은휴양림',
