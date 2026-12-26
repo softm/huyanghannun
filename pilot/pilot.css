@@ -445,3 +445,10 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  .pilot-controls .hn-saved-heading svg{width:18px;height:18px}
  .pilot-controls .hn-saved-workspace .hn-saved-actions,.pilot-controls .hn-saved-empty{grid-column:1/-1}
 }
+@media(max-width:1000px){
+ body:has(#forest-pilot [data-mode=list])>.site-header{display:none}
+ #forest-pilot [data-mode=list] .hn-header{min-height:52px;flex-wrap:wrap}
+ #forest-pilot [data-mode=list] .hn-header .hn-brand{display:block;font-size:16px;color:#004541}
+ #forest-pilot [data-mode=list] .hn-header .hn-search{flex:1 0 100%;order:9;min-width:0}
+ #forest-pilot [data-mode=list] .hn-list-share{display:inline-flex}
+}
