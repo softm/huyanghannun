@@ -1,3 +1,4 @@
+import {openLinkActions} from './shared/link-actions.mjs'
 import {mountStays} from './forest-stays.mjs'
 import {catalogFor} from './forest-rooms.mjs'
 import {districtName,mountLocationHelp,mountSearchTools,mountPwaGuide,photoCategory} from './shared/discovery-tools.mjs'
@@ -235,7 +236,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
         mountDetailCatalog(rooms,catalog)
         rooms.append(navButton('price','이 휴양림 객실 가격 비교',()=>stays.open(forest.name)))
       }
-      mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});try{if(navigator.share){await navigator.share({title:forest.name,url});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(url);ui.toast('공유 링크를 복사했습니다.')}catch{window.prompt('공유 링크를 복사하세요.',url)}}})
+      mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});openLinkActions(document,{title:forest.name,url})}})
       detailMetrics.replaceChildren()
       for(const [label,value] of [['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){
         const cell=document.createElement('div');cell.className='hn-metric';const k=document.createElement('small'),v=document.createElement('b');k.append(mapIcon(document,metricIcon(label)),document.createTextNode(label));v.textContent=value;cell.dataset.tone=metricTone(label,value);cell.append(k,v);detailMetrics.append(cell)
@@ -296,7 +297,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     }},
     comparison:{label:()=>'담은 비교함 '+comparison.size+'곳 보기',count:()=>comparison.size,run:()=>$('compare-open').click()},
     locate:{icon:'locate',label:'내 위치로 찾기',run:()=>$('locate').click()},
-    share:()=>root.dataset.workspace==='saved'?shareSaved(savedKind()):ui.share(),
+    share:()=>root.dataset.workspace==='saved'?shareSaved(savedKind()):ui.share(true),
     columns:['휴양림명 · 주소','숙박','수용 인원','구분','거리','담기']
   })
   const summary=mountFilterSummary(controls,{triggers:[filters,root.querySelector('[data-action=filter]')],reset:resetFilters})
