@@ -452,3 +452,12 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot [data-mode=list] .hn-header .hn-search{flex:1 0 100%;order:9;min-width:0}
  #forest-pilot [data-mode=list] .hn-list-share{display:inline-flex}
 }
+@media(max-width:1000px){
+ #forest-pilot [data-mode=list] .hn-header>.pilot-controls{order:10;flex:1 0 100%;min-width:0;max-width:100%;padding:0 4px;gap:4px}
+ #forest-pilot [data-mode=list] .hn-header .results-bar:not(:has(#area-status:not(:empty))){display:none}
+ #forest-pilot [data-mode=list] .hn-header .results-bar .view-actions,#forest-pilot [data-mode=list] .hn-header .results-bar #status{display:none}
+ #forest-pilot [data-mode=list] .hn-tools .hn-count,#forest-pilot [data-mode=list] .hn-list-share{white-space:nowrap}
+ #forest-pilot [data-mode=list] .hn-tools .hn-list-share{font-size:0;padding:6px;min-width:34px}
+ #forest-pilot [data-mode=list] .hn-tools .hn-list-share svg{width:19px;height:19px}
+ #forest-pilot [data-mode=list][data-workspace=saved] .hn-header .hn-search{display:none}
+}

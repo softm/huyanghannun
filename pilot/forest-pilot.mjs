@@ -259,6 +259,17 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   workspace.hidden=true
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
+  // Preserve the same controls, listeners and field state across list/map changes.
+  const phoneLayout=matchMedia('(max-width:1000px)')
+  function placeListControls(){
+    if(!phoneLayout.matches)return
+    if(root.dataset.mode==='list'){
+      root.querySelector('.hn-header').append(controls)
+    }else if(root.contains(controls))host.before(controls)
+  }
+  new MutationObserver(placeListControls).observe(root,{attributes:true,attributeFilter:['data-mode']})
+  phoneLayout.addEventListener('change',placeListControls)
+  placeListControls()
   const field=(id,label)=>({source:$(id),label})
   const layout=mountResultLayout(ui,{
     regions:[field('region','시·도'),field('district','시·군·구')],
