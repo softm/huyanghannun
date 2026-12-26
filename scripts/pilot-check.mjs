@@ -243,6 +243,10 @@ async function check(mobile){
     if(!mobile){
       await page.evaluate(()=>Object.defineProperty(navigator,'share',{configurable:true,value:async data=>window.shareData=data}))
       await $('[data-action=share]').click()
+      const actions=$('dialog[data-link-actions]')
+      assert.equal(await actions.locator('[data-primary=true]').getAttribute('data-link-action'),'copy')
+      await actions.locator('[data-link-action=share]').click()
+      await actions.getByText('닫기').click()
       const shared=await page.evaluate(()=>JSON.parse(new URL(window.shareData.url).searchParams.get('hn')))
       assert.equal(shared.mode,'map');assert.ok(!Object.hasOwn(shared,'query'))
     }
