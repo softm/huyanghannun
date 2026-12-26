@@ -255,6 +255,8 @@ async function check(mobile){
     await $('#compare-toggle').click();await $('.hn-close').click()
     const savedEntry=mobile?$('.hn-bottomnav button').nth(1):$('.hn-result-nav button').nth(1)
     await savedEntry.click();await count(1)
+    await $('.hn-segment [data-mode=list]').click();await count(1)
+    await $('.hn-views [data-view=cards]').click()
     assert.equal(await $('[data-collection=favorites]:visible').getAttribute('aria-pressed'),'true')
     await $('.hn-saved-body:visible .hn-saved-cell').first().waitFor()
     assert.equal(await $('.hn-saved-body:visible .hn-saved-cell').count(),4)
