@@ -461,3 +461,15 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot [data-mode=list] .hn-tools .hn-list-share svg{width:19px;height:19px}
  #forest-pilot [data-mode=list][data-workspace=saved] .hn-header .hn-search{display:none}
 }
+
+#forest-pilot .forest-filter-bar .forest-quick,.forest-filter-bar .forest-quick{display:none}
+@media(max-width:1000px){
+ #forest-pilot [data-mode=list] .hn-header .forest-filter-bar{display:flex;flex:1 1 100%;gap:5px;overflow-x:auto;scrollbar-width:none;min-width:0}
+ #forest-pilot [data-mode=list] .hn-header .forest-filter-bar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:1 0 auto;min-height:40px;border-radius:21px;white-space:nowrap;padding:5px 10px;font-size:13px}
+ #forest-pilot [data-mode=list] .hn-header .forest-filter-bar button svg{width:16px;height:16px}
+ #forest-pilot [data-mode=list][data-view=cards] .hn-row:has(.hn-card-photo){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:6px}
+ #forest-pilot [data-mode=list][data-view=cards] .hn-row:has(.hn-card-photo)>:not(.hn-card-photo,.hn-card-metrics){grid-column:1/-1;min-width:0}
+ #forest-pilot [data-mode=list][data-view=cards] .hn-row .hn-card-photo{grid-column:1;grid-row:4;height:100%;min-height:115px;max-height:160px;object-fit:cover}
+ #forest-pilot [data-mode=list][data-view=cards] .hn-row:has(.hn-card-photo) .hn-card-metrics{grid-column:2;grid-row:4;gap:4px}
+ #forest-pilot [data-mode=list] .hn-row .hn-metric{padding:6px;overflow-wrap:anywhere}
+}

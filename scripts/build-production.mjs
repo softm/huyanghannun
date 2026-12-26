@@ -14,7 +14,7 @@ await rm(out,{recursive:true,force:true});
 await cp(resolve('.pilot'),out,{recursive:true});
 const htmlPath=join(out,'index.html');
 const html=await readFile(htmlPath,'utf8');
-assert.ok(html.includes('data-pilot="0.4.40"')&&html.includes('<meta name="robots" content="noindex,nofollow">'),'Expected verified pilot markup');
+assert.ok(html.includes('data-pilot="0.4.41"')&&html.includes('<meta name="robots" content="noindex,nofollow">'),'Expected verified pilot markup');
 const base='https://huyanghannun.softm.net/';
 const head='<link rel="canonical" href="'+base+'"><meta property="og:url" content="'+base+'">'+
   '<meta property="og:type" content="website"><meta property="og:title" content="휴양림한눈 | 전국 자연휴양림 지도">'+
@@ -28,4 +28,4 @@ config=config.replace("naverMapKey: ''",'naverMapKey: '+JSON.stringify(key)).rep
 await writeFile(path,config);await writeFile(join(out,'.nojekyll'),'');
 execFileSync(process.execPath,[resolve('scripts/build-shell.mjs')],{cwd:out,stdio:'inherit'});
 execFileSync(process.execPath,[resolve('scripts/check-production.mjs')],{stdio:'inherit'});
-console.log('Production shared UI built with verified v0.4.40 assets and latest main data source.');
+console.log('Production shared UI built with verified v0.4.41 assets and latest main data source.');

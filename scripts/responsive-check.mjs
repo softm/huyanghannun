@@ -67,6 +67,13 @@ async function check(width,height){
     }
     await $('.hn-segment [data-mode=list]').click()
     await shot('list')
+    assert.equal(await $('.hn-bottomnav button').count(),4)
+    if(width<=1000){
+      await $('.hn-bottomnav button').nth(2).click()
+      assert.ok(await $('.hn-filter-dialog').isVisible())
+      await $('.hn-filter-done').click()
+      assert.equal(await $('.forest-quick:visible').count(),2)
+    }
     if(width>1000){assert.equal(await $('.hn-result-nav button').allTextContents().then(labels=>labels.map(s=>s.trim()).join(',')),'휴양림찾기,담은휴양림,맞춤찾기');assert.equal(await $('.hn-regions select').count(),2);assert.equal(await $('.hn-stats b').count(),4)}
     assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
     assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))

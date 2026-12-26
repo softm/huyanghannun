@@ -137,7 +137,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
       label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
     })),
-    interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
+    careLayout:true,interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     workspaceLayout:{accountIconOnly:true,header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
     sharedWorkspace:true,shareShared,
@@ -259,6 +259,11 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   workspace.hidden=true
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
+  for(const [id,label] of [['region','지역'],['sort','정렬']]){
+    const shortcut=navButton(id==='region'?'locate':'list',label,()=>{filterPopup.open(shortcut);$(id).focus()})
+    shortcut.classList.add('forest-quick')
+    filterBar.insertBefore(shortcut,id==='region'?stayButton:null)
+  }
   // Preserve the same controls, listeners and field state across list/map changes.
   const phoneLayout=matchMedia('(max-width:1000px)')
   function placeListControls(){
@@ -291,7 +296,10 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   filterBar.after(summary.root)
   const overlay=mountFilterSummary(root,{reset:resetFilters})
   overlay.root.classList.add('forest-map-chips')
-  tray=mountCompareTray(root,{care:true,onRoute:()=>planSaved('comparison'),onReport:comparisonReport,onOpen:()=>$('compare-open').click(),onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
+  tray=mountCompareTray(root,{care:true,onRoute:()=>planSaved('comparison'),onReport:comparisonReport,onOpen:()=>{
+    if(matchMedia('(max-width:1000px) and (max-height:500px)').matches)tray.collapse()
+    $('compare-open').click()
+  },onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()}})
   tray.update(comparisonItems())
   savedWorkspace=mountSavedWorkspace(controls,{
     savedCards:true,mapRoot:root,label:'담은휴양림',
