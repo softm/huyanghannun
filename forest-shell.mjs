@@ -329,10 +329,10 @@ $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupD
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
 $('clear-area').onclick=()=>{cancelArea();activeBounds=null;renderResults();};
 const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}renderResults()};
-district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch()}
-query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch()});type.addEventListener('change',explicitSearch);
+district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();if(!commonExplore)fitRegion()}
+query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();if(!commonExplore)fitRegion()});type.addEventListener('change',explicitSearch);
 function resetSearch(){resultFit?.cancel();roomMatches=null;query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;}
-$('clear').onclick=()=>{resetSearch();renderResults();};
+$('clear').onclick=()=>{resetSearch();if(!commonExplore)adapter?.reset();renderResults();};
 $('fit-nationwide').onclick=()=>{if(workspaceMode==='saved')return fitSaved();cancelArea();activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
