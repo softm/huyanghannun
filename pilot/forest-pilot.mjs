@@ -8,7 +8,7 @@ import {createMapShareUrl} from './shared/session.mjs'
 import {visitRouteSummary} from './shared/visit-route.mjs'
 import {mountMapUI,mountResultLayout} from './shared/ui.mjs'
 import {mountCompareTray} from './shared/compare-tray.mjs'
-import {mountSavedWorkspace} from './shared/comparison-workspace.mjs'
+import {mountSavedWorkspace,createCollectionMenu} from './shared/comparison-workspace.mjs'
 import {mountFilterSummary,mountFilterPopup} from './shared/filter-popup.mjs'
 import {navigationLinks} from './shared/navigation.mjs'
 import {mapIcon} from './shared/icons.mjs'
@@ -126,14 +126,15 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     }
   })
   const pwa=mountPwaGuide(document,{registration,notify:text=>ui.toast(text)})
-  function enterSaved(app,kind='comparison'){
+  function enterSaved(app,kind='favorites'){
     app.closeDetail()
 
     selectSaved(kind)
     app.setWorkspace('saved')
   }
+  const destinations=createCollectionMenu(kind=>enterSaved(ui,kind))
   const ui=mountMapUI(host,{
-    savedCards:true,savedLabel:'담은휴양림',openSaved:enterSaved,
+    savedCards:true,savedIcon:'heart',savedLabel:'즐겨찾기',openSaved:enterSaved,
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
       label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
     })),
@@ -176,7 +177,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       
       research:()=>{$('research').click()}
     },
-    bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},{icon:'saved',label:'담은휴양림',run:enterSaved},{icon:'list',label:'비교함',run:app=>{$('compare-open').disabled?app.toast('비교할 휴양림을 담아 주세요.'): $('compare-open').click()}}],
+    bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},...destinations],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(395px,30vw,610px)'},
     menu:[
@@ -188,12 +189,12 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
       {icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
-      {icon:'saved',label:'즐겨찾기 / 검색 결과',run(app){if(app.root.dataset.workspace==='saved')app.setWorkspace('search');else{selectSaved('favorites');app.setWorkspace('saved')}}},
+      ...destinations,{icon:'search',label:'검색 결과로 돌아가기',run:app=>app.setWorkspace('search')},
       {icon:'refresh',label:'계정 자료 동기화',run(){openSavedSync()}},
       {icon:'filter',label:'검색 필터 열기',run(){filterPopup.open()}},
       {icon:'share',label:'즐겨찾기 공유',run(){shareSaved('favorites')}},
       {icon:'directions',label:'비교함 방문 경로',run(){planSaved('comparison')}},
-      {icon:'list',label:'비교함 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
+      {icon:'list',label:'비교표 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
       {icon:'fit',label:'전국 지도 보기',run(app){app.setMode('map');$('fit-nationwide').click()}}
     ],
     createMap(canvas){
@@ -281,7 +282,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     type:field('type','휴양림 구분'),sort:field('sort','결과 정렬'),
     actions:[
       {workspace:'search',icon:'search',label:'휴양림찾기',run:()=>ui.setWorkspace('search')},
-      {workspace:'saved',icon:'saved',label:'담은휴양림',run:()=>enterSaved(ui)},
+      ...destinations,
       {icon:'filter',label:'맞춤찾기',run:()=>stays.open()}
     ],
     toggle:{label:'숙박 가능',checked:()=>$('stay').value==='yes',run:()=>{
@@ -304,7 +305,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   savedWorkspace=mountSavedWorkspace(controls,{
     savedCards:true,mapRoot:root,label:'담은휴양림',
     onClear:async()=>{if(await ui.confirm('비교함을 비울까요?'))$('compare-clear').click()},
-    collections:[{key:'comparison',label:'비교함'},{key:'favorites',label:'즐겨찾기'}],
+    collections:destinations.map(({collection:key,label})=>({key,label})),
     onCollection:kind=>enterSaved(ui,kind),
     onFind:()=>ui.setWorkspace('search'),onCompare:()=>$('compare-open').click(),
     onReport:comparisonReport,onSync:openSavedSync,onShare:()=>shareSaved(savedKind()),onRoute:()=>planSaved(savedKind())
@@ -313,12 +314,14 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   routeBanner=document.createElement('div');routeBanner.className='hn-route-banner';routeBanner.hidden=true;const routeLabel=document.createElement('span'),routeEdit=document.createElement('button'),back=document.createElement('button');routeEdit.type=back.type='button';routeEdit.textContent='방문 순서';routeEdit.onclick=routeShared;back.textContent='검색 복귀';back.onclick=clearSharedView;const routePdf=document.createElement('button');routePdf.type='button';routePdf.className='forest-route-report';routePdf.textContent='경로 보고서';routePdf.onclick=routeReport;routeBanner.append(routeLabel,routeEdit,routePdf,back);root.querySelector('.hn-stage').append(routeBanner)
   function refreshSavedWorkspace(){
     const selected=savedKind(),counts={comparison:comparisonItems().length,favorites:favorites.size}
-    mapTitle.textContent=root.dataset.workspace==='saved'?'담은휴양림 '+counts[selected]+'곳':'전국 자연휴양림 지도'
+    mapTitle.textContent=root.dataset.workspace==='saved'?(selected==='favorites'?'즐겨찾기 ':'비교함 ')+counts[selected]+'곳':'전국 자연휴양림 지도'
     savedWorkspace?.update({active:root.dataset.workspace==='saved',selected,counts,
       briefing:selected==="comparison"?savedBriefing():null,savedCount:counts[selected],compareCount:counts.comparison,
-      emptyText:selected==='comparison'?'검색 결과의 + 버튼으로 비교할 휴양림을 담아 주세요.':'상세에서 별표로 즐겨찾기에 추가하세요.'})
+      emptyText:selected==='comparison'?'검색 결과의 + 버튼으로 비교할 휴양림을 담아 주세요.':'목록에서 하트를 눌러 즐겨찾기에 추가하세요.'})
     const savedNav=root.querySelector('.hn-result-nav button:nth-child(2)')
-    if(savedNav)savedNav.dataset.count=String(counts.comparison)
+    if(savedNav)savedNav.dataset.count=String(counts.favorites)
+    const compareNav=root.querySelector('.hn-result-nav button:nth-child(3)')
+    if(compareNav)compareNav.dataset.count=String(counts.comparison)
     const state=sharedState(),active=root.dataset.workspace==='shared',ids=state.collection?.ids??[];
     sharedWorkspace?.update({active,savedCount:ids.length,compareCount:state.collection?.kind==='comparison'?ids.length:0})
     if(routeBanner){routeBanner.hidden=!active;routeLabel.textContent=state.plan?'방문 '+state.plan.stops.length+'곳 · '+visitRouteSummary(state.plan):'공유 목록 '+ids.length+'곳';routeEdit.hidden=ids.length<2;routeBanner.querySelector('.forest-route-report').hidden=!state.plan}
