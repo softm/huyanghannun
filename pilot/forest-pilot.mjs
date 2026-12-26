@@ -137,7 +137,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
       label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
     })),
-    interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
+    careLayout:true,interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     workspaceLayout:{accountIconOnly:true,header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
     searchInput:query,history:true,returnKey:'huyanghannun',
     sharedWorkspace:true,shareShared,
@@ -259,6 +259,11 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   workspace.hidden=true
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
+  for(const [id,label] of [['region','지역'],['sort','정렬']]){
+    const shortcut=navButton(id==='region'?'locate':'list',label,()=>{filterPopup.open(shortcut);$(id).focus()})
+    shortcut.classList.add('forest-quick')
+    filterBar.insertBefore(shortcut,id==='region'?stayButton:null)
+  }
   // Preserve the same controls, listeners and field state across list/map changes.
   const phoneLayout=matchMedia('(max-width:1000px)')
   function placeListControls(){
