@@ -96,7 +96,8 @@ async function check(width,height){
     await $('.hn-close').click()
     await $('#query').fill('용대');await count(1)
     await $('.hn-row').click();await $('#compare-toggle').click();await $('.hn-close').click()
-    await $('#compare-open').click();await shot('compare')
+    if(await $('.hn-compare-restore').isVisible())await $('.hn-compare-restore').click()
+    await $('.hn-compare-open').click();await shot('compare')
     assert.equal(await $('#compare-table thead th').count(),3)
     assert.ok(await page.evaluate(()=>{
       const table=document.querySelector('#compare-table').getBoundingClientRect()
