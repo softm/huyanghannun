@@ -83,6 +83,18 @@ async function check(width,height){
       if(width>1000){await shot(view);assert.equal(await $('.hn-result-columns').isVisible(),view!=='cards');assert.equal(await $('.hn-card-photo').first().isVisible(),view!=='compact')}
     }
     await $('#query').fill('유명산');await count(1)
+    const heart=$('.hn-row-favorite'),plus=$('[data-hn-action=compare]')
+    const state=async(f,c)=>{
+      assert.equal(await heart.getAttribute('aria-pressed'),String(f))
+      assert.equal(await plus.getAttribute('aria-pressed'),String(c))
+    }
+    await state(false,false)
+    await heart.click();await state(true,false);await shot('favorite')
+    await plus.click();await state(true,true)
+    if(await $('.hn-compare-close').isVisible())await $('.hn-compare-close').click()
+    await heart.click();await state(false,true)
+    await heart.click();await plus.click();await state(true,false)
+    await heart.click();await state(false,false)
     await $('.hn-row').click()
     await $('.hn-detail[open]').waitFor()
     await shot('detail')
