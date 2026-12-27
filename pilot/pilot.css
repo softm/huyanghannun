@@ -461,3 +461,9 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot [data-mode=map] .hn-sidebar-controls .hn-search button[type=submit]{padding-inline:6px}
  #forest-pilot [data-mode=map] .hn-sidebar-controls .hn-search input{padding-inline:6px}
 }
+
+/* Keep the empty legacy toolbar out of the desktop results grid. */
+@media(min-width:1001px){
+ #forest-pilot .results-bar:not(:has(#area-status:not(:empty))),
+ #forest-pilot .results-bar .view-actions:has(#clear-area[hidden]){display:none}
+}
