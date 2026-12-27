@@ -49,6 +49,7 @@ async function check(mobile){
   try{
     await page.goto(url)
     await count(217)
+    await $('.hn-startup').waitFor({state:'detached'})
     assert.equal(await $('body').getAttribute('data-data-version'),config.dataset.version)
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)

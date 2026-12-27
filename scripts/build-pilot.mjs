@@ -1,5 +1,6 @@
 // Isolated preview with an immutable, content-verified library. No publish step.
 import {readFile,writeFile,mkdir,rm,copyFile} from 'node:fs/promises'
+import {pathToFileURL} from 'node:url'
 import {resolve,join} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
@@ -35,7 +36,10 @@ const assets=JSON.parse(sw.match(/const FILES=(\[[^\]]+\]);/)[1].replaceAll("'",
 for(const path of assets)if(path!=='./')await copyFile(path,join(out,path))
 for(const [path,bytes] of bundle)await writeFile(join(out,path),bytes)
 for(const path of ['forest-pilot.mjs','forest-pilot-map.mjs','pilot.css'])await copyFile('pilot/'+path,join(out,path))
-const html=await readFile('index.html','utf8')
+const {mapStartupHTML}=await import(pathToFileURL(join(out,'shared/startup.mjs')))
+const startup=mapStartupHTML({title:'휴양림한눈',icon:'./icon.svg',message:'전국 휴양림과 객실 정보를 불러오고 있어요'})
+const html=(await readFile('index.html','utf8')).replace('<body>','<body>'+startup)
+assert.ok(html.includes(startup),'Missing startup markup')
 await writeFile(join(out,'index.html'),html.replace('<html lang="ko">','<html lang="ko" data-pilot="'+lock.version+'">')
   .replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover')
   .replace('</head>','<meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="./shared/ui.css"><link rel="stylesheet" href="./pilot.css"></head>'))
