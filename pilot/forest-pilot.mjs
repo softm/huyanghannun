@@ -193,10 +193,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
         {icon:'map',label:'지역별 휴양림',run:()=>location.assign('./region/')},
         {section:'help',icon:'info',label:'자주 묻는 질문',run:()=>location.assign('./guide/')}
       ] : []),
-      {section:'help',icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
-      ...(document.querySelector('link[rel="canonical"]') ? [
-        {section:'help',icon:'report',label:'개인정보처리방침 및 계정 삭제',run:()=>location.assign('./privacy.html')}
-      ] : [])
+      {section:'help',icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()}
     ],
     createMap(canvas){
       canvas.append(map)
