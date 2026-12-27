@@ -184,23 +184,19 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},...destinations],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
     theme:{primary:'#004541',accent:'#b64c26',sidebar:'clamp(395px,30vw,610px)'},
+    // Saved actions live with their collections. Keep the map and tab shortcuts there.
     menu:[
-      ...(document.querySelector('link[rel="canonical"]') ? [
-        {icon:'locate',label:'지역별 자연휴양림',run:()=>location.assign('./region/')},
-        {icon:'filter',label:'휴양림 이용 FAQ',run:()=>location.assign('./guide/')},
-        {icon:'filter',label:'개인정보처리방침 및 계정 삭제 요청',run:()=>location.assign('./privacy.html')}
-      ] : []),
-      {icon:'bed',label:'맞춤찾기 · 객실 찾기 · 가격 비교',run:()=>stays.open()},
+      {icon:'bed',label:'객실·가격 찾기',run:()=>stays.open()},
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
+      ...(document.querySelector('link[rel="canonical"]') ? [
+        {icon:'map',label:'지역별 휴양림',run:()=>location.assign('./region/')},
+        {icon:'info',label:'자주 묻는 질문',run:()=>location.assign('./guide/')}
+      ] : []),
       {icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
-      ...destinations,{icon:'search',label:'검색 결과로 돌아가기',run:app=>app.setWorkspace('search')},
-      {icon:'refresh',label:'계정 자료 동기화',run(){openSavedSync()}},
-      {icon:'filter',label:'검색 필터 열기',run(){filterPopup.open()}},
-      {icon:'share',label:'즐겨찾기 공유',run(){shareSaved('favorites')}},
-      {icon:'directions',label:'비교함 방문 경로',run(){planSaved('comparison')}},
-      {icon:'list',label:'비교표 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
-      {icon:'fit',label:'전국 지도 보기',run(app){app.setMode('map');$('fit-nationwide').click()}}
+      ...(document.querySelector('link[rel="canonical"]') ? [
+        {icon:'report',label:'개인정보처리방침 및 계정 삭제',run:()=>location.assign('./privacy.html')}
+      ] : [])
     ],
     createMap(canvas){
       canvas.append(map)
