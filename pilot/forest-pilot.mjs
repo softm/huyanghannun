@@ -191,11 +191,11 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
       ...(document.querySelector('link[rel="canonical"]') ? [
         {icon:'map',label:'지역별 휴양림',run:()=>location.assign('./region/')},
-        {icon:'info',label:'자주 묻는 질문',run:()=>location.assign('./guide/')}
+        {section:'help',icon:'info',label:'자주 묻는 질문',run:()=>location.assign('./guide/')}
       ] : []),
-      {icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
+      {section:'help',icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()},
       ...(document.querySelector('link[rel="canonical"]') ? [
-        {icon:'report',label:'개인정보처리방침 및 계정 삭제',run:()=>location.assign('./privacy.html')}
+        {section:'help',icon:'report',label:'개인정보처리방침 및 계정 삭제',run:()=>location.assign('./privacy.html')}
       ] : [])
     ],
     createMap(canvas){
