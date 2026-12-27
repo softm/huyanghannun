@@ -28,6 +28,9 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   const toolbar=document.querySelector('.map-toolbar')
   const results=document.querySelector('.results-bar')
   document.querySelector('.brand p').replaceWith($('map-provider'))
+  // Keep fallback controls available to the standalone preview only.
+  $('research').style.display='none'
+  $('fit-nationwide').style.display='none'
   document.querySelector('.view-actions').prepend(toolbar)
   const controls=document.createElement('div')
   controls.className='pilot-controls'
@@ -207,7 +210,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       }
     },
     // Do not pass points to a second renderer. Existing clusterRows operates on
-    // the canonical forest rows and applies bounds only on explicit research.
+    // the canonical forest rows and applies bounds after user movement.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
     decorateSavedCard:(button,{forest:r})=>appendSavedCard(button,{
