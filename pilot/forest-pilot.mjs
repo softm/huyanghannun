@@ -179,7 +179,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
       filter:()=>{filterPopup.open()},search:app=>{app.root.dataset.search="true";query.focus()},
       
-      research:false
+      research:()=>$('research').click()
     },
     bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},...destinations],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
