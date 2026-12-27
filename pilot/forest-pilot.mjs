@@ -28,6 +28,9 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   const toolbar=document.querySelector('.map-toolbar')
   const results=document.querySelector('.results-bar')
   document.querySelector('.brand p').replaceWith($('map-provider'))
+  // Keep fallback controls available to the standalone preview only.
+  $('research').style.display='none'
+  $('fit-nationwide').style.display='none'
   document.querySelector('.view-actions').prepend(toolbar)
   const controls=document.createElement('div')
   controls.className='pilot-controls'
@@ -176,7 +179,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
       filter:()=>{filterPopup.open()},search:app=>{app.root.dataset.search="true";query.focus()},
       
-      research:()=>{$('research').click()}
+      research:false
     },
     bottomNav:[{icon:'search',label:'휴양림찾기',run:app=>{if(app.root.dataset.workspace==='search')app.setMode('map');else app.setWorkspace('search')}},...destinations],
     title:'휴양림한눈',storage,storageKey:'huyang:pilot:list:v1',
@@ -207,7 +210,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       }
     },
     // Do not pass points to a second renderer. Existing clusterRows operates on
-    // the canonical forest rows and applies bounds only on explicit research.
+    // the canonical forest rows and applies bounds after user movement.
     source:()=>({items:catalog.map(forest=>({id:forest.forestId,name:forest.name,forest}))}),
     card,
     decorateSavedCard:(button,{forest:r})=>appendSavedCard(button,{
