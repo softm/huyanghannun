@@ -1,7 +1,11 @@
-const CACHE='huyang-shell-beebfe6536409015';
+const CACHE='huyang-shell-5cfe08f53d24ffda';
 const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-categories.mjs','forest-rooms.mjs','forest-stays.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}))))));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('huyang-shell-')&&k!==CACHE).map(k=>caches.delete(k))))));
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith('huyang-shell-')&&k!==CACHE).map(k=>caches.delete(k)));
+  await self.clients.claim();
+})()));
 self.addEventListener('fetch',e=>{
   const u=new URL(e.request.url);
   if(e.request.method!=='GET'||u.origin!==location.origin)return;
@@ -13,7 +17,7 @@ self.addEventListener('fetch',e=>{
   e.respondWith(caches.open(CACHE).then(async c=>(await c.match(new URL(file,self.registration.scope).href))||fetch(e.request)));
 });
 
-// Only the explicit action in the update guide activates a waiting revision.
+// Older tabs can still send the manual update message.
 self.addEventListener('message',event=>{
   if(event.data?.type==='HN_ACTIVATE_UPDATE'&&event.source?.url&&new URL(event.source.url).origin===self.location.origin)
     event.waitUntil(self.skipWaiting());
