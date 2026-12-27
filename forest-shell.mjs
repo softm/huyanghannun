@@ -328,7 +328,18 @@ radius.onchange=()=>{cancelArea();if(locationPoint)locationStatus((addressLabel|
 sort.addEventListener('change',render);
 for(const el of [stay,facility,favoritesOnly])el.addEventListener('change',renderResults);
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
-$('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
+function searchVisibleArea({west,south,east,north}){
+  if(!ready||workspaceMode!=='search')return
+  locationViewport?.cancel();resultFit?.cancel()
+  activeBounds=[west,south,east,north];autoArea=true;radius.value='0'
+  if(locationPoint)locationStatus(addressLabel?'지도 영역 검색 · 검색 주소 기준':'지도 영역 검색 · 현재 위치에서의 직선거리 표시')
+  render()
+}
+$('research').onclick=()=>{
+  const view=adapter?.view?.()?.bounds
+  if(view)searchVisibleArea(view)
+  else if(bounds){const [west,south,east,north]=bounds;searchVisibleArea({west,south,east,north})}
+};
 $('clear-area').onclick=()=>{cancelArea();activeBounds=null;renderResults();};
 const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}renderResults()};
 district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();if(!commonExplore)fitRegion()}
@@ -444,11 +455,7 @@ async function main(){
     comparisonView=commonExplore.createComparisonView();
     locationViewport=commonExplore.createLocationViewport({
       delay:400,enabled:()=>ready&&workspaceMode==='search',
-      apply({west,south,east,north}){
-        activeBounds=[west,south,east,north];autoArea=true;radius.value='0'
-        if(locationPoint)locationStatus(addressLabel?'지도 영역 자동 검색 · 검색 주소 기준':'지도 영역 자동 검색 · 현재 위치에서의 직선거리 표시')
-        render()
-      }
+      apply:searchVisibleArea
     })
     const compareReport=document.createElement('button');compareReport.type='button';compareReport.id='compare-report';compareReport.append(commonExplore.mapIcon(document,'report'),document.createTextNode(' 비교함 보고서'));compareReport.onclick=()=>reportFor(comparisonRows(rows,comparison),true);
     compareDialog.classList.add('hn-comparison-dialog');const compareActions=document.createElement('div');compareActions.className='hn-comparison-actions';compareActions.append(compareReport,$('compare-close'));compareDialog.querySelector('.dialog-heading').append(compareActions);const footer=document.createElement('div');footer.className='hn-comparison-footer';footer.append($('compare-clear'));compareDialog.append(footer);
