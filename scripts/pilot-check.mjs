@@ -62,6 +62,9 @@ async function check(mobile){
       await $('.hn-filter-done').click()
     }
     if(!mobile){
+      const filterBox=await $('#pilot-filters').boundingBox()
+      const roomsBox=await $('#stay-search').boundingBox()
+      assert.ok(roomsBox.x>=filterBox.x+filterBox.width && Math.abs(roomsBox.y-filterBox.y)<5)
       const quick=$('.hn-result-type')
       await quick.selectOption('national');await count(49)
       assert.equal(await indicator.isVisible(),false)
