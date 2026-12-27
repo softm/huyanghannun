@@ -447,7 +447,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.52'){
+  if(document.documentElement.dataset.pilot==='0.4.53'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
