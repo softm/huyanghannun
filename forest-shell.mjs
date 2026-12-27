@@ -311,6 +311,7 @@ $('locate').onclick=async()=>{
    if(commonExplore&&pilot){
      locationStatus(previous)
      const action=commonExplore.locationFeedback(error,{manual:true})
+     if(action!=='silent' && commonExplore.showLocationHelp(error,{retry:()=>$('locate').click()}))return
      if(action==='settings')pilot.openLocationSettings()
      if(action==='toast')pilot.locationToast(commonExplore.locationInfo(error).title)
    }else locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.')
@@ -447,7 +448,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.54'){
+  if(document.documentElement.dataset.pilot==='0.4.55'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
