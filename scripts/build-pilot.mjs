@@ -39,6 +39,7 @@ for(const path of ['forest-pilot.mjs','forest-pilot-map.mjs','pilot.css'])await 
 const {mapStartupHTML}=await import(pathToFileURL(join(out,'shared/startup.mjs')))
 const startup=mapStartupHTML({title:'휴양림한눈',icon:'./icon.svg',message:'전국 휴양림과 객실 정보를 불러오고 있어요'})
 const html=(await readFile('index.html','utf8')).replace('<body>','<body>'+startup)
+  .replace('</head>', '<script type="module">import {watchShellUpdates} from "./shared/shell-update.mjs";watchShellUpdates(window)</script></head>')
 assert.ok(html.includes(startup),'Missing startup markup')
 await writeFile(join(out,'index.html'),html.replace('<html lang="ko">','<html lang="ko" data-pilot="'+lock.version+'">')
   .replace('width=device-width,initial-scale=1','width=device-width,initial-scale=1,viewport-fit=cover')

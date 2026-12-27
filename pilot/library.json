@@ -1,9 +1,9 @@
 {
-  "version": "0.4.56",
-  "tag": "v0.4.56",
-  "commit": "c1146b9b1ae1c11337e442edce5d9f31010c49f7",
+  "version": "0.4.57",
+  "tag": "v0.4.57",
+  "commit": "e5b3226cd6622755eb79250c46e4aa5a9777dbf9",
   "files": {
-    "package.json": "865026867e5aec9616096d028ad1659f0777c938",
+    "package.json": "330fbfdb385b1d4cafd4f7c8cd1dcb1d2fe227d2",
     "src/care-tools.mjs": "76ead08d66494c58d477354e3d11139c5e7d9494",
     "src/collection-share.mjs": "fccd245606bf50a3dcfabf479af35ab46a4b1cc2",
     "src/compare-tray.mjs": "b6d5040aa1239716d81bd0ae10c3cbd024011c87",
@@ -17,7 +17,7 @@
     "src/geo.mjs": "05d4c82749e82cc3b2c09259be1862e5f422a694",
     "src/geocoder.mjs": "2070338ec9da50e0aea414c2dca192bb2685f5cd",
     "src/icons.mjs": "0a2fd0366bdbbfcc1d141c1a9d3129916ad81fdb",
-    "src/index.mjs": "72ff7280658b103277a188f02e96bbf74782d179",
+    "src/index.mjs": "0ac30cb0a8d005b86d820cc975d5a37882c03ec0",
     "src/interaction.mjs": "0ae0d9609cea7508a703839dc6e58daa4202e02c",
     "src/link-actions.mjs": "a5b39e0c831348816b8057459df3b114ad977dd2",
     "src/location.mjs": "beb8ea15704d6f541d710f2c7faeb75a73a6fbb4",
@@ -42,10 +42,11 @@
     "src/ui.mjs": "29807de00261577bd7d862bf90790a906ffdd6a8",
     "src/visit-route.mjs": "8360d19f7fae440d6cc7002c1294ca3b281ca707",
     "src/location-help.mjs": "19d03ae1dd29ebd0ba02764855ce933c28db7166",
-    "src/region-fallback.mjs": "4d2e8d20436a6f2c19981840e1a79bb028ddde1e"
+    "src/region-fallback.mjs": "4d2e8d20436a6f2c19981840e1a79bb028ddde1e",
+    "src/shell-update.mjs": "c78151aae74f0389423dce59847e723a4956b4f2"
   },
   "sha256": {
-    "package.json": "dd3a7113f67a6e558016a090108194814bc0ac7d48408517cc77f4fee5365ac6",
+    "package.json": "6dc7054616e1474b601ef38bdf7fdff0d4f128fb9432d64c6d7224e95a5aed67",
     "src/care-tools.mjs": "3c60f868142999c9aaa10fe35e73e019c4b47294c3db6ae941298fccbbabfeee",
     "src/collection-share.mjs": "279fcd4736ace5401f8641bc4e0a47c7d87b13ee68cdc37cb6bb4e22166b24ec",
     "src/compare-tray.mjs": "b0da99139b3d12e50ef3fdd8f011beedb10fe1e9489063250190c89c4d1fd275",
@@ -59,7 +60,7 @@
     "src/geo.mjs": "8f144e6642c25bf2b42fc18b6f72c811f6a7255026591e542fd33059fe23e117",
     "src/geocoder.mjs": "bc0cbc2fde6df55987262ea60996f326d5037108b656ced5f380d52b467e6451",
     "src/icons.mjs": "a7534a615e0c0679a4c306453c85595aa41c959e8d81d55e6e90a34576060340",
-    "src/index.mjs": "b0eed52ceddb09935dc682f108bdeeb564327381c1b459903fb9927d92b92d13",
+    "src/index.mjs": "8110efde19e967b26f4f9817625db43b1bc77680876e9562482e93ece1161385",
     "src/interaction.mjs": "4d3f6ebbd5a206fa03a5f06155ca2154aee12798dc93819fbc859f9ba1e1481e",
     "src/link-actions.mjs": "04d166bc1adc1f8f1d554c39154720bb8afebf405f03bab1475c5e07f07b53cc",
     "src/location.mjs": "9d623c4e091b76ff9527f25829a1235d98ec8f35b5b95808bc830371216ae51a",
@@ -84,7 +85,8 @@
     "src/ui.mjs": "54074479616126a797894afa85522187d0247b7d9592f948b41b0e4e54e5b4ce",
     "src/visit-route.mjs": "d49b4945c6361c1c0f850ef9bdfd23d4e4d5514b46e8bbc9d4b9d14974b047c0",
     "src/location-help.mjs": "9907bcafa354b87df18220ec8c478eee0397c0569dee7a3994e5d7e0bdcbc037",
-    "src/region-fallback.mjs": "c6354792d329eb790ccc9405d07566326f885da93f3023e90915a7504df64edf"
+    "src/region-fallback.mjs": "c6354792d329eb790ccc9405d07566326f885da93f3023e90915a7504df64edf",
+    "src/shell-update.mjs": "ff1d6358584385fdae781124ff01a9e1afdb44ab74c694436837c36373b57ae0"
   },
   "bytes": {
     "package.json": 559,
@@ -101,7 +103,7 @@
     "src/geo.mjs": 1303,
     "src/geocoder.mjs": 7003,
     "src/icons.mjs": 2611,
-    "src/index.mjs": 2183,
+    "src/index.mjs": 2236,
     "src/interaction.mjs": 1169,
     "src/link-actions.mjs": 4716,
     "src/location.mjs": 5498,
@@ -126,6 +128,7 @@
     "src/ui.mjs": 47446,
     "src/visit-route.mjs": 15631,
     "src/location-help.mjs": 4099,
-    "src/region-fallback.mjs": 7364
+    "src/region-fallback.mjs": 7364,
+    "src/shell-update.mjs": 2699
   }
 }
