@@ -324,7 +324,12 @@ $('locate').onclick=async()=>{
    if(commonExplore&&pilot){
      locationStatus(previous)
      const action=commonExplore.locationFeedback(error,{manual:true})
-     if(action!=='silent'){lastError=error;regionRecovery.restore(token);return}
+     if(action!=='silent'){
+      lastError=error
+      $('locate').closest('dialog[open]')?.querySelector('.hn-filter-done')?.click()
+      regionRecovery.restore(token)
+      return
+     }
      if(action==='settings')pilot.openLocationSettings()
      if(action==='toast')pilot.locationToast(commonExplore.locationInfo(error).title)
    }else locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.')

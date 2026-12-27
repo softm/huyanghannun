@@ -159,7 +159,7 @@ async function check(mobile){
     assert.deepEqual(await page.evaluate(()=>window.geoAttempts),[false,true])
     await count(217)
     await page.evaluate(()=>{navigator.geolocation.getCurrentPosition=(_ok,fail)=>fail({code:1})})
-    await $('#locate').click()
+    await notice.getByRole('button',{name:'재시도',exact:true}).click()
     await notice.getByRole('button',{name:'도움말'}).click()
     await recovery.getByText(/위치 권한이 차단/).waitFor({state:'visible'})
     const again=recovery.getByRole('button',{name:'현재 위치 다시 시도',exact:true})
@@ -167,6 +167,7 @@ async function check(mobile){
     assert.equal(await $('.hn-denied').count(),0)
     await page.evaluate(()=>{delete navigator.geolocation.getCurrentPosition})
     await again.click();await count(18)
+    if(!await $('#locate').isVisible())await $('#pilot-filters').click()
     assert.equal(await $('.hn-row').first().getAttribute('data-id'),'national:101')
     if(mobile){
       await $('.hn-filter-done').click()
