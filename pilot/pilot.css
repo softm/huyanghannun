@@ -340,7 +340,25 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(max-width:400px){
  #forest-pilot [data-sheet=split][data-mode=map] .hn-search .forest-search-tool[aria-label="음성 검색"]{display:none}
 }
-#forest-pilot .hn-menu{max-height:calc(100% - 70px);overflow:auto;overscroll-behavior:contain}
+#forest-pilot .hn-menu{
+ width:min(268px,calc(100% - 16px));min-width:0;max-height:calc(100% - 74px);
+ overflow:auto;overscroll-behavior:contain;padding:6px;border:1px solid #dce8e2
+}
+#forest-pilot .hn-menu button{min-height:44px;padding:10px;gap:10px;overflow-wrap:anywhere}
+#forest-pilot .hn-menu button svg{color:#08755b}
+#forest-pilot .hn-menu button:nth-child(2) svg{color:var(--hn-locate-color,#1565c0)}
+#forest-pilot .hn-menu button:nth-child(3) svg{color:var(--hn-surface-icon-color,#6841b8)}
+#forest-pilot .hn-menu button:nth-child(n+5) svg{color:#50665e}
+#forest-pilot .hn-menu button:nth-child(5){margin-top:9px;position:relative}
+#forest-pilot .hn-menu button:nth-child(5)::before{
+ content:"";position:absolute;inset:-5px 8px auto;height:1px;background:#dce8e2
+}
+@media(max-width:1000px){
+ #forest-pilot [data-menu=true] .hn-menu{
+   top:64px;left:8px;max-height:calc(100% - 136px - env(safe-area-inset-bottom,0px))
+ }
+ #forest-pilot [data-mode=map][data-menu=true] .hn-filterrow{visibility:hidden}
+}
 
 .forest-filter-bar{display:flex;gap:6px;align-items:stretch;width:100%}
 .forest-filter-bar #pilot-filters{flex:1;min-width:0;width:auto}
