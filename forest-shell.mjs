@@ -286,7 +286,20 @@ function onGroup(group){
 function locationStatus(message){const el=$('location-status');el.textContent=message;el.hidden=!message;}
 function clearLocation(){cancelArea();locationRequest++;locationPoint=null;addressLabel='';radius.value='0';radius.disabled=true;if(sort.value==='distance')sort.value='';sort.options[1].disabled=true;$('locate').disabled=false;$('clear-location').hidden=true;locationStatus('');adapter?.setLocation?.(null);}
 let forestLocator
+let regionRecovery, lastError;
 $('locate').onclick=async()=>{
+ if(commonExplore&&!regionRecovery)regionRecovery=commonExplore.createRegionFallback({
+   site:'huyanghannun',host:map,enabled:()=>workspaceMode==='search',
+   read:()=>{const v=adapter?.view?.();return v&&{...v.center,zoom:v.zoom}},
+   choices:()=>rows.map(r=>({name:r.name,lat:r.latitude,lng:r.longitude,zoom:13})),
+   retry:()=>$('locate').click(),help:()=>commonExplore.showLocationHelp(lastError,{retry:()=>$('locate').click()}),
+   move:({lat,lng,zoom,label})=>{
+    cancelArea();resultFit?.cancel();locationStatus(label);
+    adapter?.setView?.({center:{lat,lng},zoom});
+   }
+ });
+ const token=regionRecovery?.begin();
+
  const request=++locationRequest
  const isCurrent=()=>request===locationRequest
  const previous=$('location-status').textContent
@@ -311,7 +324,7 @@ $('locate').onclick=async()=>{
    if(commonExplore&&pilot){
      locationStatus(previous)
      const action=commonExplore.locationFeedback(error,{manual:true})
-     if(action!=='silent' && commonExplore.showLocationHelp(error,{retry:()=>$('locate').click()}))return
+     if(action!=='silent'){lastError=error;regionRecovery.restore(token);return}
      if(action==='settings')pilot.openLocationSettings()
      if(action==='toast')pilot.locationToast(commonExplore.locationInfo(error).title)
    }else locationStatus(error.code===1?'위치 권한이 거부되었습니다. 기존 검색을 이용하세요.':'현재 위치를 확인하지 못했습니다. 다시 시도하세요.')
@@ -342,7 +355,7 @@ $('research').onclick=()=>{
   else if(bounds){const [west,south,east,north]=bounds;searchVisibleArea({west,south,east,north})}
 };
 $('clear-area').onclick=()=>{cancelArea();activeBounds=null;renderResults();};
-const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}renderResults()};
+const explicitSearch=()=>{regionRecovery?.cancel();if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}renderResults()};
 district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();if(!commonExplore)fitRegion()}
 query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();if(!commonExplore)fitRegion()});type.addEventListener('change',explicitSearch);
 function resetSearch(){resultFit?.cancel();roomMatches=null;query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;}
@@ -448,7 +461,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.55'){
+  if(document.documentElement.dataset.pilot==='0.4.56'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 

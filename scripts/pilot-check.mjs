@@ -148,6 +148,10 @@ async function check(mobile){
       }
     })
     await $('#locate').click()
+    const notice=page.locator('[data-hannun-region="notice"]')
+    await notice.getByRole('button',{name:'지역 선택'}).click()
+    await page.locator('[data-hannun-region="picker"]').getByRole('button',{name:'취소'}).click()
+    await notice.getByRole('button',{name:'도움말'}).click()
     const recovery=page.locator('[data-hannun-location-help]')
     await recovery.getByText(/위치 확인 시간이 초과/).waitFor({state:'visible'})
     assert.equal(await recovery.getByRole('button',{name:'링크 복사'}).count(),1)
@@ -156,6 +160,7 @@ async function check(mobile){
     await count(217)
     await page.evaluate(()=>{navigator.geolocation.getCurrentPosition=(_ok,fail)=>fail({code:1})})
     await $('#locate').click()
+    await notice.getByRole('button',{name:'도움말'}).click()
     await recovery.getByText(/위치 권한이 차단/).waitFor({state:'visible'})
     const again=recovery.getByRole('button',{name:'현재 위치 다시 시도',exact:true})
     await again.waitFor({state:'visible'})
