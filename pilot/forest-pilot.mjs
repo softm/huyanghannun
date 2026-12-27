@@ -19,6 +19,43 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
+// The test account has a separate cloud vault. Login never transfers on-device data.
+function openForestTestLogin(){
+  const dialog=document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','forest-test-heading');
+  dialog.style.cssText='width:min(90vw,380px);box-sizing:border-box;border:0;border-radius:18px;padding:22px;color:#193c31';
+  dialog.innerHTML=`<form style="display:grid;gap:14px" autocomplete="off">
+    <h2 id="forest-test-heading" style="margin:0;font-size:19px">테스트 계정 로그인</h2>
+    <small>발급받은 테스트 계정 전용입니다. 일반 계정과 분리된 공용 테스트 보관소입니다. 실제 개인 자료를 저장하지 마세요. 로그인 후 메뉴에서 ‘계정 자료 동기화’를 선택하세요.</small>
+    <label>아이디<input name="username" required autocapitalize="none" spellcheck="false" style="display:block;box-sizing:border-box;width:100%;padding:10px;font-size:16px"></label>
+    <label>비밀번호<input name="password" type="password" required autocomplete="off" style="display:block;box-sizing:border-box;width:100%;padding:10px;font-size:16px"></label>
+    <small role="status"></small>
+    <div style="display:flex;justify-content:end;gap:12px"><button type="button">취소</button><button type="submit" style="background:#174e3d;color:white;padding:10px 18px;border:0;border-radius:10px">로그인</button></div>
+  </form>`;
+  const form=dialog.querySelector('form'),submit=form.querySelector('[type=submit]'),status=form.querySelector('[role=status]');
+  form.querySelector('[type=button]').onclick=()=>dialog.close();
+  dialog.onclose=()=>{form.reset();dialog.remove()};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if(submit.disabled)return;
+    submit.disabled=true;
+    status.textContent='연결 중…';
+    try{
+      const {createCloudflareAccountClient}=await import('https://softm.github.io/services/cloudflare-account/src/client.mjs?v=forest-test-20261227');
+      if(!dialog.open)return;
+      const client=createCloudflareAccountClient({siteId:'huyanghannun',baseUrl:'https://softm-hannun-account.softm.workers.dev'});
+      await client.loginForestTest(form.elements.username.value.trim(),form.elements.password.value.trim());
+      form.reset();
+      location.reload();
+    }catch(err){
+      status.textContent=err.message.includes('로그아웃')?err.message:'테스트 계정 정보와 네트워크 연결을 확인해 주세요.';
+      form.elements.password.value='';
+      submit.disabled=false;
+    }
+  };
+  document.body.append(dialog);dialog.showModal();
+}
+
 export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
@@ -197,6 +234,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       {icon:'share',label:'즐겨찾기 공유',run(){shareSaved('favorites')}},
       {icon:'directions',label:'비교함 방문 경로',run(){planSaved('comparison')}},
       {icon:'list',label:'비교표 보기',run(app){if($('compare-open').disabled)app.toast('상세 화면에서 비교할 휴양림을 담아 주세요.');else $('compare-open').click()}},
+      ...(location.origin==='https://huyanghannun.softm.net'?[{icon:'list',label:'테스트 계정 로그인',run:openForestTestLogin}]:[]),
       {icon:'fit',label:'전국 지도 보기',run(app){app.setMode('map');$('fit-nationwide').click()}}
     ],
     createMap(canvas){
