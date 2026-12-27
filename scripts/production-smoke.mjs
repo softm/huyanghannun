@@ -135,7 +135,9 @@ try{
       }
       await page.locator('.hn-close').click();
       await page.locator('[data-action="plus"]').first().click();
-      await page.waitForFunction(()=>document.querySelector('#area-status').textContent.includes('지도 영역'));
+      await page.locator('.pilot-controls .hn-active-filters button[aria-label*="지도 영역"]').waitFor({state:'attached'})
+      assert.equal(await page.locator('#area-status').textContent(),'')
+      assert.equal(await page.locator('#clear-area').isVisible(),false);
       assert.equal(await page.locator('#radius').inputValue(),'0');
       console.log('GPS zoom viewport synced',mobile);
       // Disposable browser only. Reproduce existing comparison storage without favorites.

@@ -232,8 +232,9 @@ function render(){
   }else pilot.sync(filtered,matched,filterChips());
   status.textContent=(workspaceMode==='shared'?'선택 휴양림 ':'휴양림 ')+countText(filtered.length)+' / '+countText(rows.length);
   $('list-count').textContent=countText(filtered.length);
-  $('area-status').textContent=activeBounds?'지도 영역 적용 중':addressLabel?'검색 주소 기준':'';
-  $('clear-area').hidden=!activeBounds;
+  // The shared UI already exposes a removable viewport filter.
+  $('area-status').textContent=activeBounds?(pilot?'':'지도 영역 적용 중'):addressLabel?'검색 주소 기준':'';
+  $('clear-area').hidden=Boolean(pilot)||!activeBounds;
   adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
 }
 function addField(dl,label,v){dl.append(text('dt',label),text('dd',value(v)));}
