@@ -456,6 +456,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  }
 }
 @media(min-width:1001px) and (max-width:1500px){
+ #forest-pilot [data-mode=map] .hn-sidebar-controls .forest-filter-bar :is(#pilot-filters,#stay-search){padding-inline:5px;gap:3px;font-size:13px}
  #forest-pilot [data-mode=map] .hn-sidebar-controls .forest-search-tool{font-size:0;gap:0;min-width:34px;padding-inline:4px}
  #forest-pilot [data-mode=map] .hn-sidebar-controls .hn-search button[type=submit]{padding-inline:6px}
  #forest-pilot [data-mode=map] .hn-sidebar-controls .hn-search input{padding-inline:6px}
