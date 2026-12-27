@@ -25,7 +25,7 @@ const compareDialog=$('compare-dialog');
 const radius=$('radius'),sort=$('sort'),stay=$('stay'),facility=$('facility'),favoritesOnly=$('favorites-only');
 for(const [key,label] of facilities){
  facility.add(new Option(label,key));
- const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',render);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
+ const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',renderResults);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
 }
 const facilitySelections=()=>[...$('facility-chips').querySelectorAll('input:checked')].map(e=>e.value);
 function updateComparison(){ $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
@@ -137,6 +137,15 @@ function fitSaved(){
  const view=commonExplore.fitPointView(filtered.map(r=>({lat:r.latitude,lng:r.longitude})),{width:map.clientWidth||390,height:map.clientHeight||600,maxZoom:14})
  if(view)adapter.setView?.(view)
 }
+let resultFit, pendingResults=false;
+function fitResults(){
+  if(!ready||!adapter){pendingResults=true;return}
+  pendingResults=false;
+  if(!commonExplore)return;
+  resultFit??=commonExplore.createResultFit(map,view=>adapter.setView?.(view),{maxZoom:14});
+  resultFit.request(filtered.map(r=>({lat:r.latitude,lng:r.longitude})));
+}
+function renderResults(){render();fitResults()}
 function fitRegion(){
   if(!adapter){pendingRegionFit=true;return}
   pendingRegionFit=false;
@@ -190,9 +199,9 @@ function workspaceChange(next){
 function filterChips(){
  if(workspaceMode!=='search')return []
  const chips=[]
- const add=(label,remove)=>chips.push({label,remove:()=>{remove();render()}})
+ const add=(label,remove)=>chips.push({label,remove:()=>{remove();renderResults()}})
  if(region.value||district.value)add([region.value,district.value].filter(Boolean).join(' '),()=>{
-   region.value='';populateTypes(type.value,'');if(!activeBounds)adapter?.reset()
+   region.value='';populateTypes(type.value,'')
  })
  for(const el of [type,stay])if(el.value)add(el.selectedOptions[0].textContent.replace(/ \(\d+\)$/,''),()=>{el.value=''})
  for(const box of $('facility-chips').querySelectorAll('input')){
@@ -312,16 +321,18 @@ $('locate').onclick=async()=>{
    addressLabel='';locationPoint=point;activeBounds=null;radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance';
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
 };
-$('clear-location').onclick=()=>{clearLocation();render();};
-radius.onchange=()=>{cancelArea();if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');render();};
-for(const el of [sort,stay,facility,favoritesOnly])el.addEventListener('change',render);
+$('clear-location').onclick=()=>{clearLocation();renderResults();};
+radius.onchange=()=>{cancelArea();if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');renderResults();};
+sort.addEventListener('change',render);
+for(const el of [stay,facility,favoritesOnly])el.addEventListener('change',renderResults);
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
 $('research').onclick=()=>{if(bounds){activeBounds=[...bounds];render();}};
-$('clear-area').onclick=()=>{cancelArea();activeBounds=null;render();};
-const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}render()};
-district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();fitRegion()}
-query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();fitRegion()});type.addEventListener('change',explicitSearch);
-$('clear').onclick=()=>{roomMatches=null;query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;adapter?.reset();render();};
+$('clear-area').onclick=()=>{cancelArea();activeBounds=null;renderResults();};
+const explicitSearch=()=>{if(pilot&&$('locate').disabled){locationRequest++;$('locate').disabled=false;locationStatus('검색 조건으로 위치 요청이 취소되었습니다.')}renderResults()};
+district.onchange=()=>{activeBounds=null;radius.value='0';populateTypes();explicitSearch();if(!commonExplore)fitRegion()}
+query.addEventListener('input',explicitSearch);region.addEventListener('change',()=>{activeBounds=null;radius.value='0';populateTypes(type.value,'');explicitSearch();if(!commonExplore)fitRegion()});type.addEventListener('change',explicitSearch);
+function resetSearch(){resultFit?.cancel();roomMatches=null;query.value='';region.value='';populateTypes('','');stay.value='';facility.value='';for(const el of $('facility-chips').querySelectorAll('input'))el.checked=false;sort.value='';favoritesOnly.checked=false;clearLocation();activeBounds=null;selectedId=null;}
+$('clear').onclick=()=>{resetSearch();if(!commonExplore)adapter?.reset();renderResults();};
 $('fit-nationwide').onclick=()=>{if(workspaceMode==='saved')return fitSaved();cancelArea();activeBounds=null;adapter?.reset();render();};
 const modes=['both','list','map'];
 $('toggle').onclick=()=>{const host=$('workspace'),next=modes[(modes.indexOf(host.dataset.mode)+1)%modes.length];host.dataset.mode=next;$('toggle').textContent={both:'목록만 보기',list:'지도만 보기',map:'함께 보기'}[next];if(next!=='list')requestAnimationFrame(()=>adapter?.resize());};
@@ -423,7 +434,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.46'){
+  if(document.documentElement.dataset.pilot==='0.4.47'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -449,12 +460,12 @@ async function main(){
     pilot=mountForestPilot({getRows:()=>rows,
       resetFilters(){
         const q=query.value
-        $('clear').click();query.value=q;render()
+        resetSearch();query.value=q;renderResults()
       },
       createForestSavedSync,applyRooms(items,season){
-        if(!items){roomMatches=null;render();return}
+        if(!items){roomMatches=null;renderResults();return}
         const gps=addressLabel?null:locationPoint
-        $('clear').click()
+        resetSearch()
         if(gps){
           locationPoint=gps;radius.disabled=false;sort.options[1].disabled=false
           $('clear-location').hidden=false;adapter?.setLocation?.(gps)
@@ -467,10 +478,7 @@ async function main(){
           if(!roomMatches.has(id))roomMatches.set(id,new Set())
           roomMatches.get(id).add(item.id)
         }
-        render()
-        const v=adapter?.view?.()
-        const fit=commonExplore.fitPointView(filtered.map(r=>({lat:r.latitude,lng:r.longitude})),{width:v?.width||390,height:v?.height||600,maxZoom:13})
-        if(fit)adapter?.setView?.(fit)
+        renderResults()
       },
       savedBriefing:()=>forestBriefing(comparisonRows(rows,comparison)),savedKind:()=>savedKind,
       selectSaved:kind=>{
@@ -488,7 +496,7 @@ async function main(){
       }),
       chooseAddress({label,point}){
         if(!adapter||!ready)return false
-        $('clear').click()
+        resetSearch()
         addressLabel=label;locationPoint={latitude:point.lat,longitude:point.lng}
         radius.disabled=false;radius.value='50';sort.options[1].disabled=false;sort.value='distance'
         $('clear-location').hidden=false;locationStatus(label+' 기준 50 km · 직선거리')
@@ -535,7 +543,7 @@ async function main(){
       pilot.restoreShared(shared)
     }
   }
-  if(locationPoint&&!addressLabel)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();}
+  if(locationPoint&&!addressLabel)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();if(pendingResults)fitResults();}
   pilot?.finishInitialization(ready);
   if(pilot&&ready){
     const roomLink=commonExplore.readCollectionShareUrl(location.href,{site:'huyang-rooms'})
