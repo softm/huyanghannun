@@ -184,7 +184,8 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     menu:[
       ...(document.querySelector('link[rel="canonical"]') ? [
         {icon:'locate',label:'지역별 자연휴양림',run:()=>location.assign('./region/')},
-        {icon:'filter',label:'휴양림 이용 FAQ',run:()=>location.assign('./guide/')}
+        {icon:'filter',label:'휴양림 이용 FAQ',run:()=>location.assign('./guide/')},
+        {icon:'filter',label:'개인정보처리방침 및 계정 삭제 요청',run:()=>location.assign('./privacy.html')}
       ] : []),
       {icon:'bed',label:'맞춤찾기 · 객실 찾기 · 가격 비교',run:()=>stays.open()},
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
