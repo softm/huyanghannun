@@ -69,7 +69,8 @@ async function check(width,height){
     await shot('list')
     assert.equal(await $('.hn-bottomnav button').count(),4)
     if(width<=1000){
-      await $('.hn-bottomnav button').nth(2).click()
+      assert.equal(await $('.hn-bottomnav button[aria-label="필터"]:visible').count(),0)
+      await $('#pilot-filters:visible').click()
       assert.ok(await $('.hn-filter-dialog').isVisible())
       await $('.hn-filter-done').click()
       assert.equal(await $('.forest-quick:visible').count(),2)
