@@ -253,6 +253,13 @@ function render(){
 function addField(dl,label,v){dl.append(text('dt',label),text('dd',value(v)));}
 function link(parent,href,label){const a=text('a',label);a.href=href;if(!href.startsWith('tel:')){a.target='_blank';a.rel='noopener noreferrer';}parent.append(a);}
 function showDetail(r){
+  const booking=$('detail-reservation');
+  const pane=booking.closest('.hn-content') || detail;
+  const same=booking.dataset.forestId===r.forestId && (detail.open || pane!==detail);
+  const top=same?pane.scrollTop:0;
+  const focus=same && (booking.contains(document.activeElement)||$('detail-links').contains(document.activeElement)) ? document.activeElement : null;
+  const host=focus?.parentElement;
+  booking.dataset.forestId=r.forestId;
   $('detail-name').textContent=r.name;$('detail-address').textContent=value(r.address);
   $('detail-type').textContent=typeLabel(r);$('detail-type').dataset.type=classify(r);
   const dl=$('detail-fields');dl.replaceChildren();
@@ -270,7 +277,7 @@ function showDetail(r){
   const reserve=reservationLink(r);
   const summary=$('detail-summary');summary.replaceChildren();
   for(const label of [stayLabel(r)==='가능'?'숙박 가능':stayLabel(r)==='불가'?'숙박 불가':'숙박 정보 없음',...facilityLabels(r)])summary.append(text('span',label,'summary-chip'));
-  const booking=$('detail-reservation');booking.replaceChildren();link(booking,reserve.href,reserve.label);booking.append(text('small',reserve.specific?'잔여 객실은 숲나들e에서 확인':'숲나들e 통합 검색 · 입점·잔여 객실 확인 필요'));
+  booking.replaceChildren();link(booking,reserve.href,reserve.label);booking.append(text('small',reserve.specific?'잔여 객실은 숲나들e에서 확인':'숲나들e 통합 검색 · 입점·잔여 객실 확인 필요'));
   // Keep existing detail-links contract for clients/tests; present only the primary CTA visually.
   link(links,reserve.href,reserve.label);links.lastElementChild.className='booking-secondary';
   compareButton(r);$('compare-status').hidden=true;
@@ -280,6 +287,8 @@ function showDetail(r){
   $('favorite-status').hidden=true;update();
   fave.onclick=()=>{const result=changeFavorite(r);update();$('favorite-status').hidden=result.saved;$('favorite-status').textContent=result.saved?'':result.message;};
   if(!pilot&&!detail.open)detail.showModal();
+  if(focus)[...host.querySelectorAll('a')].find(a=>a.href===focus.href)?.focus({preventScroll:true});
+  pane.scrollTop=top;
 }
 function select(r,focus){
   locationViewport?.cancel();resultFit?.cancel()
