@@ -169,7 +169,11 @@ function syncSelection(scroll=false){
     if(active&&scroll){const a=e.getBoundingClientRect(),b=list.getBoundingClientRect();if(a.top<b.top||a.bottom>b.bottom)list.scrollTop+=a.top-b.top-list.clientHeight/3;}
   }
 }
-function publicFilters(){return {region:region.value,district:district.value,type:type.value,stay:stay.value,facility:facility.value}}
+function publicFilters(){
+ return {region:region.value,district:district.value,type:type.value,stay:stay.value,facility:facility.value,
+   q:query.value.trim().slice(0,100),order:sort.value==='region'?'region':'',
+   extra:facilitySelections().join(','),area:activeBounds?.join(',')||''};
+}
 const returnControls=()=>[query,region,type,stay,facility,sort,radius];
 function captureFilters(){
  return {district:district.value,values:returnControls().map(e=>e.value),extra:facilitySelections(),bounds:activeBounds,favoritesOnly:favoritesOnly.checked};
@@ -210,6 +214,7 @@ function filterChips(){
  if(workspaceMode!=='search')return []
  const chips=[]
  const add=(label,remove)=>chips.push({label,remove:()=>{remove();renderResults()}})
+ if(query.value.trim())add(query.value.trim(),()=>{query.value=''});
  if(region.value||district.value)add([region.value,district.value].filter(Boolean).join(' '),()=>{
    region.value='';populateTypes(type.value,'')
  })
@@ -571,10 +576,19 @@ async function main(){
   await mapTask;
   if(pilot){
     const {readMapShareUrl}=await import('./shared/session.mjs')
-    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','district','type','stay','facility']})
+    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','district','type','stay','facility','q','order','extra','area']})
     if(shared&&ready){
       for(const el of [region,type,stay,facility]){if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id];if(el===region)populateTypes(shared.filters?.type,shared.filters?.district||'')}
-      if(shared.id){const item=rows.find(r=>r.forestId===shared.id);if(item){query.value=item.name}}
+      query.value=shared.filters?.q||'';
+      if(!query.value&&shared.id&&!Object.hasOwn(shared.filters||{},'q')){
+        const item=rows.find(r=>r.forestId===shared.id);if(item)query.value=item.name;
+      }
+      sort.value=shared.filters?.order==='region'?'region':'';
+      const checked=new Set((shared.filters?.extra||'').split(','));
+      for(const el of $('facility-chips').querySelectorAll('input'))el.checked=checked.has(el.value);
+      const limits=(shared.filters?.area||'').split(',').map(Number);
+      const [west,south,east,north]=limits;
+      if(limits.length===4&&limits.every(Number.isFinite)&&0<west&&west<east&&east<=180&&0<south&&south<north&&north<=90)activeBounds=limits;
       render()
       if(shared.mapType)adapter?.setMapType?.(shared.mapType)
       if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom});else if(region.value||district.value)fitRegion()

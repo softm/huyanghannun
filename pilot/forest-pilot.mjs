@@ -113,7 +113,22 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     fragment.append(tags)
     return fragment
   }
-  query.closest('label').hidden=true
+  const searchLabel=query.closest('label')
+  const filterQuery=document.createElement('input')
+  filterQuery.type='search';filterQuery.placeholder=query.placeholder
+  filterQuery.setAttribute('aria-label','휴양림명 또는 주소')
+  searchLabel.append(filterQuery)
+  const popup=filterPopup.element
+  const apply=popup.querySelector('.hn-filter-done')
+  apply.textContent='조회'
+  const syncFilterQuery=()=>{filterQuery.value=query.value}
+  new MutationObserver(syncFilterQuery).observe(popup,{attributes:true,attributeFilter:['open']})
+  $('clear').addEventListener('click',syncFilterQuery)
+  filterQuery.addEventListener('input',()=>{
+    query.value=filterQuery.value
+    query.dispatchEvent(new Event('input',{bubbles:true}))
+  })
+  filterQuery.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();apply.click()}})
   query.setAttribute('aria-label','휴양림명·주소·지역')
   const tools=mountSearchTools(document,{
     search:addressSearch,
@@ -157,7 +172,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
       if(ui.root.dataset.workspace==='shared'&&!ui.root.querySelector('.hn-detail[open]')){clearSharedView();return true}
       return false
     },
-    shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','district','type','stay','facility'],
+    shareState:()=>({filters:shareFilters()}),shareFilterKeys:['region','district','type','stay','facility','q','order','extra','area'],
     onRefresh:refreshData,
     onSearch:()=>query.dispatchEvent(new Event('input')),
     onWorkspace(next,app,previous){

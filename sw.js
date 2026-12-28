@@ -1,4 +1,4 @@
-const CACHE='huyang-shell-3d02111791c48d7e';
+const CACHE='huyang-shell-100b07558fdf3201';
 const FILES=['./','index.html','forest-theme.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-categories.mjs','forest-rooms.mjs','forest-stays.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg','discovery-84b3e380a9.mjs','discovery-84b3e380a9.css','result-tools-8c7e70aade.css','result-tools-8c7e70aade.mjs'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

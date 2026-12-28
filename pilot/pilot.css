@@ -467,3 +467,11 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot .results-bar:not(:has(#area-status:not(:empty))),
  #forest-pilot .results-bar .view-actions:has(#clear-area[hidden]){display:none}
 }
+
+@media(max-width:1000px){
+ .hn-filter-dialog .search-grid .search-field{grid-column:1/-1;order:-1}
+ .hn-filter-dialog .search-grid label:has(#region,.hn-district,#district){order:-2}
+ .hn-filter-dialog .search-field input{box-sizing:border-box;width:100%;min-height:44px;font-size:16px}
+ .hn-filter-dialog header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .hn-filter-dialog footer{position:sticky;bottom:0;background:white;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+}
