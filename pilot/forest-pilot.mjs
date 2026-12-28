@@ -318,7 +318,6 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     toggle:{label:'숙박 가능',checked:()=>$('stay').value==='yes',run:()=>{
       const input=$('stay');input.value=input.value==='yes'?'':'yes';input.dispatchEvent(new Event('change',{bubbles:true}))
     }},
-    comparison:{label:()=>'담은 비교함 '+comparison.size+'곳 보기',count:()=>comparison.size,run:()=>$('compare-open').click()},
     locate:{icon:'locate',label:'내 위치로 찾기',run:()=>$('locate').click()},
     share:()=>root.dataset.workspace==='saved'?shareSaved(savedKind()):ui.share(true),
     columns:['휴양림명 · 주소','숙박','수용 인원','구분','거리','담기']

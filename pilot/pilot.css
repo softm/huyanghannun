@@ -485,3 +485,8 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot[data-mode=map] .hn-filterrow button[data-action=search]{background:#004a43!important;color:white!important}
  #forest-pilot[data-mode=map] .hn-filterrow button:is([data-action=filter],[data-action=search]) svg{width:22px;height:22px}
 }
+
+@media(max-width:1000px){
+ #forest-pilot [data-workspace=search][data-mode=list]:has(.hn-header #pilot-filters) .hn-bottomnav button[aria-label="필터"],
+ #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus]:has(.hn-filterrow [data-action=filter]) .hn-bottomnav button[aria-label="필터"]{display:none!important}
+}
