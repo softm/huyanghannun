@@ -1,3 +1,4 @@
+import {mountResultTools} from './result-tools-8c7e70aade.mjs';
 import {shouldFitResults,mountDiscoveryControls} from './discovery-84b3e380a9.mjs';
 import {refreshRooms,roomMetricFor} from './forest-rooms.mjs'
 import {filterForests,regionOptions,categoryCounts,classify,typeLabel,types,safeWebUrl,nationalCode} from './forest-state.mjs';
@@ -29,7 +30,7 @@ for(const [key,label] of facilities){
  const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',renderResults);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
 }
 const facilitySelections=()=>[...$('facility-chips').querySelectorAll('input:checked')].map(e=>e.value);
-function updateComparison(){ $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
+function updateComparison(){resultTools?.sync(comparison.size); $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
 function compareButton(r){
  const b=$('compare-toggle'),on=comparison.has(r.forestId);b.setAttribute('aria-pressed',String(on));b.textContent=on?'비교함에서 빼기':'비교함에 담기';
 }
@@ -352,7 +353,7 @@ $('locate').onclick=async()=>{
    locationStatus('현재 위치 기준 50 km · 직선거리 (위치는 저장하지 않음)');adapter?.setLocation?.(point);render();
 };
 $('clear-location').onclick=()=>{clearLocation();renderResults();};
-radius.onchange=()=>{cancelArea();if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');renderResults();};
+radius.onchange=()=>{if(locationPoint)locationStatus((addressLabel||'현재 위치')+' 기준 '+(Number(radius.value)?radius.value+' km':'전체 거리')+' · 직선거리 (위치는 저장하지 않음)');renderResults();};
 sort.addEventListener('change',render);
 for(const el of [stay,facility,favoritesOnly])el.addEventListener('change',renderResults);
 $('detail-close').onclick=()=>detail.close();$('group-close').onclick=()=>groupDialog.close();
@@ -597,3 +598,6 @@ async function main(){
 main().finally(()=>document.querySelector('.hn-startup')?.remove());
 
 mountDiscoveryControls(document,{count:'#list-count',filter:'button[aria-label="필터"]',search:'button[aria-label="검색"]',submit:'.hn-filter-done'});
+
+var resultTools=mountResultTools($('list-count').parentElement,{compare:()=>$('compare-open').click()});
+resultTools.sync(comparison.size);
