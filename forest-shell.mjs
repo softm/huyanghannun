@@ -215,9 +215,8 @@ function filterChips(){
  const chips=[]
  const add=(label,remove)=>chips.push({label,remove:()=>{remove();renderResults()}})
  if(query.value.trim())add(query.value.trim(),()=>{query.value=''});
- if(region.value||district.value)add([region.value,district.value].filter(Boolean).join(' '),()=>{
-   region.value='';populateTypes(type.value,'')
- })
+ if(region.value)add(region.value,()=>{region.value='';populateTypes(type.value,'')})
+ if(district.value)add(district.value,()=>{district.value='';populateTypes(type.value,'')})
  for(const el of [type,stay])if(el.value)add(el.selectedOptions[0].textContent.replace(/ \(\d+\)$/,''),()=>{el.value=''})
  for(const box of $('facility-chips').querySelectorAll('input')){
    if(box.checked||facility.value===box.value)add(box.parentNode.textContent,()=>{
@@ -501,10 +500,7 @@ async function main(){
     }
     const {mountForestPilot}=await import('./forest-pilot.mjs');
     pilot=mountForestPilot({getRows:()=>rows,
-      resetFilters(){
-        const q=query.value
-        resetSearch();query.value=q;renderResults('keyword')
-      },
+      resetFilters(){ $('clear').click() },
       createForestSavedSync,applyRooms(items,season){
         if(!items){roomMatches=null;renderResults();return}
         const gps=addressLabel?null:locationPoint
