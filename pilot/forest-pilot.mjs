@@ -133,6 +133,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   const tools=mountSearchTools(document,{
     search:addressSearch,
     onVoice:text=>{
+      if(filterPopup.isOpen)filterPopup.close()
       ui.setWorkspace('search');ui.closeDetail()
       query.value=text;query.dispatchEvent(new Event('input'))
       if(matchMedia('(max-width:1000px)').matches)ui.setMode('list')
@@ -141,6 +142,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     onPlace:item=>{
       ui.setWorkspace('search');ui.closeDetail();ui.setMode('map')
       if(!chooseAddress(item)){ui.toast('지도 준비 후 다시 시도하세요.');return false}
+      if(filterPopup.isOpen)filterPopup.close()
       ui.setSheet('split');ui.toast(item.label+' 주변 50 km')
     }
   })
@@ -192,7 +194,12 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     controls:{
       locate:()=>{$('locate').click()},fit:()=>{$('fit-nationwide').click()},
       plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
-      filter:()=>{filterPopup.open()},search:app=>{app.root.dataset.search="true";query.focus()},
+      filter:()=>{filterPopup.open()},search:app=>{
+        if(matchMedia('(max-width:1000px)').matches&&app.root.dataset.mode==='map'){
+          filterPopup.open(app.root.querySelector('.hn-filterrow [data-action=search]'))
+          syncFilterQuery();filterQuery.focus({preventScroll:true})
+        }else{app.root.dataset.search="true";query.focus()}
+      },
       
       research:()=>$('research').click()
     },
@@ -270,6 +277,10 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   // Keep the permission observer off the visible map control until an explicit request fails.
   const settingsTrigger=document.createElement('button')
   const locationHelp=mountLocationHelp(settingsTrigger,()=>$('locate').click())
+  const placeButton=navButton('locate','주소·음성',()=>tools.open(filterQuery.value))
+  placeButton.className='forest-condition-place'
+  placeButton.setAttribute('aria-haspopup','dialog')
+  searchLabel.after(placeButton)
   const addressButton=navButton('locate','주소',()=>tools.open(query.value))
   const micButton=navButton('mic','',()=>tools.open('',true))
   for(const [b,label] of [[addressButton,'주소로 주변 찾기'],[micButton,'음성 검색']]){

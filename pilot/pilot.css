@@ -475,3 +475,13 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  .hn-filter-dialog header h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .hn-filter-dialog footer{position:sticky;bottom:0;background:white;padding-bottom:max(8px,env(safe-area-inset-bottom))}
 }
+
+.forest-condition-place{display:none}
+@media(max-width:1000px){
+ .hn-filter-dialog .search-grid .forest-condition-place{display:flex;order:-1;grid-column:1/-1;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid #b0d5cd;border-radius:10px;background:#e7f6f3;color:#004a43}
+ .hn-filter-dialog .forest-condition-place svg{width:20px;height:20px}
+ #forest-pilot[data-mode=map] .hn-filterrow button:is([data-action=filter],[data-action=search]){font-size:0!important;min-width:44px;width:44px;min-height:44px;gap:0;padding:0!important;justify-content:center}
+ #forest-pilot[data-mode=map] .hn-filterrow button[data-action=filter]{background:#a5eee4!important;color:#003d37!important}
+ #forest-pilot[data-mode=map] .hn-filterrow button[data-action=search]{background:#004a43!important;color:white!important}
+ #forest-pilot[data-mode=map] .hn-filterrow button:is([data-action=filter],[data-action=search]) svg{width:22px;height:22px}
+}
