@@ -104,6 +104,19 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   const finishTile=r=>{if(pendingTiles.delete(r))lastTileActivity=Date.now();};
   page.on('requestfinished',finishTile);page.on('requestfailed',finishTile);
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
+  if(mock){
+    const wait=page.waitForFunction.bind(page);
+    page.waitForFunction=async (fn,...args)=>{
+      try{return await wait(fn,...args)}
+      catch(error){
+        console.error('mock condition',String(fn).slice(0,250),{mobile,pilot,deny},diagnostics,await page.evaluate(()=>({
+          status:document.querySelector('#status')?.textContent,markers:document.querySelectorAll('[data-naver-marker]').length,
+          provider:document.querySelector('#map-provider')?.dataset.state
+        })));
+        throw error;
+      }
+    }
+  }
   await page.goto(origin);
   if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));
