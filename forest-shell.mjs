@@ -270,7 +270,7 @@ function showDetail(r){
   const reserve=reservationLink(r);
   const summary=$('detail-summary');summary.replaceChildren();
   for(const label of [stayLabel(r)==='가능'?'숙박 가능':stayLabel(r)==='불가'?'숙박 불가':'숙박 정보 없음',...facilityLabels(r)])summary.append(text('span',label,'summary-chip'));
-  const booking=$('detail-reservation');booking.replaceChildren();link(booking,reserve.href,reserve.label);booking.append(text('small',reserve.specific?'해당 휴양림의 숲나들e 예약 페이지 · 실시간 잔여 객실은 공식 사이트에서 확인':'숲나들e 통합 검색 · 휴양림 입점 여부는 공식 사이트에서 확인'));
+  const booking=$('detail-reservation');booking.replaceChildren();link(booking,reserve.href,reserve.label);booking.append(text('small',reserve.specific?'잔여 객실은 숲나들e에서 확인':'숲나들e 통합 검색 · 입점·잔여 객실 확인 필요'));
   // Keep existing detail-links contract for clients/tests; present only the primary CTA visually.
   link(links,reserve.href,reserve.label);links.lastElementChild.className='booking-secondary';
   compareButton(r);$('compare-status').hidden=true;

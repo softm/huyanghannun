@@ -6,6 +6,8 @@
 <link rel="stylesheet" href="forest-theme.css"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#173f35">
 <link rel="stylesheet" href="./discovery-84b3e380a9.css">
 <link rel="stylesheet" href="./result-tools-8c7e70aade.css">
+<!-- softm/hannun-map-web 0.4.58 @ 41120623cbad999251beab114edff7c5028173d7 src/detail-cards.css -->
+<link rel="stylesheet" href="./detail-cards-71e1e035f3.css">
 </head>
 <body>
 <header class="site-header">
@@ -51,11 +53,10 @@
   <p id="data-error" class="error" role="alert" hidden></p>
 </main>
 <dialog id="detail" aria-labelledby="detail-name">
-  <div class="dialog-heading"><div><span id="detail-type" class="type-chip"></span><h2 id="detail-name"></h2></div><button id="detail-close" type="button" aria-label="상세 닫기">닫기</button></div>
+  <div class="dialog-heading"><div><span id="detail-type" data-hn-badge class="type-chip"></span><h2 id="detail-name"></h2></div><button id="detail-close" type="button" aria-label="상세 닫기">닫기</button></div>
   <p id="detail-address" class="detail-address"></p>
-  <div id="detail-summary" class="detail-summary"></div><div id="detail-reservation" class="detail-reservation"></div><dl id="detail-fields"></dl>
+  <div id="detail-summary" data-hn-badges class="detail-summary"></div><div id="detail-reservation" data-hn-card class="detail-reservation"></div><section data-hn-card><h3>시설·이용 정보</h3><dl id="detail-fields"></dl></section>
   <div id="detail-links" class="detail-links"></div><button id="compare-toggle" type="button" aria-pressed="false">비교함에 담기</button><p id="compare-status" class="detail-note" role="status" hidden></p><button id="favorite-toggle" type="button" aria-pressed="false">☆ 즐겨찾기 추가</button><p id="favorite-status" role="status" class="detail-note" hidden></p>
-  <p class="detail-note">예약 가능 여부는 실시간으로 제공되지 않습니다. 공식 예약 페이지에서 확인하세요. 통합예약 검색은 해당 휴양림의 입점 여부를 보장하지 않습니다.</p>
 </dialog>
 <dialog id="group-detail" aria-labelledby="group-title"><div class="dialog-heading"><h2 id="group-title">같은 지도 위치의 휴양림</h2><button id="group-close" type="button">닫기</button></div><div id="group-list"></div></dialog>
 <dialog id="compare-dialog" aria-labelledby="compare-title"><div class="dialog-heading"><h2 id="compare-title">휴양림 비교함</h2><button id="compare-close" type="button">닫기</button></div><p id="compare-note" class="detail-note" role="status"></p><div id="compare-table" tabindex="0" aria-label="휴양림 비교표"></div><button id="compare-clear" type="button">비교함 비우기</button></dialog>
