@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
       const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
     }
-    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
+    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js|(?:discovery|result-tools)-[0-9a-f]{10}\.(?:mjs|css))$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
       const source=bytes.toString('utf8');
