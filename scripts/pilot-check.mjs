@@ -54,6 +54,11 @@ async function check(mobile){
     assert.equal(await $('.hn-grip').isVisible(),false)
     assert.ok(await $('[data-marker=cluster]').count()>0)
     await shot('map')
+    assert.equal(await $('.hn-result-strip button:not([role=switch])').count(),0)
+    if(mobile) {
+      assert.equal(await $('.hn-filterrow [data-action=filter]').isVisible(),true)
+      assert.equal(await $('.hn-bottomnav button[aria-label="필터"]').isVisible(),false)
+    }
     const indicator=$('.hn-condition-indicator')
     await indicator.waitFor({state:'attached'})
     assert.equal(await indicator.isVisible(),false)

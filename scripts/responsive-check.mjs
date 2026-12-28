@@ -45,12 +45,16 @@ async function check(width,height){
   try{
     await page.goto(url);await count(217)
     assert.ok(await page.evaluate(async()=>{const f=await document.fonts.load('700 16px "Hannun Pretendard"','휴양림한눈');return f.some(face=>face.status==='loaded')}))
-    if(width<=1000){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map');await $('.hn-float button').first().click()}
+    if(width<=1000){assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'focus');await shot('full-map')
+      assert.equal(await $('.hn-filterrow [data-action=filter]:visible').count(),1)
+      assert.equal(await $('.hn-filterrow [data-action=search]:visible').count(),1)
+      await $('.hn-float button').first().click()}
     await shot('map')
     async function checkMap(){
       const g=await geometry()
       console.log('Responsive map',...g.viewport,JSON.stringify(g))
       const [w,h]=g.viewport
+      if(w<=1000)assert.equal(await $('#pilot-filters:visible,.hn-bottomnav button[aria-label="필터"]:visible').count(),1)
       assert.ok(g.document[0]<=w+1 && g.document[1]<=h+1,JSON.stringify(g))
       assert.ok(g.map.h>=140 && g.map.bottom<=h,JSON.stringify(g))
       assert.ok(g.list.h>=65 && g.list.bottom<=h,JSON.stringify(g))
@@ -69,7 +73,8 @@ async function check(width,height){
     await shot('list')
     assert.equal(await $('.hn-bottomnav button').count(),4)
     if(width<=1000){
-      await $('.hn-bottomnav button').nth(2).click()
+      assert.equal(await $('.hn-bottomnav button[aria-label="필터"]:visible').count(),0)
+      await $('#pilot-filters:visible').click()
       assert.ok(await $('.hn-filter-dialog').isVisible())
       await $('.hn-filter-done').click()
       assert.equal(await $('.forest-quick:visible').count(),2)
