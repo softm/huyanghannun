@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
       const html='<!doctype html><html><head><meta charset="utf-8"><script>window.navermap_authFailure=()=>{window.probeAuthFailed=true;};</script><script src="'+src.href+'"></script></head><body><div id="map" style="width:640px;height:480px"></div><script>try{const map=new naver.maps.Map("map",{center:new naver.maps.LatLng(36.5,127.8),zoom:7});naver.maps.Event.addListener(map,"tilesloaded",()=>{window.probeTiles=true;});}catch(e){window.probeMapError=true;}</script></body></html>';
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});res.end(html);return;
     }
-    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js)$/.test(name)){res.writeHead(404).end();return;}
+    if(!(pilot && (/^(?:shared\/[a-z-]+\.(?:css|mjs)|pilot\.css)$/.test(name)||['shared/pretendard-variable.woff2','shared/pretendard-license.txt'].includes(name))) && !/^(?:forest-[a-z-]+\.mjs|forest-theme\.css|index\.html|icon\.svg|manifest\.webmanifest|sw\.js|(?:discovery|result-tools)-[0-9a-f]{10}\.(?:mjs|css))$/.test(name)){res.writeHead(404).end();return;}
     let bytes=await readFile(resolve(root,name));
     if(name==='forest-config.mjs'){
       const source=bytes.toString('utf8');
@@ -104,6 +104,19 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
   const finishTile=r=>{if(pendingTiles.delete(r))lastTileActivity=Date.now();};
   page.on('requestfinished',finishTile);page.on('requestfailed',finishTile);
   page.on('response',r=>{if(tileResponse(r))providerImages++;});
+  if(mock){
+    const wait=page.waitForFunction.bind(page);
+    page.waitForFunction=async (fn,...args)=>{
+      try{return await wait(fn,...args)}
+      catch(error){
+        console.error('mock condition',String(fn).slice(0,250),{mobile,pilot,deny},diagnostics,await page.evaluate(()=>({
+          status:document.querySelector('#status')?.textContent,markers:document.querySelectorAll('[data-naver-marker]').length,
+          provider:document.querySelector('#map-provider')?.dataset.state
+        })));
+        throw error;
+      }
+    }
+  }
   await page.goto(origin);
   if(pilot&&mock){if(mobile)await page.locator('.hn-float button').first().click();await page.locator('#pilot-filters').click();}
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('217건 / 217건'));

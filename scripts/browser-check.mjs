@@ -70,7 +70,15 @@ try{
  await page.locator('#research').click();
  const areaCount=await page.locator('.forest-row').count();assert.ok(areaCount>=1&&areaCount<217, String(areaCount));
  await page.locator('#clear-area').click();await waitStatus(page,'217건 / 217건');
- await page.locator('#clear').click();await page.locator('[data-marker="cluster"]').first().click();assert.ok(await page.locator('[data-marker]').count()>0);
+ // Resetting filters retains the focused view. Only explicit nationwide navigation zooms out.
+ const beforeReset=await marker.boundingBox();
+ assert.ok(beforeReset,'focused marker before reset');
+ await page.locator('#clear').click();
+ await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+ const afterReset=await marker.boundingBox();
+ assert.ok(afterReset && Math.abs(afterReset.x-beforeReset.x)<=1 && Math.abs(afterReset.y-beforeReset.y)<=1,'reset preserves marker position');
+ await page.locator('#fit-nationwide').click();
+ await page.locator('[data-marker="cluster"]').first().click();assert.ok(await page.locator('[data-marker]').count()>0);
  await page.locator('#toggle').click();assert.equal(await page.locator('#map-panel').isVisible(),false);
  await page.locator('#toggle').click();assert.equal(await page.locator('#list-panel').isVisible(),false);
  await page.locator('#toggle').click();assert.equal(await page.locator('#map-panel').isVisible(),true);
