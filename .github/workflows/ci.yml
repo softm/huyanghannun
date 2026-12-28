@@ -46,6 +46,12 @@ jobs:
         run: node scripts/build-production.mjs
       - name: Fetch and validate immutable Worker snapshot (no recollection)
         run: node scripts/verify-snapshot.mjs
+      - name: Verify detail popup cards, status and refresh
+        if: github.event_name == 'pull_request'
+        uses: softm/hannun-map-web/tests/detail-popup@3aa95dd64fb58440345e59621712248fa025a45d
+        with:
+          root: '.pilot'
+          entry: '/forest-shell.mjs'
       - name: Install browser test runner
         run: |
           # The release hash check above has already verified this local font.
