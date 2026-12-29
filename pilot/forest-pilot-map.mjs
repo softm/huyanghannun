@@ -1,3 +1,4 @@
+import {createForestPicker} from './forest-picker.mjs';
 import {createMarkerMetric,savedMarkerBadge} from './shared/saved-order.mjs'
 import {createNaverVisitOverlay} from './shared/visit-route.mjs'
 import {createNaverAdapter} from './shared/naver.mjs'
@@ -10,6 +11,7 @@ import {clusterRows,nationwideView,worldPoint} from './forest-map-geometry.mjs'
 // SDK surface, resize, tile lifecycle, diffed marker handles and location style.
 const point=p=>({lat:p.latitude,lng:p.longitude})
 export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},locationViewport){
+  const picker=createForestPicker(host,onSelect);
   const maps=globalThis.naver.maps
   host.replaceChildren()
   const initial=nationwideView(host.clientWidth,host.clientHeight)
@@ -36,7 +38,9 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     if(disposed)return
     const next=new Map(),add=[],update=[],remove=[]
     const zoom=common.instance.getZoom(),nationwideZoom=nationwideView(host.clientWidth,host.clientHeight).zoom
-    for(const g of clusterRows(rows,zoom,54,saved.nearby)){
+    const clusters=clusterRows(rows,zoom,54,saved.nearby)
+    picker.update(clusters,rows)
+    for(const g of clusters){
       const ids=g.rows.map(r=>r.forestId)
       const key=JSON.stringify([...ids].sort())
       const categories=new Set(g.rows.map(classify)),category=categories.size===1?[...categories][0]:''
@@ -96,7 +100,7 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
   common.on('tiles',()=>{if(saved.roomMetric)draw();notify()})
   common.on('marker',key=>{
     const g=groups.get(key)
-    if(!g)return
+    if(!g||picker.open(g.visual))return
     const zoom=common.instance.getZoom()
     if(g.rows.length===1)onSelect(g.rows[0])
     else if(zoom<15){clusterMove=true;common.setView({center:g.point,zoom:Math.min(17,zoom+2)})}
@@ -122,6 +126,6 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     },
     resize:common.resize,
     reset(){const v=nationwideView(host.clientWidth,host.clientHeight);common.setView({center:point(v.center),zoom:v.zoom})},
-    destroy(){if(disposed)return;disposed=true;locationViewport?.detach();route.clear();common.destroy();groups.clear()}
+    destroy(){if(disposed)return;picker.close();disposed=true;locationViewport?.detach();route.clear();common.destroy();groups.clear()}
   }
 }
