@@ -526,3 +526,17 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(min-width:1001px){
  #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .hn-search{grid-area:2/1/3/-1}
 }
+@media(min-width:1001px){
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .hn-search{
+  display:grid;grid-template-columns:minmax(0,1fr) 56px;width:100%;gap:6px
+ }
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .hn-search input{
+  width:100%;grid-area:1/1;box-sizing:border-box
+ }
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .hn-search button{
+  width:100%;min-height:42px;border-radius:10px;justify-content:center;padding:5px
+ }
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .hn-search button[type=submit]{grid-area:1/2}
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .forest-quick[data-panel=region]{display:none}
+ #forest-pilot [data-mode=list][data-workspace=search] .hn-sidebar-controls .forest-filter-bar button{white-space:nowrap;min-height:44px}
+}
