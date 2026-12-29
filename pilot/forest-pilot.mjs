@@ -19,7 +19,7 @@ import {facilityLabels} from './forest-discovery.mjs'
 
 // Forest providers own projection, viewport filtering and cluster clicks.
 // The shared controller owns list selection, dialogs and the responsive UI.
-export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
+export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKind,selectSaved,comparisonReport,createForestSavedSync,resetFilters,applyRooms,getRows,addressSearch,chooseAddress,registration,map,detail,query,favorites,comparison,reorderSaved,routeReport,comparisonItems,distanceLabel,showDetail,changeComparison,changeFavorite,reportFor,shareSaved,planSaved,sharedState,shareShared,routeShared,compareShared,closeSupplement,clearSharedView,openSavedSync,closeSavedSync,resize,focus,zoomBy,mapType,getView,setView,getMapType,setMapType,workspaceChange,shareFilters,refreshData,captureService,restoreService}){
   const $=id=>document.getElementById(id)
   const host=document.createElement('div')
   host.id='forest-pilot'
@@ -52,7 +52,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   controls.append(filterBar,results)
   const panel=document.querySelector('.search-panel')
   const filterPopup=mountFilterPopup({content:panel,title:'휴양림 검색 필터'})
-  filters.onclick=()=>filterPopup.open(filters)
+  filters.onclick=()=>openPanel('filter',filters)
   const body=document.createElement('div')
   body.className='forest-detail-body'
   body.append(...detail.children)
@@ -122,12 +122,45 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   const apply=popup.querySelector('.hn-filter-done')
   apply.textContent='조회'
   const syncFilterQuery=()=>{filterQuery.value=query.value}
-  new MutationObserver(syncFilterQuery).observe(popup,{attributes:true,attributeFilter:['open']})
-  $('clear').addEventListener('click',syncFilterQuery)
-  filterQuery.addEventListener('input',()=>{
-    query.value=filterQuery.value
-    query.dispatchEvent(new Event('input',{bubbles:true}))
-  })
+  const regions=[$('region'),$('district')],domain=[$('type'),$('stay'),$('facility'),$('favorites-only'),$('radius'),...$('facility-chips').querySelectorAll('input')];
+  const value=e=>e.type==='checkbox'?e.checked:e.value;
+  const set=(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v};
+  const clear=document.createElement('button');
+  clear.type='button';clear.className='forest-clear-filters';clear.textContent='필터 초기화';apply.before(clear)
+  let draft=null;
+  function openPanel(kind,trigger){
+    const scope=kind==='sort'?'sort':['search','region'].includes(kind)?'search':'filter';
+    popup.dataset.scope=scope;
+    popup.querySelector('h2').textContent={search:'휴양림 검색 · 지역',filter:'휴양림 필터',sort:'결과 정렬'}[scope];
+    clear.hidden=scope!=='filter';
+    syncFilterQuery()
+    const inputs=scope==='filter'?domain:scope==='sort'?[$('sort')]:[...regions,$('type')];
+    draft={scope,inputs,original:inputs.map(value)};
+    filterPopup.open(trigger);
+    if(kind==='stay')$('advanced').open=true;
+    const target=kind==='filter'?$('type'):kind==='search'?filterQuery:$(kind);
+    target?.focus({preventScroll:true});
+  }
+  clear.onclick=()=>domain.forEach(el=>set(el,el.type==='checkbox'?false:el.id==='radius'?'0':''));
+  panel.addEventListener('change',e=>{
+    if(!draft||!draft.inputs.includes(e.target))return;
+    e.stopImmediatePropagation();
+    if(e.target===$('region'))populateTypes($('type').value,'');
+    if(e.target===$('district'))populateTypes();
+  },true);
+  apply.addEventListener('click',()=>{
+    if(!draft)return;
+    const {scope}=draft;draft=null;
+    if(scope==='search')query.value=filterQuery.value;
+    applyPanel(scope);
+  },true);
+  popup.addEventListener('close',()=>{
+    if(!draft)return;
+    const {scope,inputs,original}=draft;draft=null;
+    if(scope==='search'){
+      $('region').value=original[0];populateTypes(original[2],original[1]);syncFilterQuery();
+    }else inputs.forEach((el,i)=>set(el,original[i]));
+  });
   filterQuery.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();apply.click()}})
   query.setAttribute('aria-label','휴양림명·주소·지역')
   const tools=mountSearchTools(document,{
@@ -157,7 +190,7 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   const ui=mountMapUI(host,{
     savedCards:true,savedIcon:'heart',savedLabel:'즐겨찾기',openSaved:enterSaved,
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
-      label,icon,run(app,trigger){filterPopup.open(trigger);$(id).focus()}
+      label,icon,run(app,trigger){openPanel(id,trigger)}
     })),
     careLayout:true,interactionProfile:'hannun',policy:{viewport:'manual',initialSheet:'focus',pullRefresh:true},
     workspaceLayout:{accountIconOnly:true,header:document.querySelector('.header-actions'),sidebarExtra:controls,mapInfo,detailActions:actions},
@@ -194,9 +227,9 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
     controls:{
       locate:()=>{$('locate').click()},fit:()=>{$('fit-nationwide').click()},
       plus:()=>zoomBy(1),minus:()=>zoomBy(-1),layers:app=>{if(!mapType())app.toast("지도 유형 변경은 네이버 지도에서 지원됩니다.");app.syncMapType()},
-      filter:()=>{filterPopup.open()},search:app=>{
+      filter:()=>openPanel('filter',filters),search:app=>{
         if(matchMedia('(max-width:1000px)').matches&&app.root.dataset.mode==='map'){
-          filterPopup.open(app.root.querySelector('.hn-filterrow [data-action=search]'))
+          openPanel('search',app.root.querySelector('.hn-filterrow [data-action=search]'))
           syncFilterQuery();filterQuery.focus({preventScroll:true})
         }else{app.root.dataset.search="true";query.focus()}
       },
@@ -291,8 +324,8 @@ export function mountForestPilot({savedBriefing,savedKind,selectSaved,comparison
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
   for(const [id,label] of [['region','지역'],['sort','정렬']]){
-    const shortcut=navButton(id==='region'?'locate':'list',label,()=>{filterPopup.open(shortcut);$(id).focus()})
-    shortcut.classList.add('forest-quick')
+    const shortcut=navButton(id==='region'?'locate':'list',label,()=>{openPanel(id,shortcut)})
+    shortcut.classList.add('forest-quick');shortcut.dataset.panel=id
     filterBar.insertBefore(shortcut,id==='region'?stayButton:null)
   }
   // Preserve the same controls, listeners and field state across list/map changes.

@@ -30,7 +30,9 @@ for(const [key,label] of facilities){
  const box=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=key;input.addEventListener('change',renderResults);box.append(input,document.createTextNode(label));$('facility-chips').append(box);
 }
 const facilitySelections=()=>[...$('facility-chips').querySelectorAll('input:checked')].map(e=>e.value);
-function updateComparison(){resultTools?.sync(comparison.size); $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
+function updateComparison(){resultTools?.sync(comparison.size);
+ const tableAction=document.querySelector('.hn-result-tools > button');
+ if(tableAction)tableAction.textContent='비교표 보기 '+comparison.size+'곳'; $('compare-count').textContent=String(comparison.size);$('compare-open').disabled=!comparison.size;pilot?.refreshCompareTray(); }
 function compareButton(r){
  const b=$('compare-toggle'),on=comparison.has(r.forestId);b.setAttribute('aria-pressed',String(on));b.textContent=on?'비교함에서 빼기':'비교함에 담기';
 }
@@ -508,7 +510,11 @@ async function main(){
       const b=document.createElement('button');b.type='button';b.id=id;b.append(commonExplore.mapIcon(document,icon),document.createTextNode(' '+label));b.onclick=run;compareActions.insertBefore(b,$('compare-close'));
     }
     const {mountForestPilot}=await import('./forest-pilot.mjs');
-    pilot=mountForestPilot({getRows:()=>rows,
+    pilot=mountForestPilot({getRows:()=>rows,populateTypes,applyPanel(kind){
+      if(kind==='search'){
+        activeBounds=null;radius.value='0';populateTypes();explicitSearch();
+      }else renderResults();
+    },
       resetFilters(){ $('clear').click() },
       createForestSavedSync,applyRooms(items,season){
         if(!items){roomMatches=null;renderResults();return}
