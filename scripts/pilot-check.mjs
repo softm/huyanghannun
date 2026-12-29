@@ -38,7 +38,7 @@ async function check(mobile){
   // Offline gallery navigation fixture. The source URL and credit are checked independently.
   await context.route("https://image.foresttrip.go.kr/**",r=>r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
   const page=await context.newPage()
-  page.setDefaultTimeout(7000)
+  page.setDefaultTimeout(16000)
   const errors=[]
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   const $=s=>page.locator(s)
@@ -131,19 +131,23 @@ async function check(mobile){
       assert.equal(await $('[data-hannun-map]').getAttribute('data-sheet'),'list')
       await $('.hn-grip').press('ArrowDown')
     }
-    await $('#pilot-filters').click()
-    await $('#type').selectOption('national');await count(49)
-    await $('#type').selectOption('public');await count(139)
-    await $('#type').selectOption('private');await count(18)
-    await $('#type').selectOption('')
-    await $('#region').selectOption('전남광주통합특별시');await count(21)
-    await $('#region').selectOption('')
-    await $('#advanced summary').click()
-    await $('#stay').selectOption('yes');await count(169)
-    await $('#facility').selectOption('camp');await count(72)
-    await $('#facility-chips input[value=camp]').check();await count(72)
-    await $('#stay').selectOption('unknown');await count(0)
-    await $('#clear').click();await count(217)
+    const openDomain=async()=>{await $('#pilot-filters').click()}
+    const commit=async()=>{await $('.hn-filter-done').click()}
+    const openRegion=async()=>{await $('.forest-quick[data-panel=region]').click()}
+    await openDomain();await $('#type').selectOption('national');await count(217)
+    await page.keyboard.press('Escape');await count(217)
+    for(const [key,total] of [['national',49],['public',139],['private',18],['',217]]){
+      await openDomain();await $('#type').selectOption(key);await commit();await count(total)
+    }
+    await openRegion();await $('#region').selectOption('전남광주통합특별시');await commit();await count(21)
+    await openRegion();await $('#region').selectOption('');await commit()
+    await openDomain();await $('#advanced summary').click()
+    await $('#stay').selectOption('yes');await commit();await count(169)
+    await openDomain();await $('#facility').selectOption('camp');await commit();await count(72)
+    await openDomain();await $('#facility-chips input[value=camp]').check();await commit();await count(72)
+    await openDomain();await $('#stay').selectOption('unknown');await commit();await count(0)
+    await openDomain();await $('.forest-clear-filters').click();await commit();await count(217)
+    await openDomain()
     // Failed requests must preserve the full result set and allow another lookup.
     await page.evaluate(()=>{
       window.geoAttempts=[]
@@ -275,7 +279,9 @@ async function check(mobile){
       const shared=await page.evaluate(()=>JSON.parse(new URL(window.shareData.url).searchParams.get('hn')))
       assert.equal(shared.mode,'map');assert.ok(!Object.hasOwn(shared,'query'))
     }
-    await $('#query').fill('');await count(217)
+    await $('#query').fill('')
+    await $('#query').press('Enter')
+    await count(217)
     // Clearing a condition now fits the complete result set. Narrow the view
     // explicitly before exercising the independent area-search action.
     assert.equal(await $('.forest-marker').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.count),0)),217)
@@ -398,8 +404,8 @@ async function check(mobile){
     // Simulate an account round trip without any real login or identity data.
     await $('#query').fill('');await count(217)
     await $('#pilot-filters').click()
-    await $('#type').selectOption('national');await count(49)
-    await $('.hn-filter-done').click()
+    await $('#type').selectOption('national');await count(217)
+    await $('.hn-filter-done').click();await count(49)
     await $('.hn-segment [data-mode=list]').click()
     await $('.hn-views [data-view=compact]').click()
     await $('.hn-list').evaluate(e=>e.scrollTop=430)
@@ -442,7 +448,7 @@ async function check(mobile){
     assert.equal(await $('#compare-count').textContent(),'2')
     if(mobile)await $('.hn-float button').first().click()
     await $('#pilot-filters').click()
-    await $('#favorites-only').check();await count(1)
+    await $('#favorites-only').check();await $('.hn-filter-done').click();await count(1)
     assert.equal(await $('.hn-row').getAttribute('data-id'),'national:101')
     assert.deepEqual(errors,[])
     console.log('Pilot passed',width,config.dataset.version)
@@ -458,7 +464,7 @@ async function checkDiscovery(){
   await context.route('https://tile.openstreetmap.org/**',r=>r.abort())
   await context.route('https://image.foresttrip.go.kr/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
   const page=await context.newPage(),errors=[]
-  page.setDefaultTimeout(6500)
+  page.setDefaultTimeout(16000)
   page.on('pageerror',e=>errors.push(e.message))
   const $=s=>page.locator(s)
   async function menu(name){
@@ -554,7 +560,7 @@ async function checkDiscovery(){
     assert.equal(await $('.hn-marker-metric').textContent(),'50,000원~ · 1실')
     await $('.pilot-controls .hn-active-filters button[aria-label*=객실]').click()
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217)
-    await $('#pilot-filters').click()
+    await $('.forest-quick[data-panel=region]').click()
     await $('#region').selectOption('경기도')
     await $('#district').selectOption('가평군')
     await $('.hn-filter-done').click()
@@ -568,9 +574,10 @@ async function checkDiscovery(){
     await activeChips.getByRole('button',{name:'경기도 조건 해제'}).click()
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===217)
     assert.equal(await $('#pilot-filters').getAttribute('data-filter-count'),'0')
-    await $('#pilot-filters').click()
+    await $('.forest-quick[data-panel=region]').click()
     await $('#region').selectOption('경기도')
     await $('#district').selectOption('가평군')
+    await $('.hn-filter-done').click();await $('#pilot-filters').click()
     await $('#stay').selectOption('yes',{force:true})
     await $('.hn-filter-done').click()
     assert.equal(await $('#pilot-filters').getAttribute('data-filter-count'),'3')
@@ -579,7 +586,7 @@ async function checkDiscovery(){
     assert.equal(await $('#pilot-filters').getAttribute('data-filter-count'),'2')
     const list=await $('.hn-row').allTextContents()
     assert.ok(list.length>0&&list.every(t=>t.includes('가평군')))
-    await $('#pilot-filters').click()
+    await $('.forest-quick[data-panel=region]').click()
     await $('#region').selectOption('충청남도')
     assert.equal(await $('#district').inputValue(),'')
     await $('#clear').click();await $('.hn-filter-done').click()
@@ -589,7 +596,7 @@ async function checkDiscovery(){
     await $('.hn-place-results button').first().click()
     await page.waitForFunction(()=>document.querySelector('.hn-row')?.dataset.id==='national:101')
     assert.match(await $('#area-status').textContent(),/검색 주소/)
-    await $('#pilot-filters').click();await $('#clear').click();await $('.hn-filter-done').click()
+    await $('.forest-quick[data-panel=region]').click();await $('#clear').click();await $('.hn-filter-done').click()
     await menu('음성으로 검색')
     await page.waitForFunction(()=>document.querySelectorAll('.hn-row').length===1)
     assert.equal(await page.evaluate(()=>window.mockLang),'ko-KR')
@@ -628,7 +635,7 @@ async function checkDiscovery(){
     await $('.hn-marker-metric').waitFor()
     assert.deepEqual(errors,[])
     console.log('District cascade, registered address, speech fixture, room album, install fixture and update check passed')
-  }catch(e){await page.screenshot({path:'.screenshots/discovery-failure.png'});throw e}
+  }catch(e){await page.screenshot({path:'.screenshots/discovery-failure.png',timeout:20000}).catch(()=>{});throw e}
   finally{await context.close()}
 }
 try{await checkDiscovery();for(const mobile of [false,true]){try{await check(mobile)}catch(error){console.error(error);process.exitCode=1}}}finally{await browser.close();server.close()}

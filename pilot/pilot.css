@@ -387,7 +387,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(min-width:1001px){
  #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .pilot-controls{display:contents}
  #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .forest-filter-bar{
-   display:flex;grid-area:2/2;align-items:stretch;width:auto;white-space:nowrap
+   display:flex;grid-area:3/1/4/-1;align-items:stretch;width:auto;white-space:nowrap
  }
  #forest-pilot [data-mode=map] .hn-sidebar-controls :is(#pilot-filters,#stay-search){
    min-height:42px;padding:6px 9px;border-radius:22px;font-size:14px
@@ -499,4 +499,30 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus] .hn-filterrow{top:118px;left:8px;right:62px}
  #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus] .hn-research{bottom:6px;right:8px;transform:none}
  #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus] .hn-float{bottom:6px;left:8px;transform:none;max-width:calc(100% - 168px);overflow-x:auto}
+}
+
+.hn-filter-dialog[data-scope=filter] :is(label:has(#region),label:has(#district),.search-field,label:has(#sort),#clear),
+.hn-filter-dialog[data-scope=search] :is(label:has(#type),label:has(#sort),.favorite-filter,#advanced,.filter-note,label:has(#radius)),
+.hn-filter-dialog[data-scope=sort] :is(.search-grid,#advanced,.filter-note,.favorite-filter,#locate,#clear-location,#location-status,label:has(#radius)){display:none!important}
+.hn-filter-dialog .forest-clear-filters{padding:10px;border:1px solid #bad4cd;background:white;color:#105243;border-radius:10px;min-height:44px}
+.hn-filter-dialog footer:has(.forest-clear-filters:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:1000px){
+ #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus] .hn-filterrow:has(.hn-mobile-filter){
+  display:grid;grid-template-columns:44px 44px repeat(3,minmax(0,1fr));gap:4px;left:58px;right:60px;overflow:visible
+ }
+ #forest-pilot [data-mode=map] .hn-filterrow button.hn-mobile-filter{width:100%;min-width:0;padding-inline:2px;gap:3px;white-space:nowrap;font-size:12px}
+}
+@media(max-width:459px){
+ #forest-pilot [data-mode=map] .hn-filterrow button.hn-mobile-filter svg{display:none}
+}
+@media(max-width:359px){
+ #forest-pilot [data-workspace=search][data-mode=map][data-sheet=focus] .hn-filterrow:has(.hn-mobile-filter){left:54px;right:54px;gap:2px}
+}
+#forest-pilot .forest-filter-bar .forest-quick[data-panel=region],.forest-filter-bar .forest-quick[data-panel=region]{
+ display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;background:#fff;color:#134b42;border:1px solid #bcd6d0;border-radius:12px;padding:4px 10px;white-space:nowrap
+}
+@media(max-width:440px){.forest-filter-bar .forest-quick svg{display:none}}
+
+@media(min-width:1001px){
+ #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .hn-search{grid-area:2/1/3/-1}
 }
