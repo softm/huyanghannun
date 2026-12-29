@@ -13,15 +13,17 @@ export function viewportBounds(center,zoom,width,height){
   return [sw.longitude,sw.latitude,ne.longitude,ne.latitude];
 }
 // Grid in projected world pixels: deterministic and avoids disappearing identical-coordinate rows.
-export function clusterRows(rows,zoom,size=54){
+export function clusterRows(rows,zoom,size=54,nearby=false){
   const groups=new Map();
-  for(const r of rows){
+  for(const [index,r] of rows.entries()){
     const p=worldPoint(r.latitude,r.longitude,zoom);
     const key=Math.floor(p.x/size)+':'+Math.floor(p.y/size);
-    if(!groups.has(key))groups.set(key,{rows:[],x:0,y:0});
-    const g=groups.get(key);g.rows.push(r);g.x+=p.x;g.y+=p.y;
+    if(!groups.has(key))groups.set(key,{rows:[],x:0,y:0,ranks:[]});
+    const g=groups.get(key);
+    if(nearby && index<5)g.ranks.push(index+1);
+    g.rows.push(r);g.x+=p.x;g.y+=p.y;
   }
-  return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows};});
+  return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows,ranks:g.ranks};});
 }
 
 // Fit the Korean mainland and Jeju with room for markers and controls.

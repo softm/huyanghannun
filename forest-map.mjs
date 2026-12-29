@@ -26,7 +26,7 @@ export function loadSdk(key,{onAuthFailure=()=>{}}={}){
 }
 export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},options={}){
   const maps=globalThis.naver.maps;host.replaceChildren();const initial=nationwideView(host.clientWidth,host.clientHeight);const map=new maps.Map(host,{center:new maps.LatLng(initial.center.latitude,initial.center.longitude),zoom:initial.zoom});
-  let markers=[],rows=[],selected,userMarker=null,destroyed=false,settled=false,resolveReady,rejectReady;
+  let markers=[],rows=[],nearby=false,selected,userMarker=null,destroyed=false,settled=false,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
   const finish=(error)=>{if(settled)return;settled=true;clearTimeout(timer);if(error)rejectReady(error);else resolveReady();};
   const timer=setTimeout(()=>finish(Error('지도 타일 로딩 시간 초과')),options.tileTimeoutMs??15000);
@@ -35,10 +35,12 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},opt
     if(destroyed)return;
     clearMarkers();
     const zoom=map.getZoom();
-    for(const g of clusterRows(rows,zoom)){
+    for(const g of clusterRows(rows,zoom,54,nearby)){
       const one=g.rows.length===1,active=g.rows.some(r=>r.forestId===selected),position=new maps.LatLng(g.latitude,g.longitude);
       const id=one?encodeURIComponent(g.rows[0].forestId):'cluster';
-      const content='<span data-naver-marker="'+id+'" data-count="'+g.rows.length+'" class="naver-marker '+(one?'naver-single':'naver-cluster')+(active?' selected-marker':'')+'">'+(one?'●':g.rows.length)+'</span>';
+      const chip=g.ranks.length?'<b class="hn-rank-chip">'+g.ranks.join('·')+'위</b>':'';
+      const rankAttr=g.ranks.length?' data-hn-rank="'+g.ranks[0]+'"':'';
+      const content='<span data-naver-marker="'+id+'" data-count="'+g.rows.length+'" class="naver-marker '+(one?'naver-single':'naver-cluster')+(active?' selected-marker':'')+'"'+rankAttr+'>'+chip+(one?'●':g.rows.length)+'</span>';
       const m=new maps.Marker({map,position,title:one?g.rows[0].name:g.rows.length+'개 휴양림',icon:{content,anchor:new maps.Point(18,18)}});
       maps.Event.addListener(m,'click',()=>{if(one)onSelect(g.rows[0]);else if(zoom<15){map.setCenter(position);map.setZoom(Math.min(17,zoom+2));}else onGroup(g.rows);});markers.push(m);
     }
@@ -48,7 +50,7 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},opt
   maps.Event.addListener(map,'tilesloaded',()=>{if(!destroyed){notify();finish();}});
   const resize=()=>{if(!destroyed&&host.clientWidth&&host.clientHeight)map.setSize(new maps.Size(host.clientWidth,host.clientHeight));};
   const observer=new ResizeObserver(resize);observer.observe(host);
-  return {ready,render(next,id){rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},
+  return {ready,render(next,id,flags={}){nearby=flags.nearby;rows=next;selected=id;draw();},select(r,{focus=true}={}){selected=r.forestId;if(focus){map.setCenter(new maps.LatLng(r.latitude,r.longitude));map.setZoom(Math.max(12,map.getZoom()));}draw();},
     setLocation(point){if(userMarker){userMarker.setMap(null);userMarker=null;}if(point){const position=new maps.LatLng(point.latitude,point.longitude);userMarker=new maps.Marker({map,position,title:'현재 위치',icon:{content:'<span data-user-location="true" class="naver-user-location"></span>',anchor:new maps.Point(9,9)}});if(point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){map.setCenter(position);map.setZoom(8);}}},
     resize,reset(){const v=nationwideView(host.clientWidth,host.clientHeight);map.setCenter(new maps.LatLng(v.center.latitude,v.center.longitude));map.setZoom(v.zoom);},
     destroy(){if(destroyed)return;destroyed=true;finish(Error('지도 초기화 중단'));observer.disconnect();clearMarkers();if(userMarker)userMarker.setMap(null);maps.Event.clearInstanceListeners(map);map.destroy();}};
