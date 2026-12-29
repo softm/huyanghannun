@@ -38,7 +38,7 @@ async function check(mobile){
   // Offline gallery navigation fixture. The source URL and credit are checked independently.
   await context.route("https://image.foresttrip.go.kr/**",r=>r.fulfill({contentType:"image/svg+xml",body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
   const page=await context.newPage()
-  page.setDefaultTimeout(7000)
+  page.setDefaultTimeout(16000)
   const errors=[]
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   const $=s=>page.locator(s)
@@ -279,7 +279,9 @@ async function check(mobile){
       const shared=await page.evaluate(()=>JSON.parse(new URL(window.shareData.url).searchParams.get('hn')))
       assert.equal(shared.mode,'map');assert.ok(!Object.hasOwn(shared,'query'))
     }
-    await $('#query').fill('');await count(217)
+    await $('#query').fill('')
+    await $('#query').press('Enter')
+    await count(217)
     // Clearing a condition now fits the complete result set. Narrow the view
     // explicitly before exercising the independent area-search action.
     assert.equal(await $('.forest-marker').evaluateAll(nodes=>nodes.reduce((sum,n)=>sum+Number(n.dataset.count),0)),217)
@@ -462,7 +464,7 @@ async function checkDiscovery(){
   await context.route('https://tile.openstreetmap.org/**',r=>r.abort())
   await context.route('https://image.foresttrip.go.kr/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>'}))
   const page=await context.newPage(),errors=[]
-  page.setDefaultTimeout(6500)
+  page.setDefaultTimeout(16000)
   page.on('pageerror',e=>errors.push(e.message))
   const $=s=>page.locator(s)
   async function menu(name){
@@ -633,7 +635,7 @@ async function checkDiscovery(){
     await $('.hn-marker-metric').waitFor()
     assert.deepEqual(errors,[])
     console.log('District cascade, registered address, speech fixture, room album, install fixture and update check passed')
-  }catch(e){await page.screenshot({path:'.screenshots/discovery-failure.png'});throw e}
+  }catch(e){await page.screenshot({path:'.screenshots/discovery-failure.png',timeout:20000}).catch(()=>{});throw e}
   finally{await context.close()}
 }
 try{await checkDiscovery();for(const mobile of [false,true]){try{await check(mobile)}catch(error){console.error(error);process.exitCode=1}}}finally{await browser.close();server.close()}

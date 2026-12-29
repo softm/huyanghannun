@@ -387,7 +387,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
 @media(min-width:1001px){
  #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .pilot-controls{display:contents}
  #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .forest-filter-bar{
-   display:flex;grid-area:2/2;align-items:stretch;width:auto;white-space:nowrap
+   display:flex;grid-area:3/1/4/-1;align-items:stretch;width:auto;white-space:nowrap
  }
  #forest-pilot [data-mode=map] .hn-sidebar-controls :is(#pilot-filters,#stay-search){
    min-height:42px;padding:6px 9px;border-radius:22px;font-size:14px
@@ -522,3 +522,7 @@ html[data-pilot] body{box-sizing:border-box;height:100vh;height:100dvh;padding:v
  display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:42px;background:#fff;color:#134b42;border:1px solid #bcd6d0;border-radius:12px;padding:4px 10px;white-space:nowrap
 }
 @media(max-width:440px){.forest-filter-bar .forest-quick svg{display:none}}
+
+@media(min-width:1001px){
+ #forest-pilot [data-mode=map][data-workspace=search] .hn-sidebar-controls .hn-search{grid-area:2/1/3/-1}
+}

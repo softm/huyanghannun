@@ -141,6 +141,12 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     const target=kind==='filter'?$('type'):kind==='search'?filterQuery:$(kind);
     target?.focus({preventScroll:true});
   }
+  $('clear').addEventListener('click',event=>{
+    if(draft?.scope!=='search')return;
+    event.preventDefault();event.stopImmediatePropagation();
+    filterQuery.value='';$('region').value='';populateTypes($('type').value,'');
+    filterQuery.focus({preventScroll:true});
+  },true);
   clear.onclick=()=>domain.forEach(el=>set(el,el.type==='checkbox'?false:el.id==='radius'?'0':''));
   panel.addEventListener('change',e=>{
     if(!draft||!draft.inputs.includes(e.target))return;
