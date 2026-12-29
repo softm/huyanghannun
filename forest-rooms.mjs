@@ -81,12 +81,13 @@ export function roomMetricFor(items,season){
    groups.get(id).set(item.id,item)
  }
  return ids=>{
-   let total=0,min=Infinity,cover=null
+   let total=0,min=Infinity,cover=null,maxCapacity=null
    for(const id of new Set(ids)){
      const group=groups.get(id)
      if(!group)continue
      total+=group.size
      for(const item of group.values()){
+       if(Number.isSafeInteger(item.max)&&item.max>0)maxCapacity=Math.max(maxCapacity||0,item.max)
        const n=item.fees[season]
        if(!Number.isSafeInteger(n)||n<=0)continue
        if(n<min||n===min&&!cover?.image){min=n;cover=item}
@@ -94,6 +95,7 @@ export function roomMetricFor(items,season){
    }
    if(!total)return null
    const value=min===Infinity?'요금 미확인':money(min)+'~',count=total+'실'
-   return {value,count,image:cover?.image,label:seasons[season]+' 1박 '+value+' · 조건 일치 '+count+' · 실시간 공실 미확인'}
+   const capacity=maxCapacity===null?'정원 미확인':maxCapacity+'명'
+   return {value,count,maxCapacity,capacity,image:cover?.image,label:seasons[season]+' 1박 '+value+' · 조건 일치 '+count+' · 객실 최대 '+capacity+' · 실시간 공실 미확인'}
  }
 }

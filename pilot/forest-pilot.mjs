@@ -39,7 +39,12 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
   filters.type='button';filters.id='pilot-filters';filters.className='forest-filter-trigger'
   filters.append(mapIcon(document,'filter'),document.createTextNode(' 필터'))
   filters.setAttribute('aria-haspopup','dialog')
-  let matches=null
+  let matches=null,matchingMetric=null
+  function roomFacts(forest){
+    const data=matchingMetric?.([forest.forestId])
+    if(!data)return null
+    return [['조건 일치',data.count],['1박 최저',data.value],['객실 최대',data.capacity],['실시간 공실','미확인']]
+  }
   const stays=mountStays(getRows,createForestSavedSync,(items,season)=>{
     ui.setWorkspace('search');ui.closeDetail();ui.setMode('map');ui.setSheet('split')
     applyRooms(items,season)
@@ -78,7 +83,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
   try { storage=sessionStorage } catch {}
   const returnStore=storage?createReturnStore({storage,key:"huyanghannun:host"}):null
   const badge=r=>[matches?.has(r.forestId)?matches.get(r.forestId).size+"개 객실":"",favorites.has(r.forestId)?'★ 즐겨찾기':'',comparison.has(r.forestId)?'비교함':''].filter(Boolean).join(' · ')
-  const metricIcon=label=>({'숙박':'bed','수용 인원':'users','거리':'locate','입장료':'price'}[label]||'info')
+  const metricIcon=label=>({'조건 일치':'bed','1박 최저':'price','객실 최대':'users','숙박':'bed','수용 인원':'users','거리':'locate','입장료':'price'}[label]||'info')
   const metricTone=(label,value)=>value==='정보 없음'||value==='미설정'?'muted':label==='숙박'?'accent':'normal'
   function card({forest:r},doc){
     const fragment=doc.createDocumentFragment()
@@ -99,7 +104,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
       fragment.append(node)
     }
     const metrics=doc.createElement('div');metrics.className='hn-card-metrics'
-    for(const [label,value] of [['숙박',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'정보 없음'],['수용 인원',r.capacity?String(r.capacity)+'명':'정보 없음'],['구분',typeLabel(r)],['거리',distanceLabel(r)||'미설정']]){
+    for(const [label,value] of roomFacts(r)??[['숙박',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'정보 없음'],['수용 인원',r.capacity?String(r.capacity)+'명':'정보 없음'],['구분',typeLabel(r)],['거리',distanceLabel(r)||'미설정']]){
       const metric=doc.createElement('span');metric.className='hn-metric'
       const k=doc.createElement('small'),v=doc.createElement('b');k.append(mapIcon(doc,metricIcon(label)),doc.createTextNode(label));v.textContent=value;metric.dataset.tone=metricTone(label,value);metric.append(k,v);metrics.append(metric)
     }
@@ -269,7 +274,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     card,
     decorateSavedCard:(button,{forest:r})=>appendSavedCard(button,{
       name:r.name,address:r.address,
-      metrics:[['숙박',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'정보 없음'],
+      metrics:roomFacts(r)??[['숙박',r.stayAvailable==='Y'?'가능':r.stayAvailable==='N'?'불가':'정보 없음'],
         ['수용 인원',r.capacity?String(r.capacity)+'명':'정보 없음'],['구분',typeLabel(r)],['거리',distanceLabel(r)||'미설정']],
       tags:[...(matches?.has(r.forestId)?[matches.get(r.forestId).size+'개 객실']:[]),...facilityLabels(r)]
     }),
@@ -296,7 +301,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
       }
       mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});openLinkActions(document,{title:forest.name,url})}})
       detailMetrics.replaceChildren()
-      for(const [label,value] of [['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){
+      for(const [label,value] of roomFacts(forest)??[['휴양림 구분',typeLabel(forest)],['수용 인원',forest.capacity?String(forest.capacity)+'명':'정보 없음'],['숙박',forest.stayAvailable==='Y'?'가능':forest.stayAvailable==='N'?'불가':'정보 없음'],['입장료',forest.admissionFee||'정보 없음']]){
         const cell=document.createElement('div');cell.className='hn-metric';const k=document.createElement('small'),v=document.createElement('b');k.append(mapIcon(document,metricIcon(label)),document.createTextNode(label));v.textContent=value;cell.dataset.tone=metricTone(label,value);cell.append(k,v);detailMetrics.append(cell)
       }
       directions.href=navigationLinks({name:forest.name,address:forest.address,point:{lat:forest.latitude,lng:forest.longitude}}).web
@@ -425,7 +430,8 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     finishInitialization(ok){ui.syncMapType();finishInitialization(ok)},
     select:id=>ui.controller.select(id,'marker'),
     restoreShared(state){if(!state)return;ui.syncMapType();ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
-    sync(rows,matched,chips){
+    sync(rows,matched,chips,metric=null){
+      matchingMetric=metric
       layout.update(rows.length,[['휴양림',rows.length+'곳'],['시·군·구',new Set(rows.map(r=>districtName(r.address)).filter(Boolean)).size+'개'],['숙박 가능',rows.filter(r=>r.stayAvailable==='Y').length+'곳'],['국립',rows.filter(r=>classify(r)==='national').length+'곳']])
       matches=matched
       if(matches)chips.push({label:'객실 검색 '+matches.size+'곳',remove:()=>applyRooms(null)})
