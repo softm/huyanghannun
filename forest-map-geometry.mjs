@@ -1,3 +1,5 @@
+// softm/hannun-map-web 0.4.62 @ e0ef4a35c5f78ffdf63eef01f3cce5b4eb6e7cbc src/marker-ranks.mjs
+import {visibleMarkerRanks} from './marker-ranks-0f26dc532e.mjs';
 const MAX=85.05112878;
 export function worldPoint(lat,lng,zoom){
   const scale=256*2**zoom, sin=Math.sin(Math.max(-MAX,Math.min(MAX,lat))*Math.PI/180);
@@ -13,17 +15,19 @@ export function viewportBounds(center,zoom,width,height){
   return [sw.longitude,sw.latitude,ne.longitude,ne.latitude];
 }
 // Grid in projected world pixels: deterministic and avoids disappearing identical-coordinate rows.
-export function clusterRows(rows,zoom,size=54,nearby=false){
+export function clusterRows(rows,zoom,size=54,nearby=false,bounds=null){
+  const ranks=visibleMarkerRanks(nearby?rows:[],r=>r.forestId,r=>!bounds||
+    (r.longitude>=bounds.west && r.longitude<=bounds.east && r.latitude>=bounds.south && r.latitude<=bounds.north));
   const groups=new Map();
-  for(const [index,r] of rows.entries()){
+  for(const r of rows){
     const p=worldPoint(r.latitude,r.longitude,zoom);
     const key=Math.floor(p.x/size)+':'+Math.floor(p.y/size);
     if(!groups.has(key))groups.set(key,{rows:[],x:0,y:0,ranks:[]});
     const g=groups.get(key);
-    if(nearby && index<5)g.ranks.push(index+1);
+    if(ranks.has(r.forestId))g.ranks.push(ranks.get(r.forestId));
     g.rows.push(r);g.x+=p.x;g.y+=p.y;
   }
-  return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows,ranks:g.ranks};});
+  return [...groups.values()].map(g=>{const p={x:g.x/g.rows.length,y:g.y/g.rows.length};return {...p,...geoPoint(p.x,p.y,zoom),rows:g.rows,ranks:g.ranks,rankedIds:g.rows.filter(r=>ranks.has(r.forestId)).map(r=>r.forestId)};});
 }
 
 // Fit the Korean mainland and Jeju with room for markers and controls.

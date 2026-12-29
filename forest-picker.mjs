@@ -16,8 +16,8 @@ export function createForestPicker(host,onSelect){
     }
   })
   return {
-    update(clusters,rows){
-      ranks=new Map(rows.slice(0,5).map((row,i)=>[row.forestId,i+1]))
+    update(clusters){
+      ranks=new Map(clusters.flatMap(g=>g.rankedIds.map((id,i)=>[id,g.ranks[i]])))
       groups=new Map(clusters.filter(g=>g.ranks.length).map(g=>[String(g.ranks[0]),g]))
     },
     open(group){return !!group.ranks.length && picker.open(String(group.ranks[0]))},

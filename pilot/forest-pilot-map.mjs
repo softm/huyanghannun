@@ -38,8 +38,8 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     if(disposed)return
     const next=new Map(),add=[],update=[],remove=[]
     const zoom=common.instance.getZoom(),nationwideZoom=nationwideView(host.clientWidth,host.clientHeight).zoom
-    const clusters=clusterRows(rows,zoom,54,saved.nearby)
-    picker.update(clusters,rows)
+    const clusters=clusterRows(rows,zoom,54,saved.nearby,saved.nearby?common.view().bounds:null)
+    picker.update(clusters)
     for(const g of clusters){
       const ids=g.rows.map(r=>r.forestId)
       const key=JSON.stringify([...ids].sort())
