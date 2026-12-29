@@ -38,3 +38,16 @@ test('marker only shows an image from a cheapest matching room',()=>{
  assert.equal(roomMetricFor(items,0)(['f']).image,null)
  assert.equal(roomMetricFor(items.slice(0,1),0)(['f']).image,'A.jpg')
 })
+test('same filtered room ids drive price, count and capacity, including unpriced rooms',()=>{
+ const a={id:'A',forest:{forestId:'x'},max:4,fees:[50000,75000,null,null]}
+ const b={...a,id:'B',max:8,fees:[null,null,null,null]}
+ const c={...a,id:'C',forest:{forestId:'y'},max:15}
+ for(const [season,value] of [[0,'50,000원~'],[1,'75,000원~'],[2,'요금 미확인']]){
+   const metric=roomMetricFor([a,a,b,c],season)(['x','x'])
+   assert.equal(metric.count,'2실')
+   assert.equal(metric.value,value)
+   assert.equal(metric.maxCapacity,8)
+   assert.match(metric.label,/실시간 공실 미확인/)
+ }
+ assert.equal(roomMetricFor([{...a,max:null}],0)(['x']).maxCapacity,null)
+})

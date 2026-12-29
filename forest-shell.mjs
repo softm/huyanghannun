@@ -244,7 +244,7 @@ function render(){
   for(const r of filtered)frag.append(rowButton(r));
   if(!filtered.length)frag.append(text('p','검색 조건에 맞는 휴양림이 없습니다.','empty'));
   list.replaceChildren(frag);
-  }else pilot.sync(filtered,matched,filterChips());
+  }else pilot.sync(filtered,matched,filterChips(),matched?roomMetric:null);
   status.textContent=(workspaceMode==='shared'?'선택 휴양림 ':'휴양림 ')+countText(filtered.length)+' / '+countText(rows.length);
   $('list-count').textContent=countText(filtered.length);
   // The shared UI already exposes a removable viewport filter.
@@ -491,7 +491,7 @@ function closeSupplement(){if(collectionShare?.isOpen){collectionShare.close();r
 function clearSharedView(){pilot?.returnToSearch()}
 
 async function main(){
-  if(document.documentElement.dataset.pilot==='0.4.57'){
+  if(document.documentElement.dataset.pilot==='0.4.63'){
     const box=document.createElement('label')
     box.append('시군구',district);region.closest('label').after(box)
 
@@ -570,6 +570,13 @@ async function main(){
     });
   }
   // Controls become useful immediately after the verified snapshot loads, independently of the SDK.
+  // Restore the filters before exposing the first list, even if the map SDK stalls.
+  const shared=pilot&&commonExplore.readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','district','type','stay','facility','q','order','extra','area']})
+  const stopTracking=new AbortController();
+  let changedSinceOpen=false;
+  if(shared)for(const name of ['pointerdown','keydown','input','change'])document.addEventListener(name,event=>{
+    if(event.isTrusted)changedSinceOpen=true;
+  },{capture:true,signal:stopTracking.signal});
   const mapTask=initializeMap().catch(e=>{map.textContent='지도 연결 실패 · 목록으로 검색할 수 있습니다';console.warn(e);});
   try{
     const data=await loadSnapshot(config.dataset);rows=data.rows;ready=true;updateComparison();updateFavoriteCount();
@@ -578,17 +585,8 @@ async function main(){
     document.body.dataset.dataVersion=data.manifest.dataVersion;
     if(config.dataset.latest)void refreshPhotos(data.manifest.dataVersion);
     if(config.dataset.latest)void refreshRooms(data.manifest.dataVersion);
-    populateFilters();render();
-  }catch(e){
-    dataStatus.dataset.state='error';dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
-    $('data-error').hidden=false;$('data-error').textContent=e.message;
-  }
-  document.querySelector('.hn-startup')?.remove()
-  await mapTask;
-  if(pilot){
-    const {readMapShareUrl}=await import('./shared/session.mjs')
-    const shared=readMapShareUrl(location.href,{includeCenter:true,filterKeys:['region','district','type','stay','facility','q','order','extra','area']})
-    if(shared&&ready){
+    populateFilters();
+    if(shared){
       for(const el of [region,type,stay,facility]){if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id];if(el===region)populateTypes(shared.filters?.type,shared.filters?.district||'')}
       query.value=shared.filters?.q||'';
       if(!query.value&&shared.id&&!Object.hasOwn(shared.filters||{},'q')){
@@ -600,13 +598,22 @@ async function main(){
       const limits=(shared.filters?.area||'').split(',').map(Number);
       const [west,south,east,north]=limits;
       if(limits.length===4&&limits.every(Number.isFinite)&&0<west&&west<east&&east<=180&&0<south&&south<north&&north<=90)activeBounds=limits;
-      render()
+    }
+    render();
+    if(shared)pilot.restoreShared({...shared,id:null});
+  }catch(e){
+    dataStatus.dataset.state='error';dataStatus.textContent='데이터 확인 실패';status.textContent='데이터 연결 실패';
+    $('data-error').hidden=false;$('data-error').textContent=e.message;
+  }
+  document.querySelector('.hn-startup')?.remove()
+  await mapTask;
+  if(shared&&ready&&!changedSinceOpen){
       if(shared.mapType)adapter?.setMapType?.(shared.mapType)
       if(shared.center)adapter?.setView?.({center:shared.center,zoom:shared.zoom});else if(region.value||district.value)fitRegion()
       await new Promise(resolve=>requestAnimationFrame(resolve))
-      pilot.restoreShared(shared)
-    }
+      if(!changedSinceOpen)pilot.restoreShared(shared)
   }
+  stopTracking.abort();
   if(locationPoint&&!addressLabel)adapter?.setLocation?.(locationPoint);if(pendingRegionFit)fitRegion();if(ready){$('research').disabled=!bounds;render();if(pendingResults)fitResults();}
   pilot?.finishInitialization(ready);
   if(pilot&&ready){
