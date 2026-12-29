@@ -81,6 +81,11 @@ async function check(width,height){
     }
     if(width>1000){assert.equal(await $('.hn-result-nav button').allTextContents().then(labels=>labels.map(s=>s.trim()).join(',')),'휴양림찾기,즐겨찾기,비교함,맞춤찾기');assert.equal(await $('.hn-regions select').count(),2);assert.equal(await $('.hn-stats b').count(),4)}
     assert.equal(await $('[data-hannun-map]').getAttribute('data-mode'),'list')
+    if(width>1000){
+      assert.ok(await $('#query').evaluate(n=>n.clientWidth>=140),'desktop list keyword width')
+      assert.ok(await $('#pilot-filters').evaluate(n=>n.scrollWidth<=n.clientWidth+1),'filter count fits')
+      assert.equal(await $('.hn-regions select:visible').count(),2)
+    }
     assert.ok(await page.evaluate(()=>document.querySelector('.hn-list').getBoundingClientRect().bottom<=innerHeight))
     for(const view of ['rows','compact','cards']){
       await $('.hn-views [data-view='+view+']').click()
