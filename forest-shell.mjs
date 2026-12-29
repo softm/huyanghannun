@@ -250,7 +250,7 @@ function render(){
   // The shared UI already exposes a removable viewport filter.
   $('area-status').textContent=activeBounds?(pilot?'':'지도 영역 적용 중'):addressLabel?'검색 주소 기준':'';
   $('clear-area').hidden=Boolean(pilot)||!activeBounds;
-  adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
+  adapter?.render(filtered,selectedId,{favorites,comparison,nearby:workspaceMode==='search'&&!!locationPoint&&!addressLabel,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
 }
 function addField(dl,label,v){dl.append(text('dt',label),text('dd',value(v)));}
 function link(parent,href,label){const a=text('a',label);a.href=href;if(!href.startsWith('tel:')){a.target='_blank';a.rel='noopener noreferrer';}parent.append(a);}
@@ -295,7 +295,7 @@ function showDetail(r){
 function select(r,focus){
   locationViewport?.cancel();resultFit?.cancel()
   if(pilot){pilot.select(r.forestId);return;}
-  selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});syncSelection(true);showDetail(r);
+  selectedId=r.forestId;adapter?.select(r,{focus});adapter?.render(filtered,selectedId,{favorites,comparison,nearby:workspaceMode==='search'&&!!locationPoint&&!addressLabel,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});syncSelection(true);showDetail(r);
 }
 function cancelArea(){locationViewport?.cancel();if(autoArea)activeBounds=null;autoArea=false}
 function onBounds(b,userMove=false){
@@ -565,7 +565,7 @@ async function main(){
       focus:(r,focus,preserveZoom,markerRect)=>{
         selectedId=r?.forestId??null;
         if(r)adapter?.select(r,{focus,preserveZoom,markerRect});else adapter?.releaseFocus?.();
-        adapter?.render(filtered,selectedId,{favorites,comparison,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
+        adapter?.render(filtered,selectedId,{favorites,comparison,nearby:workspaceMode==='search'&&!!locationPoint&&!addressLabel,roomMetric:workspaceMode==='search'&&roomMatches?roomMetric:null});
       }
     });
   }

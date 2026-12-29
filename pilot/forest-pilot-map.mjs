@@ -22,8 +22,11 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
       const label=visual.label?'<span class="hn-facility-label">'+esc(visual.label)+'</span>':''
       const badge=visual.badge?.text?'<span class="hn-saved-marker-badge" title="'+esc(visual.badge.label)+'">'+esc(visual.badge.text)+'</span>':''
       const metric=visual.metric?.placement?createMarkerMetric(document,visual.metric).outerHTML:''
-      const title=[single?g.rows[0]?.name:g.ids.length+'개 휴양림',visual.metric?.label].filter(Boolean).join(' · ')
-      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+('aria-label="'+esc(title)+'"')+'>'+esc(single?visual.symbol:g.ids.length) +label+badge+metric+'</span>'
+      const ranks=visual.ranks
+      const chip=ranks.length?'<b class="hn-rank-chip">'+ranks.join('·')+'위</b>':''
+      const rankAttr=ranks.length?' data-hn-rank="'+ranks[0]+'"':''
+      const title=[ranks.length?ranks.join('·')+'위':'',single?g.rows[0]?.name:g.ids.length+'개 휴양림',visual.metric?.label].filter(Boolean).join(' · ')
+      const content='<span data-naver-marker="'+id+'" data-count="'+g.ids.length+'" data-hn-marker-color="'+visual.color+'" data-hn-marker-shape="'+visual.shape+'" class="naver-marker hn-facility-marker '+(single?'naver-single':'naver-cluster')+(g.selected?' selected-marker':'')+'" '+('aria-label="'+esc(title)+'"')+rankAttr+'>'+chip+esc(single?visual.symbol:g.ids.length) +label+badge+metric+'</span>'
       return {content,anchor:new maps.Point(single?14:18,single?14:18)}
     }
   })
@@ -33,11 +36,12 @@ export function createForestPilotMap(host,onSelect,onBounds=()=>{},onGroup=()=>{
     if(disposed)return
     const next=new Map(),add=[],update=[],remove=[]
     const zoom=common.instance.getZoom(),nationwideZoom=nationwideView(host.clientWidth,host.clientHeight).zoom
-    for(const g of clusterRows(rows,zoom)){
+    for(const g of clusterRows(rows,zoom,54,saved.nearby)){
       const ids=g.rows.map(r=>r.forestId)
       const key=JSON.stringify([...ids].sort())
       const categories=new Set(g.rows.map(classify)),category=categories.size===1?[...categories][0]:''
       const visual=facilityMarkerStyle({category,name:g.rows[0]?.name,zoom,nationwideZoom,selected:ids.includes(selected),single:ids.length===1,palette:forestMarkerPalette})
+      visual.ranks=g.ranks
       visual.metric=saved.roomMetric?.(ids)
       visual.badge=savedMarkerBadge({saved:ids.filter(id=>saved.favorites.has(id)).length,compared:ids.filter(id=>saved.comparison.has(id)).length})
       const item={key,ids,point:point(g),selected:ids.includes(selected),rows:g.rows,visual}

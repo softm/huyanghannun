@@ -47,7 +47,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
     if(visitPlan){const xy=p=>{const v=worldPoint(p.lat,p.lng,zoom);return [v.x-left,v.y-top]},line=document.createElementNS(svgNS,'polyline');line.setAttribute('points',visitPlan.path.map(p=>xy(p).join(',')).join(' '));line.setAttribute('fill','none');line.setAttribute('stroke',visitPlan.kind==='road'?'#6d35dc':'#7855a4');line.setAttribute('stroke-width','5');if(visitPlan.kind!=='road')line.setAttribute('stroke-dasharray','7 6');routeLayer.append(line);
      visitPlan.stops.forEach((r,i)=>{const [x,y]=xy(r.point),circle=document.createElementNS(svgNS,'circle'),num=document.createElementNS(svgNS,'text');circle.setAttribute('cx',x);circle.setAttribute('cy',y-18);circle.setAttribute('r','12');circle.setAttribute('fill','#6d35a4');circle.setAttribute('stroke','#fff');num.setAttribute('x',x);num.setAttribute('y',y-13);num.setAttribute('fill','#fff');num.setAttribute('text-anchor','middle');num.setAttribute('font-size','13');num.textContent=String(i+1);routeLayer.append(circle,num)})
     }
-    const clusters=clusterRows(rows,zoom)
+    const clusters=clusterRows(rows,zoom,54,saved.nearby)
     const metrics=new Map()
     const layout=saved.roomMetric&&commonExplore?.placeMarkerMetrics(clusters.map(g=>{
       const ids=g.rows.map(r=>r.forestId),metric=saved.roomMetric(ids)
@@ -68,6 +68,12 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
       b.title=one?group[0].name+' · '+typeLabel(group[0]):group.length+'개 휴양림';
       const metric=metrics.get(g),placement=layout?.get(g)
       if(metric){if(placement)b.append(commonExplore.createMarkerMetric(document,{...metric,placement}));b.title+=' · '+metric.label}
+      if(g.ranks.length){
+        b.dataset.hnRank=String(g.ranks[0]);
+        const text=g.ranks.join('·')+'위';
+        b.append(make('b','hn-rank-chip',text));
+        b.title=text+' · '+b.title;
+      }
       b.setAttribute('aria-label',b.title);
       b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
       markerLayer.append(b);

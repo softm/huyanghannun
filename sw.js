@@ -1,5 +1,5 @@
-const CACHE='huyang-shell-b2335db92be825b3';
-const FILES=['./','index.html','forest-theme.css','detail-cards-71e1e035f3.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-categories.mjs','forest-rooms.mjs','forest-stays.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg','discovery-84b3e380a9.mjs','discovery-84b3e380a9.css','result-tools-8c7e70aade.css','result-tools-8c7e70aade.mjs'];
+const CACHE='huyang-shell-da68ee5a85e6fa01';
+const FILES=['./','index.html','forest-theme.css','ranked-markers-1d7493f446.css','detail-cards-71e1e035f3.css','forest-shell.mjs','forest-state.mjs','forest-discovery.mjs','forest-national-index.mjs','forest-photos.mjs','forest-categories.mjs','forest-rooms.mjs','forest-stays.mjs','forest-data.mjs','forest-map.mjs','forest-map-geometry.mjs','forest-preview-map.mjs','forest-config.mjs','manifest.webmanifest','icon.svg','discovery-84b3e380a9.mjs','discovery-84b3e380a9.css','result-tools-8c7e70aade.css','result-tools-8c7e70aade.mjs'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const keys=await caches.keys();

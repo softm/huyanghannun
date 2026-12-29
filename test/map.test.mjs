@@ -6,3 +6,12 @@ import {nationwideView} from '../forest-map-geometry.mjs';
 test('nationwide viewport fits Jeju and northern records on desktop and mobile',()=>{
  for(const [w,h] of [[830,580],[364,405],[320,360]]){const v=nationwideView(w,h),b=viewportBounds(v.center,v.zoom,w,h);assert.ok(b[0]<125.995&&b[1]<33.291&&b[2]>129.368&&b[3]>38.325,JSON.stringify({v,b}));}
 });
+
+test('nearby ranks follow results through cluster split and clear outside location mode',()=>{
+ const rows=Array.from({length:7},(_,i)=>({forestId:String(i),latitude:37.6,longitude:127.5+i*.001}));
+ const ranks=(points,zoom,nearby)=>clusterRows(points,zoom,54,nearby).flatMap(g=>g.ranks);
+ assert.deepEqual(ranks(rows,6,true),[1,2,3,4,5]);
+ assert.deepEqual(ranks(rows,17,true),[1,2,3,4,5]);
+ assert.deepEqual(ranks(rows.slice(3,5),17,true),[1,2]);
+ assert.deepEqual(ranks(rows,17,false),[]);
+});
