@@ -1,9 +1,11 @@
+import {createForestPicker} from './forest-picker.mjs';
 import {worldPoint,geoPoint,viewportBounds,clusterRows,nationwideView} from './forest-map-geometry.mjs';
 import {typeLabel,classify,forestMarkerPalette} from './forest-state.mjs';
 
 // Lightweight development map: visible OSM tiles only, no offline tile cache/prefetch.
 // Coordinates and clusters remain available if network tiles are unavailable.
 export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,commonExplore){
+  const picker=createForestPicker(host,onSelect);
   let center={latitude:36.5,longitude:127.8},zoom=7,rows=[],selected=null,drag=null,userPoint=null,focusReturn=null,visitPlan=null;
   const make=(tag,cls,txt)=>Object.assign(document.createElement(tag),{className:cls,...(txt?{textContent:txt}:{})});
   host.replaceChildren();host.classList.add('preview-map');
@@ -48,6 +50,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
      visitPlan.stops.forEach((r,i)=>{const [x,y]=xy(r.point),circle=document.createElementNS(svgNS,'circle'),num=document.createElementNS(svgNS,'text');circle.setAttribute('cx',x);circle.setAttribute('cy',y-18);circle.setAttribute('r','12');circle.setAttribute('fill','#6d35a4');circle.setAttribute('stroke','#fff');num.setAttribute('x',x);num.setAttribute('y',y-13);num.setAttribute('fill','#fff');num.setAttribute('text-anchor','middle');num.setAttribute('font-size','13');num.textContent=String(i+1);routeLayer.append(circle,num)})
     }
     const clusters=clusterRows(rows,zoom,54,saved.nearby)
+    picker.update(clusters,rows)
     const metrics=new Map()
     const layout=saved.roomMetric&&commonExplore?.placeMarkerMetrics(clusters.map(g=>{
       const ids=g.rows.map(r=>r.forestId),metric=saved.roomMetric(ids)
@@ -75,7 +78,7 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
         b.title=text+' · '+b.title;
       }
       b.setAttribute('aria-label',b.title);
-      b.addEventListener('click',()=>{if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
+      b.addEventListener('click',()=>{if(picker.open(g))return;if(one)onSelect(group[0]);else if(zoom<15){center={latitude:g.latitude,longitude:g.longitude};zoom=Math.min(17,zoom+2);draw();}else onGroup(group);});
       markerLayer.append(b);
     }
     if(userPoint){
@@ -141,5 +144,5 @@ export function createPreviewMap(host,onSelect,onBounds,onGroup,tileTemplate,com
   viewport.addEventListener('keydown',e=>{if(e.target!==viewport)return;const commands={ArrowLeft:()=>pan(80,0),ArrowRight:()=>pan(-80,0),ArrowUp:()=>pan(0,80),ArrowDown:()=>pan(0,-80),'+':()=>changeZoom(1),'=':()=>changeZoom(1),'-':()=>changeZoom(-1)};if(commands[e.key]){e.preventDefault();commands[e.key]();}});
   const observer=new ResizeObserver(()=>draw());observer.observe(viewport);
   resetView();
-  return {view(){const [west,south,east,north]=viewportBounds(center,zoom,viewport.clientWidth,viewport.clientHeight);return {center:{lat:center.latitude,lng:center.longitude},zoom,width:viewport.clientWidth,height:viewport.clientHeight,bounds:{west,south,east,north}}},setView(v){center={latitude:v.center.lat,longitude:v.center.lng};zoom=v.zoom;clamp();draw()},zoomBy:changeZoom,setVisitRoute(plan){visitPlan=plan;draw({tilesChanged:false,notify:false})},render(next,id,flags=saved){rows=next;selected=id;saved=flags;draw({tilesChanged:false,notify:false});},releaseFocus(){const saved=focusReturn;focusReturn=null;if(saved&&zoom===saved.zoom&&center.latitude===saved.after.latitude&&center.longitude===saved.after.longitude){center=saved.before;draw()}},select(r,{focus=true,preserveZoom=false,markerRect}={}){selected=r.forestId;if(focus){focusReturn=null;center={latitude:r.latitude,longitude:r.longitude};zoom=preserveZoom?zoom:Math.max(zoom,12);clamp();}if(markerRect&&markerRect.width>=48&&markerRect.height>=48){const p=worldPoint(r.latitude,r.longitude,zoom),c=worldPoint(center.latitude,center.longitude,zoom),x=p.x-c.x+viewport.clientWidth/2,y=p.y-c.y+viewport.clientHeight/2;if(x<markerRect.left||x>markerRect.right||y<markerRect.top||y>markerRect.bottom){const before={...center};center=geoPoint(c.x+x-(markerRect.left+markerRect.right)/2,c.y+y-(markerRect.top+markerRect.bottom)/2,zoom);clamp();focusReturn={before,after:{...center},zoom};}}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){const target=commonExplore?.currentLocationView({lat:point.latitude,lng:point.longitude},zoom);center=target?{latitude:target.center.lat,longitude:target.center.lng}:{...point};zoom=target?.zoom??8;}draw();},resize(){draw();},reset:resetView,destroy(){observer.disconnect();}};
+  return {view(){const [west,south,east,north]=viewportBounds(center,zoom,viewport.clientWidth,viewport.clientHeight);return {center:{lat:center.latitude,lng:center.longitude},zoom,width:viewport.clientWidth,height:viewport.clientHeight,bounds:{west,south,east,north}}},setView(v){center={latitude:v.center.lat,longitude:v.center.lng};zoom=v.zoom;clamp();draw()},zoomBy:changeZoom,setVisitRoute(plan){visitPlan=plan;draw({tilesChanged:false,notify:false})},render(next,id,flags=saved){rows=next;selected=id;saved=flags;draw({tilesChanged:false,notify:false});},releaseFocus(){const saved=focusReturn;focusReturn=null;if(saved&&zoom===saved.zoom&&center.latitude===saved.after.latitude&&center.longitude===saved.after.longitude){center=saved.before;draw()}},select(r,{focus=true,preserveZoom=false,markerRect}={}){selected=r.forestId;if(focus){focusReturn=null;center={latitude:r.latitude,longitude:r.longitude};zoom=preserveZoom?zoom:Math.max(zoom,12);clamp();}if(markerRect&&markerRect.width>=48&&markerRect.height>=48){const p=worldPoint(r.latitude,r.longitude,zoom),c=worldPoint(center.latitude,center.longitude,zoom),x=p.x-c.x+viewport.clientWidth/2,y=p.y-c.y+viewport.clientHeight/2;if(x<markerRect.left||x>markerRect.right||y<markerRect.top||y>markerRect.bottom){const before={...center};center=geoPoint(c.x+x-(markerRect.left+markerRect.right)/2,c.y+y-(markerRect.top+markerRect.bottom)/2,zoom);clamp();focusReturn={before,after:{...center},zoom};}}draw();},setLocation(point){userPoint=point;if(point&&point.latitude>=32&&point.latitude<=40&&point.longitude>=123&&point.longitude<=133){const target=commonExplore?.currentLocationView({lat:point.latitude,lng:point.longitude},zoom);center=target?{latitude:target.center.lat,longitude:target.center.lng}:{...point};zoom=target?.zoom??8;}draw();},resize(){draw();},reset:resetView,destroy(){picker.close();observer.disconnect();}};
 }
