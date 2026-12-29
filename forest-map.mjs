@@ -37,8 +37,9 @@ export function createForestMap(host,onSelect,onBounds=()=>{},onGroup=()=>{},opt
     if(destroyed)return;
     clearMarkers();
     const zoom=map.getZoom();
-    const clusters=clusterRows(rows,zoom,54,nearby);
-    picker.update(clusters,rows);
+    const box=map.getBounds(),sw=box.getSW(),ne=box.getNE();
+    const clusters=clusterRows(rows,zoom,54,nearby,{west:sw.lng(),south:sw.lat(),east:ne.lng(),north:ne.lat()});
+    picker.update(clusters);
     for(const g of clusters){
       const one=g.rows.length===1,active=g.rows.some(r=>r.forestId===selected),position=new maps.LatLng(g.latitude,g.longitude);
       const id=one?encodeURIComponent(g.rows[0].forestId):'cluster';
