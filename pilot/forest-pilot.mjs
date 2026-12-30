@@ -1,3 +1,4 @@
+import {attachFilterShell} from './required-filter-0.4.64.js';
 import {openLinkActions} from './shared/link-actions.mjs'
 import {mountStays} from './forest-stays.mjs'
 import {catalogFor} from './forest-rooms.mjs'
@@ -132,6 +133,8 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
   const set=(e,v)=>{if(e.type==='checkbox')e.checked=v;else e.value=v};
   const clear=document.createElement('button');
   clear.type='button';clear.className='forest-clear-filters';clear.textContent='필터 초기화';apply.before(clear)
+  attachFilterShell({panel:popup,triggers:[filters],header:popup.querySelector('header'),
+    footer:popup.querySelector('footer'),submit:apply,active:()=>popup.dataset.scope==='filter'})
   let draft=null;
   function openPanel(kind,trigger){
     const scope=kind==='sort'?'sort':['search','region'].includes(kind)?'search':'filter';
