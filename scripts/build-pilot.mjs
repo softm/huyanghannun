@@ -52,4 +52,4 @@ console.log('Isolated pilot',lock.tag,lock.commit,Object.keys(lock.files).length
 // Only the alternate entry loads the pinned entity views.
 import {buildEntityRoute} from './entity/route.mjs'
 await copyFile('pilot/entity-profile.mjs',join(out,'entity-profile.mjs'))
-await buildEntityRoute(out,'#287342')
+await buildEntityRoute(out,'#287342','https://huyanghannun.softm.net/')

@@ -269,8 +269,8 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
       {icon:'locate',label:'주소로 주변 찾기',run:()=>tools.open(query.value)},
       {icon:'mic',label:'음성으로 검색',run:()=>tools.open('',true)},
       ...(document.querySelector('link[rel="canonical"]') ? [
-        {icon:'map',label:'지역별 휴양림',run:()=>location.assign('./region/')},
-        {section:'help',icon:'info',label:'자주 묻는 질문',run:()=>location.assign('./guide/')}
+        {icon:'map',label:'지역별 휴양림',run:()=>location.assign(entry?'./new/region/':'./region/')},
+        {section:'help',icon:'info',label:'자주 묻는 질문',run:()=>location.assign(entry?'./new/guide/':'./guide/')}
       ] : []),
       {section:'help',icon:'refresh',label:'앱 설치 및 업데이트',run:()=>pwa.open()}
     ],
@@ -310,7 +310,9 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
           catalog.load=async()=>{const data=await load();return {...data,items:data.items.filter(item=>ids.has(item.id))}}
         }
         mountDetailCatalog(rooms,catalog)
-        rooms.append(navButton('price','이 휴양림 객실 가격 비교',()=>stays.open(forest.name)))
+        const compareRooms=navButton('price','이 휴양림 객실 가격 비교',()=>stays.open(forest.name))
+        compareRooms.dataset.roomCompare=''
+        rooms.append(compareRooms)
       }
       mountDetailTools(detailTools,{name:forest.name,address:forest.address,officialUrl:forest.officialUrl,photoGrid:true,photos:forestPhotos(forest).map(p=>({...p,category:classifyForestPhoto(p.label,photoCategory)})),onReport:()=>reportFor([forest]),onExpand:()=>host.querySelector('.hn-expand').click(),onStatus:message=>ui.toast(message),onShare:async()=>{const url=createMapShareUrl(location.href,{id:forest.forestId,mode:'map'},{includeCenter:false});openLinkActions(document,{title:forest.name,url})}})
       detailMetrics.replaceChildren()

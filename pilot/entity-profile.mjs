@@ -38,7 +38,14 @@ export function connect({mountEntityWorkspace,metric,badge,group,row,link},
   }
   const view=mountEntityWorkspace({list,dialog,primary:'.hn-row',key:r=>r.forestId,describe,
     change:(kind,r)=>ui.toast((kind==='favorite'?changeFavorite(r):changeComparison(r)).message),
-    close:()=>ui.closeDetail(),more:'객실 사진 · 가격 비교 · 시설 상세'})
+    close:()=>ui.closeDetail(),shortcuts:[
+      {label:'객실 사진·정원',selector:'.hn-detail-catalog',icon:'list'},
+      {label:'객실 가격 비교',selector:'[data-room-compare]',icon:'price',click:true},
+      {label:'주소 복사',selector:'[aria-label="주소 복사"]',icon:'copy',click:true},
+      {label:'공유',selector:'.hn-detail-tool-bar [aria-label="공유"]',icon:'share',click:true},
+      {label:'보고서',selector:'.hn-detail-tool-bar [aria-label="보고서"]',icon:'report',click:true},
+      {label:'공식 홈페이지',selector:'.hn-detail-tool-bar a',icon:'external',click:true}
+    ],more:'객실 사진 · 가격 비교 · 시설 상세'})
   return {...view,
     filter(matches,metric){
       active=matches

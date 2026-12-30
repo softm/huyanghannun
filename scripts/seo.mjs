@@ -1,3 +1,7 @@
+import {buildEntityPages} from './entity/route.mjs';
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+import {buildEntityRoute} from './entity/route.mjs';
 import {createSite,groupRegions,esc,link} from './seo-library.mjs';
 const base='https://huyanghannun.softm.net/';
 const source='https://www.foresttrip.go.kr/';
@@ -28,4 +32,6 @@ export async function buildSeo(out,rows,version){
     ['방문 전 무엇을 확인하나요?','운영기관 공지에서 휴장일, 입실 시간, 주차 요금, 바비큐 및 반려동물 관련 이용 규정을 확인하세요.']
   ]});
   console.log('SEO',await site.finish({summary,links:[['','지도'],root,['guide/','이용 FAQ'],[source,'숲나들e']],note:'공공데이터 기반 시설 안내입니다. 실시간 예약 현황은 제공하지 않습니다.'}));
+  if(existsSync(join(out,'index.html')))await buildEntityRoute(out,'#287342',base)
+  await buildEntityPages(out,base)
 }
