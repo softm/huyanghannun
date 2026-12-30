@@ -526,6 +526,7 @@ async function main(){
           locationStatus('현재 위치 표시 · 객실 검색 결과')
         }
         roomMetric=roomMetricFor(items,season)
+        roomMetric.season=Number(season)
         roomMatches=new Map()
         for(const item of items){
           const id=item.forest.forestId
@@ -559,7 +560,7 @@ async function main(){
       },
       captureService:()=>({filters:captureFilters(),searchWorkspace,workspaceMode,savedKind,sharedCollection}),
       restoreService:state=>{savedKind=state.savedKind==="comparison"?"comparison":"favorites";applyFilters(state.filters);searchWorkspace=state.searchWorkspace??null;workspaceMode=state.workspaceMode??'search';sharedCollection=state.sharedCollection??null;selectedId=null;render()},
-      refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;populateFilters();dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
+      refreshData:async()=>{const data=await loadSnapshot(config.dataset);rows=data.rows;refreshSupplement(data);populateFilters();dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);render()},
       zoomBy:delta=>adapter?.zoomBy?.(delta),
       mapType:()=>{if(!adapter?.setMapType)return false;return adapter.setMapType(adapter.getMapType?.()==='normal'?'hybrid':'normal')},
       focus:(r,focus,preserveZoom,markerRect)=>{
@@ -583,8 +584,7 @@ async function main(){
     dataStatus.textContent=(data.offline?'오프라인 · ':'')+'검증 데이터 '+countText(rows.length);
     dataStatus.title='Worker '+data.manifest.dataVersion+' · '+data.manifest.generatedAt;
     document.body.dataset.dataVersion=data.manifest.dataVersion;
-    if(config.dataset.latest)void refreshPhotos(data.manifest.dataVersion);
-    if(config.dataset.latest)void refreshRooms(data.manifest.dataVersion);
+    refreshSupplement(data);
     populateFilters();
     if(shared){
       for(const el of [region,type,stay,facility]){if(shared.filters?.[el.id]!=null&&[...el.options].some(o=>o.value===shared.filters[el.id]))el.value=shared.filters[el.id];if(el===region)populateTypes(shared.filters?.type,shared.filters?.district||'')}
@@ -633,3 +633,8 @@ mountDiscoveryControls(document,{count:'#list-count',filter:'button[aria-label="
 
 var resultTools=mountResultTools($('list-count').parentElement,{compare:()=>$('compare-open').click()});
 resultTools.sync(comparison.size);
+
+async function refreshSupplement(data){
+  if(config.dataset.latest)await Promise.all([refreshPhotos(data.manifest.dataVersion),refreshRooms(data.manifest.dataVersion)])
+  if(rows===data.rows)void pilot?.entityData?.(rows,data.manifest.dataVersion)
+}

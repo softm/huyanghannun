@@ -42,9 +42,9 @@ export function catalogFor(forest,fetchSite=read,classify=label=>label){
  }}
 }
 
-export async function roomRows(forests){
+export async function roomRows(forests,expectedDataset){
  const data=await read('search')
- if(data.schema!==1||data.dataset!==index.dataset)throw Error('index version mismatch')
+ if(data.schema!==1||data.dataset!==index.dataset||(expectedDataset&&data.dataset!==expectedDataset))throw Error('index version mismatch')
  const seen=new Set(),rows=[]
  for(const forest of forests){
    const ref=index.items[forest.forestId]
