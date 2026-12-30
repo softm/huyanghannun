@@ -12,6 +12,8 @@ sdkUrl(key);
 execFileSync(process.execPath,[resolve('scripts/build-pilot.mjs'),process.argv[2]||'.map-web'],{stdio:'inherit'});
 await rm(out,{recursive:true,force:true});
 await cp(resolve('.pilot'),out,{recursive:true});
+// Play policy URLs must be published even though they are not offline app-shell assets.
+await cp(resolve('privacy.html'),join(out,'privacy.html'));
 const htmlPath=join(out,'index.html');
 const html=await readFile(htmlPath,'utf8');
 assert.ok(html.includes('data-pilot="0.4.63"')&&html.includes('<meta name="robots" content="noindex,nofollow">'),'Expected verified pilot markup');
