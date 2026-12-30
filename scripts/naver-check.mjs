@@ -258,6 +258,20 @@ async function run({mobile=false,deny=false,pinchOnly=false}={}){
       await page.locator('#pilot-filters').click();
     }
   }
+  if(pilot&&mock){
+    const result=await page.evaluate(()=>{
+      const select=document.getElementById('stay');
+      const original=select.value;
+      select.value='yes';
+      select.dispatchEvent(new Event('change',{bubbles:true}));
+      document.querySelector('.hn-filter-close').click();
+      document.getElementById('pilot-filters').click();
+      return {original,restored:select.value};
+    });
+    assert.equal(result.restored,result.original,'same-frame close/reopen must discard draft');
+    await page.waitForTimeout(100);
+    assert.equal(await page.locator('#stay').inputValue(),result.original);
+  }
   await page.locator('#locate').click();
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('18건 / 217건'));
   assert.ok(await page.locator(locationMarker).count());

@@ -137,6 +137,9 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     footer:popup.querySelector('footer'),submit:apply,active:()=>popup.dataset.scope==='filter'})
   let draft=null;
   function openPanel(kind,trigger){
+    if(popup.open)return;
+    // Native dialog close events may arrive after a second open in WebView.
+    discardDraft();
     const scope=kind==='sort'?'sort':['search','region'].includes(kind)?'search':'filter';
     popup.dataset.scope=scope;
     popup.querySelector('h2').textContent={search:'휴양림 검색 · 지역',filter:'휴양림 필터',sort:'결과 정렬'}[scope];
@@ -168,13 +171,16 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     if(scope==='search')query.value=filterQuery.value;
     applyPanel(scope);
   },true);
-  popup.addEventListener('close',()=>{
+  function discardDraft(){
     if(!draft)return;
     const {scope,inputs,original}=draft;draft=null;
     if(scope==='search'){
       $('region').value=original[0];populateTypes(original[2],original[1]);syncFilterQuery();
     }else inputs.forEach((el,i)=>set(el,original[i]));
-  });
+  }
+  popup.querySelector('.hn-filter-close').addEventListener('click',discardDraft,true);
+  popup.addEventListener('cancel',discardDraft);
+  popup.addEventListener('close',()=>{if(!popup.open)discardDraft()});
   filterQuery.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.isComposing){event.preventDefault();apply.click()}})
   query.setAttribute('aria-label','휴양림명·주소·지역')
   const tools=mountSearchTools(document,{
