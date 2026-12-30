@@ -1,3 +1,6 @@
+const entry=document.documentElement.dataset.entity
+const adapter=entry?await import(new URL(entry,document.baseURI)):null
+const profile=entry?await import('./entity-profile.mjs'):null
 import {attachFilterShell} from './required-filter-0.4.64.js';
 import {openLinkActions} from './shared/link-actions.mjs'
 import {mountStays} from './forest-stays.mjs'
@@ -207,6 +210,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     app.setWorkspace('saved')
   }
   const destinations=createCollectionMenu(kind=>enterSaved(ui,kind))
+  let entityView,entityRows
   const ui=mountMapUI(host,{
     savedCards:true,savedIcon:'heart',savedLabel:'즐겨찾기',openSaved:enterSaved,
     mobileFilters:[['region','지역','locate'],['stay','숙박','bed'],['sort','정렬','list']].map(([id,label,icon])=>({
@@ -316,10 +320,15 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
       directions.href=navigationLinks({name:forest.name,address:forest.address,point:{lat:forest.latitude,lng:forest.longitude}}).web
       const tel=String(forest.phone??'').replace(/[^\d+]/g,'');phone.hidden=!/^\+?\d{7,15}$/.test(tel)
       if(!phone.hidden)phone.href='tel:'+tel;else phone.removeAttribute('href')
+      entityView?.show(forest)
       return body
     },
     reposition(row,rect){if(row?.forest&&rect)focus(row.forest,false,true,rect)},
     render(state,{markerRect}){
+      if(entityView&&entityRows!==state.items){
+        entityRows=state.items
+        entityView.render(state.items.map(item=>item.forest),ui.root.querySelectorAll('.hn-list .hn-row-wrap'))
+      }
       if(state.reason==='layout')return
       if(state.selectedId){
         const row=catalog.find(r=>r.forestId===state.selectedId)
@@ -343,6 +352,12 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
   workspace.hidden=true
   new MutationObserver(()=>ui.syncMapType()).observe($('map-provider'),{attributes:true,attributeFilter:['data-state']})
   const root=ui.root
+  if(adapter)entityView=profile.connect(adapter,{ui,favorites,comparison,changeFavorite,distanceLabel,
+    changeComparison(forest){
+      const result=changeComparison(forest)
+      if(matchMedia('(max-width:1000px)').matches)tray?.collapse()
+      return result
+    }})
   for(const [id,label] of [['region','지역'],['sort','정렬']]){
     const shortcut=navButton(id==='region'?'locate':'list',label,()=>{openPanel(id,shortcut)})
     shortcut.classList.add('forest-quick');shortcut.dataset.panel=id
@@ -429,6 +444,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
   $('detail-close').onclick=()=>ui.closeDetail()
   return {
     receiveRooms:stays.receive,
+    entityData:(rows,dataset)=>entityView?.load(rows,dataset),
     openLocationSettings(){locationHelp.setDenied(true);settingsTrigger.click()},
     locationToast:message=>ui.toast(message),
     refreshCompareTray:()=>{tray.update(comparisonItems());refreshSavedWorkspace()},
@@ -441,6 +457,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
     restoreShared(state){if(!state)return;ui.syncMapType();ui.setMode(state.mode);ui.setView(state.listView);if(state.id)ui.controller.select(state.id,'marker')},
     sync(rows,matched,chips,metric=null){
       matchingMetric=metric
+      entityView?.filter(matched,metric)
       layout.update(rows.length,[['휴양림',rows.length+'곳'],['시·군·구',new Set(rows.map(r=>districtName(r.address)).filter(Boolean)).size+'개'],['숙박 가능',rows.filter(r=>r.stayAvailable==='Y').length+'곳'],['국립',rows.filter(r=>classify(r)==='national').length+'곳']])
       matches=matched
       if(matches)chips.push({label:'객실 검색 '+matches.size+'곳',remove:()=>applyRooms(null)})
@@ -453,6 +470,7 @@ export function mountForestPilot({populateTypes,applyPanel,savedBriefing,savedKi
       if(restoringAccount)return
       // Updating a saved flag must preserve the open detail and its return target.
       if(same && root.querySelector('.hn-detail').open){
+        entityView?.refresh()
         root.querySelectorAll('.hn-row em').forEach((el,i)=>{el.textContent=badge(rows[i])})
         return
       }

@@ -48,3 +48,8 @@ const files=[...assets,...bundle.keys(),'forest-pilot.mjs','forest-pilot-map.mjs
 await writeFile(join(out,'sw.js'),sw.replace(/const FILES=.*?;/,'const FILES='+JSON.stringify(files)+';'))
 execFileSync(process.execPath,[resolve('scripts/build-shell.mjs')],{cwd:out,stdio:'inherit'})
 console.log('Isolated pilot',lock.tag,lock.commit,Object.keys(lock.files).length+'/'+paths.length,'runtime files verified (bytes, SHA-256, Git blob);',files.length,'assets')
+
+// Only the alternate entry loads the pinned entity views.
+import {buildEntityRoute} from './entity/route.mjs'
+await copyFile('pilot/entity-profile.mjs',join(out,'entity-profile.mjs'))
+await buildEntityRoute(out,'#287342')
