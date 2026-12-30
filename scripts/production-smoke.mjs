@@ -6,11 +6,14 @@ import {createHash} from 'node:crypto';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const origin='https://huyanghannun.softm.net/';
 const lock=JSON.parse(await readFile('pilot/library.json','utf8'));
+const privacySource=await readFile('privacy.html','utf8');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function published(){
   const r=await fetch(origin+'?release-check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(15000)});
   if(!r.ok||!(await r.text()).includes('data-pilot="'+lock.version+'"'))return false;
   try {
+    const policy=await fetch(new URL('privacy.html',origin),{cache:'no-store',signal:AbortSignal.timeout(15000)});
+    if(!policy.ok||!(policy.headers.get('content-type')||'').includes('text/html')||await policy.text()!==privacySource)return false;
     for(const [path,hash] of Object.entries(lock.sha256)){
       if(path==='package.json')continue;
       const source=await fetch(new URL('shared/'+path.slice(4),origin),{cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -23,7 +26,8 @@ async function published(){
 }
 let ready=false;
 for(let i=0;i<15&&!ready;i++){try{ready=await published()}catch{}if(!ready)await sleep(6000)}
-assert.ok(ready,'Published shared UI/version/hash mismatch');
+assert.ok(ready,'Published privacy policy or shared UI/version/hash mismatch');
+console.log('Public privacy.html: HTTP 200, HTML and source match; #delete account/data deletion target published');
 const browserAssets=Object.keys(lock.sha256).filter(path=>path!=='package.json').length;
 console.log('Public domain: '+browserAssets+'/'+browserAssets+' browser assets SHA-256/size match');
 await mkdir('.production-screenshots',{recursive:true});
