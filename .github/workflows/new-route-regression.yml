@@ -17,4 +17,4 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: softm/hannun-map-web/tests/new-route@c55d5c178ca52f9eb21dfa7000c25f41fba0d890
+      - uses: softm/hannun-map-web/tests/new-route@43c2903f7c3393717c449113b067211dd5ba9773
