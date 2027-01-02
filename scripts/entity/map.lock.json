@@ -3,11 +3,11 @@
   "version": "0.4.70",
   "commit": "a0722e682567f038a6ec37ad2e6da9a03771bdae",
   "manifestHash": "6466e2ebd8fb813e04a6950353b92cdee5968b0f986118ec82be78b8a80a0d58",
-  "adapter": "983d590ddbb37344938b6e019ab6a7b88a41051e",
+  "adapter": "43c2903f7c3393717c449113b067211dd5ba9773",
   "cardFactsHash": "e35e9774be310519a4d899f9f3d46e7cc15394f6628431822d5b4ed0fcdedcb1",
   "outputs": {
     "entity.mjs": "faf44802b3d2f57e8d1422544db29961b43b39ba5927834b910008346cb81361",
-    "entity.css": "9df52986bdc17f0677320afdb977285a4b7c7c99567fd7f7108f19fec7073397",
+    "entity.css": "aaee3e55c662df4acc4b907358fc7ad2332c180bb60acaf1ac7db8a3eba0b60a",
     "route.mjs": "ccdf89fa738dffee204f160df3a0f036a1c4dffc221d489171d5658f551893e9"
   }
 }

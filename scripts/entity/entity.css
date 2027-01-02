@@ -293,3 +293,10 @@ html[data-entity] body:has(dialog[data-entity-view=summary][open]) :is(.toast,.h
 
 html[data-entity] [data-fuel-view=compact] .he-card :is(.he-badges:not(:has([data-kind=warning])),.he-thumb,.he-sub,.he-facts){display:none}
 html[data-entity] .he-card .he-main,html[data-entity] .he-card .he-title{min-width:0;overflow-wrap:anywhere}
+
+/* Keep initial rows eager. For long forest lists retain real row heights
+   after layout and skip offscreen paint without removing search results. */
+html[data-entity] .hn-list .hn-row-wrap[data-entity-row]:nth-child(n+13){
+  content-visibility:auto;
+  contain-intrinsic-block-size:auto 240px;
+}
